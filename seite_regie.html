@@ -3,6 +3,8 @@
 .top{background:var(--sc-navy);color:#fff;padding:10px 18px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
 .top img.logo{height:28px;width:auto;background:#fff;padding:4px 8px;border-radius:6px;margin-right:12px}
 .top b{margin-right:14px} .top button{background:transparent;color:#cfd8ea;padding:8px 12px} .top button.akt{background:#fff;color:var(--sc-navy)}
+.lwleiste{background:#e6ecf7;border-bottom:1px solid #cfd8ea;padding:8px 18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.92em}
+.lwleiste button{padding:6px 10px}
 main{padding:16px 18px;max-width:1400px;margin:0 auto}
 .banner{background:#fff3cd;border:1px solid #e0b84a;padding:12px 16px;border-radius:10px;margin-bottom:14px}
 .banner button{margin-left:6px}
@@ -15,7 +17,7 @@ button.gross{font-size:1.15em;padding:12px 20px}
 .uhr{font-weight:800;font-variant-numeric:tabular-nums;margin-left:8px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{padding:4px 10px;border-radius:99px;background:#e3e8f0;font-weight:600}
-.chip.done{background:#d7f0de;color:#145c2a} .chip.cur{background:var(--sc-navy);color:#fff}
+.chip.done{background:#d7f0de;color:#145c2a} .chip.cur{background:var(--sc-navy);color:#fff} .chip.sicher{box-shadow:inset 0 0 0 2px var(--sc-blau)}
 .plan{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .plan div{background:#eef1f6;padding:8px 12px;border-radius:8px}
 .plan div.schlecht{background:#fbe0e2;color:var(--sc-dunkelrot);font-weight:700}
@@ -26,22 +28,36 @@ ol.liste{padding-left:1.6em;margin:6px 0} ol.liste li{margin:4px 0} .liste .z{di
 .stat button{padding:4px 8px;font-size:.85em}
 .stat button.an{background:var(--sc-navy);color:#fff} .stat button.anr{background:#e0a100;color:#fff} .stat button.aus{background:#e3e8f0;color:#1d2433}
 tr.spielen{background:#e6f2fc} tr.reserve{background:#fff6e0}
-.formgrid{display:grid;grid-template-columns:minmax(220px,320px) 130px 1fr;gap:8px 12px;align-items:center}
+.formgrid{display:grid;grid-template-columns:minmax(220px,320px) minmax(130px,260px) 1fr;gap:8px 12px;align-items:center}
 .formgrid input[type=number]{width:120px}
 .code{font-family:ui-monospace,Consolas,monospace;font-size:2em;font-weight:800;letter-spacing:.12em;color:var(--sc-navy)}
 .link{font-family:ui-monospace,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
 .toast{position:fixed;bottom:18px;right:18px;background:var(--sc-navy);color:#fff;padding:12px 16px;border-radius:10px;max-width:420px;display:none;z-index:50}
 .toast.err{background:var(--sc-rot)}
 td input[type=number]{width:90px}
+.antw{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.antw div{background:#eef1f6;border-radius:8px;padding:8px 10px}
+.antw div.richtig{background:#d7f0de;color:#145c2a;font-weight:700}
+.antw div.bleibt{box-shadow:inset 0 0 0 2px #e0a100}
+.prog li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #e6e9ef}
+.prog li.jetzt{background:#e6f2fc;border-radius:8px;padding:6px 8px}
+.prog li span.t{flex:1}
+.rolle{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.8em;white-space:nowrap}
+.rolle.aktiv{background:#d7f0de;color:#145c2a} .rolle.schatten{background:#ece3f7;color:#4b2a7a} .rolle.zuschauer,.rolle.fertig{background:#e3e8f0}
 </style></head><body>
 <div id="netz">Verbindung zum Server unterbrochen – versuche erneut …</div>
 <div class="top"><img class="logo" src="/logo" alt="" onerror="this.remove()"><b>Regie</b><span id="tabs"></span></div>
+<div class="lwleiste" id="lwleiste"></div>
 <main><div id="banner"></div><div id="inhalt"><p class="muted">Lade …</p></div></main><div id="toast" class="toast"></div>
 <script>/*HELP*/
 const KEY=new URLSearchParams(location.search).get('key')||'';
-const TABS=[['spiel','Spiel'],['vorb','Vorbereitung'],['teams','Teams & Links'],['regeln','Regeln'],['punkte','Punkte'],['sich','Sicherung']];
-let tab=localStorage.getItem('regieTab')||'vorb';
-let S=null, E=null, F=[], FM={}, t0=0, dirty=false, gebaut='';
+const TABS=[['abend','Abend & Leinwand'],['spiel','Schätz-Börse'],['mio','Millionär'],['vorb','Vorbereitung'],['teams','Teams & Links'],['regeln','Regeln'],['punkte','Punkte'],['sich','Sicherung']];
+const SZENEN={willkommen:'Willkommen',programm:'Programm',lobby:'Anmeldung',erklaerung:'Erklärung',schaetz:'Schätz-Börse',millionaer:'Millionär',text:'Text'};
+const JOKERN={'5050':'50:50',telefon:'Telefon',spion:'Spion'};
+const ROLLEN={aktiv:'im Spiel',schatten:'Schatten',zuschauer:'schaut zu',fertig:'fertig'};
+const STATUS={aktiv:'im Spiel',ausgestiegen:'ausgestiegen',raus:'falsch – raus',zeit:'keine Antwort',gewonnen:'alle richtig'};
+let tab=localStorage.getItem('regieTab')||'abend'; if(!TABS.some(t=>t[0]===tab)) tab='abend';
+let S=null, E=null, F=[], FM={}, MS=[], MF={}, t0=0, dirty=false, gebaut='';
 let filt={thema:'',schw:'',typ:'',q:'',nur:false};
 
 async function api(p,b){
@@ -54,7 +70,7 @@ function toast(m,err){ const d=$('#toast'); d.textContent=m; d.className='toast'
 async function aktion(a,b){ try{ await api('/api/regie/'+a,b||{}); await laden(true); return true; }catch(e){ toast(e.message,true); return false; } }
 
 async function start(){
-  try{ const j=await api('/api/regie/fragen'); F=j.fragen; F.forEach(f=>FM[f.id]=f); }
+  try{ const j=await api('/api/regie/fragen'); F=j.fragen||[]; F.forEach(f=>FM[f.id]=f); MS=j.mio_sets||[]; MF=j.mio_fragen||{}; }
   catch(e){ if(e.status===403){ $('#inhalt').innerHTML=`<div class="karte"><h2>Kein Zugriff</h2><p>${esc(e.message)}</p><p class="muted">Das Passwort ist der Wert von <b>REGIE_KEY</b> bei Render (Environment).</p></div>`; return; } setTimeout(start,2000); return; }
   live(laden);
 }
@@ -63,7 +79,7 @@ async function laden(force){
     const r=await api('/api/regie/state');
     const neu=!S || r.export.version!==S.export.version || r.boot!==S.boot;
     S=r; E=r.export; t0=Date.now(); $('#netz').style.display='none';
-    sichern(); banner(); tabsZeichnen();
+    sichern(); banner(); tabsZeichnen(); leiste();
     if(neu||force) render(); else onlineAktualisieren();
   }catch(e){ if(e.status===403){ location.reload(); return; } $('#netz').style.display='block'; }
 }
@@ -74,21 +90,39 @@ document.addEventListener('focusout',()=>setTimeout(()=>{ if(dirty && !fokusDrin
 function render(zwingend){
   if(!S) return;
   if(!zwingend && fokusDrin()){ dirty=true; return; }
-  const fn={spiel:tSpiel,vorb:tVorb,teams:tTeams,regeln:tRegeln,punkte:tPunkte,sich:tSich}[tab];
+  const fn={abend:tAbend,spiel:tSpiel,mio:tMio,vorb:tVorb,teams:tTeams,regeln:tRegeln,punkte:tPunkte,sich:tSich}[tab];
   fn(); tick();
 }
 function onlineAktualisieren(){
   document.querySelectorAll('[data-online]').forEach(el=>{ const id=el.dataset.online; const on=id==='_leinwand'?S.leinwand_online:S.online[id]; el.className='badge '+(on?'on':'off'); el.textContent=on?'online':'offline'; });
 }
 function onl(id){ const on=id==='_leinwand'?S.leinwand_online:S.online[id]; return `<span data-online="${esc(id)}" class="badge ${on?'on':'off'}">${on?'online':'offline'}</span>`; }
-function restSek(){ if(S.rest==null) return null; return Math.max(0,S.rest-(Date.now()-t0)/1000); }
-function tick(){ const u=$('#uhr'); if(!u||!S) return; const r=restSek(); u.textContent= r==null?'':'⏱ '+Math.ceil(r)+' s'; }
+function restVon(r){ if(r==null) return null; return Math.max(0,r-(Date.now()-t0)/1000); }
+function tick(){
+  if(!S) return;
+  const u=$('#uhr'); if(u){ const r=restVon(S.rest); u.textContent= r==null?'':'⏱ '+Math.ceil(r)+' s'; }
+  const m=$('#mioUhr'); if(m){ const r=restVon(S.mio&&S.mio.rest); m.textContent= r==null?'':'⏱ '+Math.ceil(r)+' s'; }
+}
 setInterval(tick,250);
 function kurz(f){ if(!f) return '?'; const t=f.frage; return (t.length>70?t.slice(0,68)+'…':t); }
 
+// ---------- Leinwand-Leiste (immer sichtbar)
+function leiste(){
+  const lw=E.leinwand, sz=S.szene;
+  let name=SZENEN[sz]||sz;
+  if(sz==='erklaerung'){ const e=(S.erklaerungen||[]).find(x=>x[0]===lw.erklaerung); if(e) name+=' – '+e[1]; }
+  const lauf=E.spiel.phase==='frage'||E.mio.phase==='frage';
+  const h=`<b>Leinwand:</b> <span>${esc(name)}${lw.rangliste&&!lauf?' + Rangliste':''}</span> ${onl('_leinwand')}
+    <span style="flex:1"></span>
+    <button class="sek" onclick="aktion('leinwand',{modus:'willkommen'})">Willkommen</button>
+    <button class="sek" onclick="aktion('leinwand',{modus:'programm'})">Programm</button>
+    <button class="${lw.rangliste?'ok':'sek'}" onclick="aktion('leinwand',{rangliste:${!lw.rangliste}})">Rangliste ${lw.rangliste?'aus':'ein'}</button>`;
+  if($('#lwleiste').innerHTML!==h) $('#lwleiste').innerHTML=h;
+}
+
 // ---------- Sicherung im Browser
 function lese(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
-function hatInhalt(d){ return d && ((d.teams||[]).length || Object.keys(d.antworten||{}).length || Object.keys(d.manuell||{}).length); }
+function hatInhalt(d){ return d && ((d.teams||[]).length || Object.keys(d.antworten||{}).length || Object.keys(d.manuell||{}).length || Object.keys((d.mio||{}).antworten||{}).length); }
 function sichern(){
   if(E.frisch) return;
   const alt=lese('spielSicherung');
@@ -109,7 +143,31 @@ async function wiederherstellen(k){ const alt=lese(k); if(!alt){ toast('Keine Si
   if(!confirm('Spielstand vom '+new Date(alt.zeit).toLocaleString('de-CH')+' wiederherstellen? Der aktuelle Stand auf dem Server wird ersetzt.')) return;
   if(await aktion('import',{daten:alt.daten})) toast('Spielstand wiederhergestellt.'); }
 
-// ---------- Tab Spiel
+// ---------- Tab Abend & Leinwand
+function textLeinwand(){ const t=prompt('Welcher Text soll auf der Leinwand stehen?', E.leinwand.text||'Gleich geht es weiter …'); if(t===null) return; aktion('leinwand',{modus:'text',text:t}); }
+function progText(p){ if(p==null) return ''; if(typeof p!=='object') return String(p); return p.titel||p.name||p.text||''; }
+function tAbend(){
+  const lw=E.leinwand, A=S.abend||{}, prog=((A.programm||{}).punkte)||[];
+  const btn=(m,t)=>`<button class="${lw.modus===m?'':'sek'}" onclick="aktion('leinwand',{modus:'${m}'})">${t}</button>`;
+  let h=`<div class="karte"><h3 style="margin-top:0">Was zeigt die Leinwand?</h3>
+    <div class="knopf">${btn('willkommen','Willkommen')}${btn('programm','Programm des Abends')}${btn('lobby','Anmeldung (Spiel-Code)')}
+      <button class="${lw.modus==='text'?'':'sek'}" onclick="textLeinwand()">Eigener Text …</button></div>
+    <div class="knopf"><b>Erklärung zeigen:</b> ${(S.erklaerungen||[]).length?(S.erklaerungen.map(([k,t])=>`<button class="${lw.modus==='erklaerung'&&lw.erklaerung===k?'':'sek'}" onclick="aktion('leinwand',{modus:'erklaerung',erklaerung:'${esc(k)}'})">${esc(t)}</button>`).join('')):'<span class="muted">Keine Erklärungen – erklaerungen.json fehlt.</span>'}</div>
+    <p class="muted" style="font-size:.9em">Willkommen, Programm und Erklärungen erscheinen auf der Leinwand <b>und</b> auf den Team-Bildschirmen. Läuft eine Frage, zeigen Leinwand und Teams immer die Frage. Startest du ein Spiel, wechselt die Leinwand automatisch.</p>
+    ${lw.modus==='text'?`<p>Aktueller Text: «${esc(lw.text)}»</p>`:''}
+    ${lw.modus==='lobby'?`<p>Spiel-Code: <b>${esc(E.spielcode)}</b> · Anmeldung ${E.anmeldung_offen?'offen':'geschlossen'} · ${E.teams.length} Teams</p>`:''}</div>`;
+  h+=`<div class="karte"><h3 style="margin-top:0">Programm des Abends</h3>`;
+  if(!prog.length) h+=`<p class="muted">Im Programm stehen noch keine Punkte. Sie kommen aus <b>abend.json</b> (Bereich «programm»).</p>`;
+  else h+=`<p class="muted" style="font-size:.9em">Markiere mit «Jetzt», wo ihr gerade steht. Die Markierung erscheint im Programm auf Leinwand und Team-Bildschirmen.</p><ol class="prog" style="list-style:none;padding:0;margin:0">`+prog.map((p,i)=>`<li class="${lw.programm_jetzt===i?'jetzt':''}">
+      <span class="muted" style="width:4em">${esc((p&&p.zeit)||'')}</span><span class="t"><b>${esc(progText(p))}</b>${p&&p.text&&p.titel?` <span class="muted">· ${esc(p.text)}</span>`:''}</span>
+      ${lw.programm_jetzt===i?'<span class="badge on">jetzt</span>':`<button class="sek" onclick="aktion('leinwand',{programm_jetzt:${i}})">Jetzt</button>`}
+      <button class="sek" onclick="aktion('leinwand',{programm_jetzt:${i},modus:'programm'})">Jetzt + zeigen</button></li>`).join('')+`</ol>
+      <div class="knopf"><button class="sek" onclick="aktion('leinwand',{programm_jetzt:-1})">Keine Markierung</button></div>`;
+  h+=`<p class="muted" style="font-size:.85em">Die Texte für Willkommen und Programm änderst du in <b>abend.json</b> auf GitHub. Nach dem Hochladen startet Render neu – dann den Spielstand unter «Sicherung» wiederherstellen.</p></div>`;
+  $('#inhalt').innerHTML=h;
+}
+
+// ---------- Tab Schätz-Börse
 function antwortenTabelle(f){
   const ph=E.spiel.phase; const rows=S.antworten_aktuell; const n=rows.filter(r=>r.ergebnis).length;
   let h=`<div class="karte"><h3 style="margin-top:0">Antworten: ${n} von ${rows.length} Teams ${ph!=='aufgeloest'&&n?'<span class="muted">(Punkte vorläufig)</span>':''}</h3>`;
@@ -131,32 +189,15 @@ function antwortEingeben(tid){
   const z=parseZahl(v); if(z===null){ toast('Keine gültige Zahl.',true); return; }
   aktion('antwort_setzen',{team_id:tid,fid,wert:z});
 }
-function textLeinwand(){ const t=prompt('Welcher Text soll auf der Leinwand stehen?', E.leinwand.text||'Gleich geht es weiter …'); if(t===null) return; aktion('leinwand',{modus:'text',text:t}); }
 function ersetzen(){ const rid=$('#ersatz').value; if(!rid) return; if(!confirm('Aktuelle Frage durch «'+kurz(FM[rid])+'» ersetzen? Bisherige Antworten dieser Frage werden gelöscht.')) return; aktion('ersetzen',{reserve_fid:rid}); }
-function erklaerungKnoepfe(lw){
-  const erk=S.erklaerungen||[];
-  if(!erk.length) return `<span class="muted">Keine Erklärungen – erklaerungen.json fehlt auf GitHub.</span>`;
-  return erk.map(e=>{ const akt=lw.modus==='erklaerung'&&lw.erklaerung===e.spiel;
-    return `<button class="${akt?'':'sek'}" onclick="aktion('leinwand',{modus:'erklaerung',spiel:'${esc(e.spiel)}'})">${e.symbol?esc(e.symbol)+' ':''}${esc(e.titel)}</button>`; }).join('');
-}
 function tSpiel(){
-  const sp=E.spiel, plan=E.plan, n=plan.length, lw=E.leinwand;
-  const erkAkt=(S.erklaerungen||[]).find(e=>e.spiel===lw.erklaerung);
-  let h=`<div class="karte"><div class="zeile"><b>Leinwand:</b>
-    <button class="${lw.modus==='lobby'?'':'sek'}" onclick="aktion('leinwand',{modus:'lobby'})">Begrüssung / Anmeldung</button>
-    <button class="${lw.modus==='schaetz'?'':'sek'}" onclick="aktion('leinwand',{modus:'schaetz'})">Schätz-Börse</button>
-    <button class="${lw.modus==='text'?'':'sek'}" onclick="textLeinwand()">Text …</button>
-    <button class="${lw.rangliste?'ok':'sek'}" onclick="aktion('leinwand',{rangliste:${!lw.rangliste}})">Rangliste ${lw.rangliste?'ausblenden':'einblenden'}</button>
-    <span class="muted">Leinwand: ${onl('_leinwand')}</span></div>
-    <div class="zeile" style="margin-top:8px"><b>Erklärung zeigen:</b> ${erklaerungKnoepfe(lw)}</div>
-    ${lw.modus==='text'?`<div class="muted" style="margin-top:6px">Text: «${esc(lw.text)}»</div>`:''}
-    ${lw.modus==='lobby'?`<div class="muted" style="margin-top:6px">Spiel-Code: <b>${esc(E.spielcode)}</b> · Anmeldung ${E.anmeldung_offen?'offen':'geschlossen'} · ${E.teams.length} Teams</div>`:''}
-    ${lw.modus==='erklaerung'?`<div class="muted" style="margin-top:6px">Erklärung «${esc(erkAkt?erkAkt.titel:lw.erklaerung)}» steht auf der Leinwand und auf allen Team-Bildschirmen – bis die nächste Frage startet oder du eine andere Ansicht wählst.</div>`:''}
-    <div class="muted" style="margin-top:6px;font-size:.85em">Läuft eine Frage, zeigt die Leinwand immer die Frage – egal welche Ansicht gewählt ist.</div></div>`;
+  const sp=E.spiel, plan=E.plan, n=plan.length;
+  let h=`<div class="karte"><div class="zeile"><button class="${E.leinwand.modus==='erklaerung'&&E.leinwand.erklaerung==='schaetz'?'':'sek'}" onclick="aktion('leinwand',{modus:'erklaerung',erklaerung:'schaetz'})">Erklärung Schätz-Börse zeigen</button>
+    <button class="sek" onclick="aktion('leinwand',{modus:'schaetz'})">Leinwand auf Schätz-Börse</button></div></div>`;
   if(!n){ $('#inhalt').innerHTML=h+`<div class="karte">Noch keine Fragen ausgewählt. Wähle sie unter <a href="#" onclick="setTab('vorb');return false">Vorbereitung</a> aus.</div>`; return; }
   h+=`<div class="karte"><div class="chips">${plan.map((fid,i)=>{ const d=sp.aufgedeckt.includes(fid), c=i===sp.index&&sp.phase!=='ende'; return `<span class="chip ${c?'cur':d?'done':''}" title="${esc(kurz(FM[fid]))}">${i+1}${d?' ✓':''}</span>`; }).join('')}</div></div>`;
   if(sp.phase==='ende'){
-    h+=`<div class="karte"><h2>Schätz-Börse beendet</h2><p>Die Rangliste ist auf der Leinwand eingeblendet. Punkte der weiteren Spiele trägst du unter «Punkte» ein.</p><button class="sek" onclick="aktion('zurueck')">← Zurück zur letzten Frage</button></div>`;
+    h+=`<div class="karte"><h2>Schätz-Börse beendet</h2><p>Die Rangliste ist auf der Leinwand eingeblendet. Weiter geht es mit dem Millionär.</p><div class="knopf"><button onclick="setTab('mio')">→ Zum Millionär</button><button class="sek" onclick="aktion('zurueck')">← Zurück zur letzten Frage</button></div></div>`;
     $('#inhalt').innerHTML=h; return;
   }
   const fid=plan[sp.index], f=FM[fid]||{id:fid,frage:'(Frage nicht im Katalog)',typ:'zahl'};
@@ -179,7 +220,69 @@ function tSpiel(){
   $('#inhalt').innerHTML=h;
 }
 
-// ---------- Tab Vorbereitung
+// ---------- Tab Millionär
+function gesperrtM(i){ const M=S.mio; if(!M.gestartet) return false; if(M.phase==='ende') return true; return i<M.index || (i===M.index && M.phase!=='bereit'); }
+function jokerText(j){ const e=Object.entries(j||{}); return e.length?e.map(([a,q])=>esc(JOKERN[a]||a)+' <span class="muted">(F'+(q+1)+')</span>').join(', '):'<span class="muted">–</span>'; }
+function mioKorrektur(tid,wahl){ aktion('mio_antwort',{team_id:tid,index:S.mio.index,wahl:wahl}); }
+function tMio(){
+  const M=S.mio, R=M.regeln, L=M.leiter||[], n=M.anzahl;
+  if(!n){ $('#inhalt').innerHTML=`<div class="karte">Keine Millionär-Fragen geladen – <b>millionaer.json</b> fehlt oder ist fehlerhaft.</div>`; return; }
+  let h=`<div class="karte"><div class="zeile"><button class="${E.leinwand.modus==='erklaerung'&&E.leinwand.erklaerung==='millionaer'?'':'sek'}" onclick="aktion('leinwand',{modus:'erklaerung',erklaerung:'millionaer'})">Erklärung Millionär zeigen</button>
+    <button class="sek" onclick="aktion('leinwand',{modus:'millionaer'})">Leinwand auf Millionär</button>
+    <span class="muted">Set: <b>${esc(M.set||'')}</b></span></div>
+    <div class="chips" style="margin-top:10px">${L.map((p,i)=>{ const d=M.aufgedeckt.includes(i), c=i===M.index&&M.phase!=='ende', s=(M.sicher||[]).includes(i+1);
+      return `<span class="chip ${c?'cur':d?'done':''} ${s?'sicher':''}" title="Frage ${i+1}${s?' – Sicherheitsstufe':''}">${i+1}: ${p} P.${s?' 🔒':''}${d?' ✓':''}</span>`; }).join('')}</div></div>`;
+  if(M.phase==='ende'){
+    h+=`<div class="karte"><h2>Millionär beendet</h2><p>Die Leinwand zeigt die Schlusstabelle. Die Punkte sind automatisch in der Gesamtwertung.</p>
+      <div class="knopf"><button class="ok" onclick="aktion('leinwand',{rangliste:true})">Gesamt-Rangliste zeigen</button><button class="sek" onclick="aktion('mio_zurueck')">← Zurück zur letzten Frage</button></div></div>`;
+  } else {
+    const fid=M.plan[M.index], f=MF[fid]||{frage:'(Frage fehlt)',antworten:['','','',''],richtig:-1,bleibt:-1};
+    const phT={bereit:'noch nicht gezeigt',frage:'Teams loggen ein',zu:'geschlossen – bereit zum Auflösen',aufgeloest:'aufgelöst'}[M.phase];
+    let b='';
+    if(M.phase==='bereit') b=`<button class="gross" onclick="aktion('mio_zeigen')">▶ Frage ${M.nr} zeigen – es geht um ${M.es_geht_um} Punkte</button>`;
+    if(M.phase==='frage') b=`<button class="sek" onclick="aktion('mio_zeit_plus',{s:15})">+15 s</button><button onclick="aktion('mio_schliessen')">Einloggen jetzt schliessen</button>`;
+    if(M.phase==='zu') b=`<button class="gross ok" onclick="aktion('mio_aufloesen')">Auflösen</button><button class="sek" onclick="aktion('mio_zeit_plus',{s:15})">Nochmals 15 s öffnen</button>`;
+    if(M.phase==='aufgeloest') b= M.index<n-1 ? `<button class="gross" onclick="aktion('mio_naechste')">▶ Weiter zu Frage ${M.nr+1}</button>` : `<button class="gross ok" onclick="aktion('mio_naechste')">Millionär beenden</button>`;
+    let b2='';
+    if(M.index>0 && (M.phase==='bereit'||M.phase==='aufgeloest')) b2+=`<button class="sek" onclick="aktion('mio_zurueck')">← Vorherige Frage</button>`;
+    if(M.phase==='frage'||M.phase==='zu') b2+=`<button class="sek" onclick="if(confirm('Frage abbrechen? Eingeloggte Antworten und Joker dieser Frage werden gelöscht.')) aktion('mio_abbrechen')">Frage abbrechen</button>`;
+    if(M.phase==='aufgeloest') b2+=`<button class="sek" onclick="if(confirm('Auflösung zurücknehmen? Die Frage wird wieder geschlossen, die Punkte werden neu berechnet.')) aktion('mio_zuruecknehmen')">Auflösung zurücknehmen</button>`;
+    const V=M.verteilung||[0,0,0,0];
+    h+=`<div class="karte"><div class="muted">Frage ${M.nr} von ${n} · ${R.zeiten[M.index]} s Bedenkzeit · <b>${phT}</b> · eingeloggt ${M.eingeloggt} von ${M.relevant}<span id="mioUhr" class="uhr"></span></div>
+      <div class="fragegross">${esc(f.frage)}</div>
+      <div class="antw">${f.antworten.map((a,k)=>`<div class="${k===f.richtig?'richtig':''} ${k===f.bleibt?'bleibt':''}"><b>${'ABCD'[k]}</b> ${esc(a)} ${k===f.richtig?'✓':''} <span class="muted" style="float:right">${V[k]||0}×</span></div>`).join('')}</div>
+      <div class="muted" style="font-size:.85em">Grün = richtig · Orange umrandet = bleibt beim 50:50 stehen · Zahl rechts = so viele Teams haben das eingeloggt</div>
+      ${f.info?`<div class="muted" style="margin-top:6px">Fun Fact: ${esc(f.info)}</div>`:''}${f.pruefen?`<div class="warnung">⚠ ${esc(f.pruefen)}</div>`:''}
+      <div class="knopf">${b}</div>${b2?`<div class="knopf">${b2}</div>`:''}</div>`;
+  }
+  const auf=M.phase==='aufgeloest'||M.phase==='ende';
+  h+=`<div class="karte"><h3 style="margin-top:0">Teams</h3>`;
+  if(!M.teams.length) h+=`<p class="muted">Noch keine Teams angemeldet.</p>`;
+  else{
+    h+=`<table><tr><th>Team</th><th>Status</th><th>Rolle</th><th>Stand vor der Frage</th><th>Antwort</th><th>Joker</th>${auf?'<th>Nachher</th>':''}<th>Korrektur</th></tr>`;
+    M.teams.forEach(t=>{ const sel=t.antwort||'';
+      h+=`<tr><td class="name"><b>${esc(t.name)}</b></td><td>${onl(t.id)}</td><td><span class="rolle ${esc(t.rolle||'')}">${esc(ROLLEN[t.rolle]||t.rolle||'')}</span></td>
+        <td>${fmt(t.vor.total)} P. <span class="muted">· Stufe ${t.vor.stufe}${t.vor.status!=='aktiv'?' · '+esc(STATUS[t.vor.status]||t.vor.status):''}</span></td>
+        <td>${t.antwort?'<b>'+(t.antwort==='aus'?'ausgestiegen':esc(t.antwort))+'</b>'+(t.von_regie?' <span class="badge">Regie</span>':''):'<span class="muted">–</span>'}${t.telefon?' <span class="badge">📞 '+esc(t.telefon)+'</span>':''}</td>
+        <td>${jokerText(t.joker)}</td>
+        ${auf?`<td><b>${fmt(t.nach.total)} P.</b> <span class="muted">· ${esc(STATUS[t.nach.status]||t.nach.status)}${t.nach.bonus?' · +'+t.nach.bonus+' Bonus':''}</span></td>`:''}
+        <td><select onchange="mioKorrektur('${t.id}',this.value)" ${M.phase==='ende'?'disabled':''}>${['','A','B','C','D','aus'].map(o=>`<option value="${o}" ${o===sel?'selected':''}>${o===''?'–':o==='aus'?'aussteigen':o}</option>`).join('')}</select></td></tr>`; });
+    h+=`</table><p class="muted" style="font-size:.85em">Korrektur setzt die Antwort eines Teams für die aktuelle Frage (z. B. wenn ein Laptop ausfällt). Nach der Auflösung werden die Punkte sofort neu berechnet.</p>`;
+  }
+  h+=`</div>`;
+  h+=`<div class="karte"><h3 style="margin-top:0">Fragen</h3>
+    <div class="zeile"><span>Set wählen:</span>${MS.map(s=>`<button class="${M.set===s.id?'':'sek'}" ${M.gestartet?'disabled':''} onclick="if(confirm('Alle Fragen durch «${esc(s.name)}» ersetzen?')) aktion('mio_set',{set:'${esc(s.id)}'})">${esc(s.name)}</button>`).join('')}
+    ${M.gestartet?'<span class="muted">(gesperrt, das Spiel läuft – unter «Sicherung» zurücksetzen)</span>':''}</div>
+    <table style="margin-top:8px"><tr><th>#</th><th>Punkte</th><th>Frage</th><th>Richtig</th><th>Frage austauschen</th></tr>`;
+  M.plan.forEach((fid,i)=>{ const f=MF[fid]||{}; const lock=gesperrtM(i);
+    h+=`<tr class="${i===M.index&&M.phase!=='ende'?'spielen':''}"><td>${i+1}${(M.sicher||[]).includes(i+1)?' 🔒':''}</td><td>${L[i]}</td><td>${esc(f.frage||'?')}</td><td>${f.antworten?esc('ABCD'[f.richtig]+': '+f.antworten[f.richtig]):''}</td>
+      <td><select ${lock?'disabled':''} onchange="if(this.value) aktion('mio_tauschen',{pos:${i},fid:this.value})"><option value="">${lock?'gespielt':'austauschen …'}</option>
+      ${MS.map(s=>`<optgroup label="${esc(s.name)}">${s.fragen.filter(x=>x!==fid).map(x=>`<option value="${esc(x)}">${esc(x)} · ${esc(kurz(MF[x]))}${M.plan.includes(x)?' (tauscht Platz)':''}</option>`).join('')}</optgroup>`).join('')}</select></td></tr>`; });
+  h+=`</table><p class="muted" style="font-size:.85em">Punkte, Zeiten, Sicherheitsstufen und Joker stellst du unter «Regeln» ein.</p></div>`;
+  $('#inhalt').innerHTML=h;
+}
+
+// ---------- Tab Vorbereitung (Schätz-Börse)
 function planung(){
   const R=E.regeln, n=E.plan.length, dauer=R.einfuehrung_min+n*R.min_pro_frage, max=n*R.punkte_max;
   const maxJ=max+Math.min(R.jetons,n)*R.punkte_max*(R.jeton_faktor-1);
@@ -191,7 +294,7 @@ function tVorb(){
   if(gebaut!=='vorb'){
     gebaut='vorb';
     const themen=[...new Set(F.map(f=>f.thema).filter(Boolean))], schw=[...new Set(F.map(f=>f.schwierigkeit).filter(Boolean))];
-    $('#inhalt').innerHTML=`<div class="grid2"><div><div class="karte" id="planbox"></div></div>
+    $('#inhalt').innerHTML=`<p class="muted">Fragenauswahl für die Schätz-Börse. Die Millionär-Fragen wählst du im Reiter «Millionär».</p><div class="grid2"><div><div class="karte" id="planbox"></div></div>
      <div class="karte"><h3 style="margin-top:0">Fragenkatalog (${F.length})</h3>
       <div class="zeile" style="margin-bottom:10px">
        <select id="f_thema"><option value="">Alle Themen</option>${themen.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
@@ -255,7 +358,7 @@ function tTeams(){
   const o=location.origin, lwLink=o+'/leinwand?lw='+S.lw_key, ptLink=o+'/punkte?key='+encodeURIComponent(KEY);
   let h=`<div class="grid2"><div><div class="karte"><h3 style="margin-top:0">Anmeldung</h3>
     <div class="muted">Gemeinsamer Spiel-Code</div><div class="code">${esc(E.spielcode)}</div>
-    <div class="knopf"><button class="sek" onclick="if(confirm('Neuen Spiel-Code erzeugen? Bereits angemeldete Teams bleiben angemeldet.')) aktion('neuer_code')">Neuer Code</button></div>
+    <div class="knopf"><button class="sek" onclick="aktion('leinwand',{modus:'lobby'})">Anmeldung auf Leinwand zeigen</button><button class="sek" onclick="if(confirm('Neuen Spiel-Code erzeugen? Bereits angemeldete Teams bleiben angemeldet.')) aktion('neuer_code')">Neuer Code</button></div>
     <p>Anmeldung ist <b>${E.anmeldung_offen?'offen':'geschlossen'}</b>.
     <button class="${E.anmeldung_offen?'warn':'ok'}" onclick="aktion('anmeldung',{offen:${!E.anmeldung_offen}})">${E.anmeldung_offen?'Anmeldung schliessen':'Anmeldung öffnen'}</button></p>
     <p>Höchstens <input type="number" min="1" max="50" value="${E.max_teams}" style="width:80px" onchange="aktion('max_teams',{n:this.value})"> Teams</p>
@@ -276,6 +379,7 @@ function tTeams(){
 const RF=[['punkte_max','Punkte bei genauem Treffer','',1],['toleranz_prozent','Zahlen: 0 Punkte ab Abweichung von','%',1],['toleranz_jahre','Jahreszahlen: 0 Punkte ab Abweichung von','Jahren',1],
   ['jetons','Jetons pro Team','',1],['jeton_faktor','Jeton multipliziert Punkte mit','×',1],['antwortzeit','Antwortzeit pro Frage','Sekunden',1],
   ['min_pro_frage','Zeitplanung: Minuten pro Frage','Min.',0.25],['einfuehrung_min','Zeitplanung: Einführung','Min.',0.5],['zielzeit_min','Zeitplanung: Zielzeit','Min.',1]];
+const MB=[['joker_5050','Joker 50:50'],['joker_telefon','Telefonjoker'],['joker_spion','Spion-Joker'],['schatten','Schattenmodus: Ausgeschiedene spielen weiter'],['auto_schliessen','Frage schliesst, sobald alle eingeloggt haben']];
 function stufen(P,T,einheit){
   const g=x=>fmt(Math.round(x*T*10)/10)+' '+einheit; const out=[];
   if(P===1) return ['1 P.: unter '+g(1)+' daneben','0 P.: ab '+g(1)];
@@ -288,32 +392,50 @@ function regelVorschau(){
   $('#stufen').innerHTML=`<b>Zahlen</b> (Abweichung in %): ${stufen(P,v('toleranz_prozent')||1,'%').join(' · ')}<br><b>Jahreszahlen</b> (Abweichung in Jahren): ${stufen(P,v('toleranz_jahre')||1,'Jahre').join(' · ')}<br>
     <b>Jeton:</b> Punkte der Frage ×${Math.round(v('jeton_faktor'))||1}, jedes Team hat ${Math.round(v('jetons'))||0} Jetons.`;
 }
+function mioFelder(R){
+  return `<label for="m_leiter">Punkte pro Frage (Leiter)</label><input id="m_leiter" value="${esc((R.leiter||[]).join(', '))}"><span class="muted">genau ${S.mio.anzahl} Werte, mit Komma getrennt</span>
+    <label for="m_zeiten">Bedenkzeit pro Frage</label><input id="m_zeiten" value="${esc((R.zeiten||[]).join(', '))}"><span class="muted">Sekunden, genau ${S.mio.anzahl} Werte</span>
+    <label for="m_sicher">Sicherheitsstufen bei Frage</label><input id="m_sicher" value="${esc((R.sicher||[]).join(', '))}"><span class="muted">z. B. 3, 6</span>
+    <label for="m_telefon_s">Telefonjoker: Zusatzzeit</label><input type="number" id="m_telefon_s" value="${R.telefon_s}"><span class="muted">Sekunden ab «Abgenommen»</span>
+    <label for="m_schatten_bonus">Schattenmodus: Bonus pro richtige Antwort</label><input type="number" id="m_schatten_bonus" value="${R.schatten_bonus}"><span class="muted">Punkte</span>
+    ${MB.map(([k,l])=>`<label for="m_${k}">${l}</label><input type="checkbox" id="m_${k}" ${R[k]?'checked':''} style="width:24px;height:24px"><span></span>`).join('')}`;
+}
 function tRegeln(){
   if(gebaut==='regeln') return;
   gebaut='regeln';
-  const R=E.regeln;
+  const R=E.regeln, MR=S.mio.regeln;
   $('#inhalt').innerHTML=`<div class="karte"><h3 style="margin-top:0">Regeln Schätz-Börse</h3><div class="formgrid">
     ${RF.map(([k,l,e,st])=>`<label for="r_${k}">${l}</label><input type="number" id="r_${k}" step="${st}" value="${R[k]}"><span class="muted">${e}</span>`).join('')}
     <label for="r_zeige">Leinwand zeigt «x von y Teams haben geantwortet»</label><input type="checkbox" id="r_zeige" ${R.zeige_antwortzahl?'checked':''} style="width:24px;height:24px"><span></span></div>
     <div class="karte" style="background:#eef1f6;margin-top:14px" id="stufen"></div>
     <div class="knopf"><button onclick="regelnSpeichern()">Speichern</button><button class="sek" onclick="regelnStandard()">Standardwerte eintragen</button><button class="sek" onclick="gebaut='';render(true)">Änderungen verwerfen</button></div>
-    <p class="muted" style="font-size:.9em">Änderungen gelten sofort – auch für schon aufgelöste Fragen (die Punkte werden neu berechnet) und für die Zahlen in der Spielerklärung. Die Antwortzeit gilt ab der nächsten Frage.</p></div>`;
+    <p class="muted" style="font-size:.9em">Änderungen gelten sofort – auch für schon aufgelöste Fragen (die Punkte werden neu berechnet) und für die Zahlen in der Spielerklärung. Die Antwortzeit gilt ab der nächsten Frage.</p></div>
+    <div class="karte"><h3 style="margin-top:0">Regeln Millionär</h3><div class="formgrid" id="miofelder">${mioFelder(MR)}</div>
+    <div class="knopf"><button onclick="mioRegelnSpeichern()">Speichern</button><button class="sek" onclick="mioStandard()">Standardwerte eintragen</button><button class="sek" onclick="gebaut='';render(true)">Änderungen verwerfen</button></div>
+    <p class="muted" style="font-size:.9em">Punkte und Sicherheitsstufen gelten sofort, auch rückwirkend. Die Bedenkzeit gilt ab der nächsten Frage. Abgeschaltete Joker verschwinden bei den Teams.</p></div>`;
   RF.forEach(([k])=>$('#r_'+k).oninput=regelVorschau); regelVorschau();
 }
 function regelnStandard(){ const R=S.standard_regeln; RF.forEach(([k])=>$('#r_'+k).value=R[k]); $('#r_zeige').checked=R.zeige_antwortzahl; regelVorschau(); }
 async function regelnSpeichern(){ const r={}; RF.forEach(([k])=>r[k]=$('#r_'+k).value); r.zeige_antwortzahl=$('#r_zeige').checked;
   if(await aktion('regeln',{regeln:r})){ toast('Regeln gespeichert.'); gebaut=''; render(true); } }
+function mioStandard(){ const R=JSON.parse(JSON.stringify(S.mio.standard_regeln)); const n=S.mio.anzahl;
+  ['leiter','zeiten'].forEach(k=>{ while(R[k].length<n) R[k].push(R[k][R[k].length-1]); R[k]=R[k].slice(0,n); });
+  $('#miofelder').innerHTML=mioFelder(R); }
+async function mioRegelnSpeichern(){
+  const r={leiter:$('#m_leiter').value,zeiten:$('#m_zeiten').value,sicher:$('#m_sicher').value,telefon_s:$('#m_telefon_s').value,schatten_bonus:$('#m_schatten_bonus').value};
+  MB.forEach(([k])=>r[k]=$('#m_'+k).checked);
+  if(await aktion('mio_regeln',{regeln:r})){ toast('Millionär-Regeln gespeichert.'); gebaut=''; render(true); } }
 
 // ---------- Tab Punkte
 function tPunkte(){
-  const sp=S.spiele, rows=S.punkte;
+  const sp=S.spiele, auto=S.auto_spiele||[['schaetz','Schätz-Börse']], rows=S.punkte;
   let h=`<div class="karte"><div class="zeile"><h3 style="margin:0;flex:1">Punkte</h3>
     <button class="${E.leinwand.rangliste?'ok':'sek'}" onclick="aktion('leinwand',{rangliste:${!E.leinwand.rangliste}})">Rangliste auf Leinwand ${E.leinwand.rangliste?'ausblenden':'einblenden'}</button></div>
-    <p class="muted">Die Schätz-Börse wird automatisch gezählt. Die anderen Spiele trägst du hier oder auf dem Handy (Punkte-Link unter «Teams & Links») ein. Die Werte werden beim Verlassen des Feldes gespeichert.</p>`;
+    <p class="muted">${auto.map(a=>esc(a[1])).join(' und ')} werden automatisch gezählt (Korrekturen im jeweiligen Reiter). Die anderen Spiele trägst du hier oder auf dem Handy ein (Punkte-Link unter «Teams & Links»). Gespeichert wird beim Verlassen des Feldes.</p>`;
   if(!rows.length){ $('#inhalt').innerHTML=h+'<p class="muted">Noch keine Teams.</p></div>'; return; }
-  h+=`<div style="overflow:auto"><table><tr><th>Team</th><th>Schätz-Börse</th>${sp.map(([k,n])=>`<th>${esc(n)}</th>`).join('')}<th>Total</th><th>Rang</th></tr>`;
+  h+=`<div style="overflow:auto"><table><tr><th>Team</th>${auto.map(([k,n])=>`<th>${esc(n)}</th>`).join('')}${sp.map(([k,n])=>`<th>${esc(n)}</th>`).join('')}<th>Total</th><th>Rang</th></tr>`;
   rows.forEach(r=>{ const rg=S.rangliste.find(x=>x.id===r.id);
-    h+=`<tr><td class="name"><b>${esc(r.name)}</b></td><td>${fmt(r.teile.schaetz)}</td>${sp.map(([k])=>`<td><input type="number" step="any" value="${r.teile[k]||''}" placeholder="0" onchange="aktion('punkte',{team_id:'${r.id}',spiel:'${k}',wert:this.value})"></td>`).join('')}
+    h+=`<tr><td class="name"><b>${esc(r.name)}</b></td>${auto.map(([k])=>`<td>${fmt(r.teile[k]||0)}</td>`).join('')}${sp.map(([k])=>`<td><input type="number" step="any" value="${r.teile[k]||''}" placeholder="0" onchange="aktion('punkte',{team_id:'${r.id}',spiel:'${k}',wert:this.value})"></td>`).join('')}
       <td><b>${fmt(r.total)}</b></td><td>${rg?rg.rang+'.':''}</td></tr>`; });
   $('#inhalt').innerHTML=h+`</table></div></div>`;
 }
@@ -327,14 +449,15 @@ function tSich(){
   const a=lese('spielSicherung'), v=lese('spielSicherungVorher');
   const info=x=>x?`${new Date(x.zeit).toLocaleString('de-CH')} · ${(x.daten.teams||[]).length} Teams`:'keine';
   $('#inhalt').innerHTML=`<div class="karte"><h3 style="margin-top:0">Sicherung</h3>
-   <p>Dieser Browser speichert den Spielstand nach jeder Änderung automatisch. Startet der Server neu, erscheint oben ein Hinweis zum Wiederherstellen.</p>
+   <p>Dieser Browser speichert den Spielstand nach jeder Änderung automatisch (beide Spiele, Teams, Punkte). Startet der Server neu, erscheint oben ein Hinweis zum Wiederherstellen.</p>
    <table><tr><td>Letzte automatische Sicherung</td><td>${info(a)}</td><td><button class="sek" ${a?'':'disabled'} onclick="wiederherstellen('spielSicherung')">Wiederherstellen</button></td></tr>
    <tr><td>Sicherung vor dem letzten Server-Neustart</td><td>${info(v)}</td><td><button class="sek" ${v?'':'disabled'} onclick="wiederherstellen('spielSicherungVorher')">Wiederherstellen</button></td></tr></table>
    <div class="knopf"><button onclick="herunterladen()">Spielstand als Datei herunterladen</button>
    <label class="sek" style="background:#e3e8f0;padding:9px 14px;border-radius:8px;cursor:pointer">Spielstand aus Datei laden <input type="file" accept=".json,application/json" style="display:none" onchange="hochladen(this)"></label></div></div>
    <div class="karte"><h3 style="margin-top:0">Zurücksetzen</h3>
-   <p>Fragenauswahl und Regeln bleiben in beiden Fällen erhalten.</p>
-   <div class="knopf"><button class="warn" onclick="if(confirm('Alle Antworten und Punkte löschen? Die Teams bleiben angemeldet.')) aktion('reset_spiel')">Spielstand zurücksetzen (Teams bleiben)</button>
+   <p>Fragenauswahl und Regeln bleiben erhalten.</p>
+   <div class="knopf"><button class="warn" onclick="if(confirm('Nur den Millionär zurücksetzen? Alle Millionär-Antworten und Joker werden gelöscht.')) aktion('mio_reset')">Nur Millionär zurücksetzen</button>
+   <button class="warn" onclick="if(confirm('Alle Antworten und Punkte löschen? Die Teams bleiben angemeldet.')) aktion('reset_spiel')">Spielstand zurücksetzen (Teams bleiben)</button>
    <button class="warn" onclick="if(confirm('Wirklich alles zurücksetzen? Alle Teams, Antworten und Punkte werden gelöscht.')) aktion('reset_alles')">Alles zurücksetzen (inkl. Teams)</button></div></div>`;
 }
 start();

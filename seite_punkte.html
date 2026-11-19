@@ -10,7 +10,7 @@ body{font-size:18px} main{max-width:640px;margin:0 auto;padding:14px}
 </style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div><main id="app"><p class="muted">Lade …</p></main>
 <script>/*HELP*/
 const KEY=new URLSearchParams(location.search).get('key')||'';
-let S=null, spiel=localStorage.getItem('punkteSpiel')||'millionaer', dirty=false, ver=-1;
+let S=null, spiel=localStorage.getItem('punkteSpiel')||'', dirty=false, ver=-1;
 async function api(p,b){ const url=p+'?key='+encodeURIComponent(KEY); const opt=b===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)};
   const r=await fetch(url,opt); let j={}; try{ j=await r.json(); }catch(e){} if(!r.ok){ const e=new Error(j.fehler||('Fehler '+r.status)); e.status=r.status; throw e; } return j; }
 async function laden(){
@@ -24,12 +24,13 @@ async function speichern(inp){ const ok=inp.parentElement.querySelector('.ok'); 
 function setSpiel(k){ spiel=k; localStorage.setItem('punkteSpiel',k); render(true); }
 function render(zw){
   if(!S) return; if(!zw&&fokus()){ dirty=true; return; }
+  if(!S.spiele.some(x=>x[0]===spiel)) spiel=(S.spiele[0]||[''])[0];
   const name=(S.spiele.find(x=>x[0]===spiel)||['',''])[1];
   let h=`<h2 style="margin:4px 0">Punkte eintragen</h2><div class="spiele">${S.spiele.map(([k,n])=>`<button class="${k===spiel?'':'aus'}" onclick="setSpiel('${k}')">${esc(n)}</button>`).join('')}</div>
    <div class="karte"><b>${esc(name)}</b>`;
   if(!S.punkte.length) h+='<p class="muted">Noch keine Teams.</p>';
   S.punkte.forEach(r=>{ const v=r.teile[spiel]; h+=`<div class="t"><span class="name">${esc(r.name)}</span><input type="number" inputmode="decimal" step="any" data-id="${r.id}" value="${v||''}" placeholder="0" onchange="speichern(this)"><b class="ok"></b></div>`; });
-  h+=`</div><div class="karte"><b>Zwischenstand</b>${S.rangliste.map(r=>`<div class="t"><span class="name">${r.rang}. ${esc(r.name)}</span><b>${fmt(r.total)}</b></div>`).join('')}</div>`;
+  h+=`</div><p class="muted" style="font-size:.85em">Schätz-Börse und Millionär zählt das System selbst.</p><div class="karte"><b>Zwischenstand</b>${S.rangliste.map(r=>`<div class="t"><span class="name">${r.rang}. ${esc(r.name)}</span><b>${fmt(r.total)}</b></div>`).join('')}</div>`;
   $('#app').innerHTML=h;
 }
 live(laden);
