@@ -1,7 +1,8 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Regie</title><style>/*CSS*/
-.top{background:#0f2147;color:#fff;padding:10px 18px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
-.top b{margin-right:14px} .top button{background:transparent;color:#cfd8ea;padding:8px 12px} .top button.akt{background:#fff;color:#0f2147}
+.top{background:var(--sc-navy);color:#fff;padding:10px 18px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.top img.logo{height:28px;width:auto;background:#fff;padding:4px 8px;border-radius:6px;margin-right:12px}
+.top b{margin-right:14px} .top button{background:transparent;color:#cfd8ea;padding:8px 12px} .top button.akt{background:#fff;color:var(--sc-navy)}
 main{padding:16px 18px;max-width:1400px;margin:0 auto}
 .banner{background:#fff3cd;border:1px solid #e0b84a;padding:12px 16px;border-radius:10px;margin-bottom:14px}
 .banner button{margin-left:6px}
@@ -9,32 +10,32 @@ main{padding:16px 18px;max-width:1400px;margin:0 auto}
 .knopf{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
 button.gross{font-size:1.15em;padding:12px 20px}
 .fragegross{font-size:1.35em;font-weight:600;margin:8px 0}
-.lsg{font-size:1.6em;font-weight:800;color:#1a5fb4}
+.lsg{font-size:1.6em;font-weight:800;color:var(--sc-navy)}
 .warnung{color:#9a5b00;margin-top:4px}
 .uhr{font-weight:800;font-variant-numeric:tabular-nums;margin-left:8px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{padding:4px 10px;border-radius:99px;background:#e3e8f0;font-weight:600}
-.chip.done{background:#d7f0de;color:#145c2a} .chip.cur{background:#1a5fb4;color:#fff}
+.chip.done{background:#d7f0de;color:#145c2a} .chip.cur{background:var(--sc-navy);color:#fff}
 .plan{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .plan div{background:#eef1f6;padding:8px 12px;border-radius:8px}
-.plan div.schlecht{background:#f6d6d9;color:#8a1520;font-weight:700}
+.plan div.schlecht{background:#fbe0e2;color:var(--sc-dunkelrot);font-weight:700}
 .plan div.gut{background:#d7f0de;color:#145c2a;font-weight:700}
 .grid2{display:grid;grid-template-columns:1fr 1.6fr;gap:14px} @media(max-width:1000px){.grid2{grid-template-columns:1fr}}
 ol.liste{padding-left:1.6em;margin:6px 0} ol.liste li{margin:4px 0} .liste .z{display:flex;gap:6px;align-items:center} .liste .z span{flex:1}
 .liste button{padding:2px 8px} .scroll{max-height:70vh;overflow:auto}
 .stat button{padding:4px 8px;font-size:.85em}
-.stat button.an{background:#1a5fb4;color:#fff} .stat button.anr{background:#e0a100;color:#fff} .stat button.aus{background:#e3e8f0;color:#1d2433}
-tr.spielen{background:#eaf2ff} tr.reserve{background:#fff6e0}
+.stat button.an{background:var(--sc-navy);color:#fff} .stat button.anr{background:#e0a100;color:#fff} .stat button.aus{background:#e3e8f0;color:#1d2433}
+tr.spielen{background:#e6f2fc} tr.reserve{background:#fff6e0}
 .formgrid{display:grid;grid-template-columns:minmax(220px,320px) 130px 1fr;gap:8px 12px;align-items:center}
 .formgrid input[type=number]{width:120px}
-.code{font-family:ui-monospace,Consolas,monospace;font-size:2em;font-weight:800;letter-spacing:.12em}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:2em;font-weight:800;letter-spacing:.12em;color:var(--sc-navy)}
 .link{font-family:ui-monospace,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
-.toast{position:fixed;bottom:18px;right:18px;background:#1d2433;color:#fff;padding:12px 16px;border-radius:10px;max-width:420px;display:none;z-index:50}
-.toast.err{background:#c01c28}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--sc-navy);color:#fff;padding:12px 16px;border-radius:10px;max-width:420px;display:none;z-index:50}
+.toast.err{background:var(--sc-rot)}
 td input[type=number]{width:90px}
 </style></head><body>
 <div id="netz">Verbindung zum Server unterbrochen – versuche erneut …</div>
-<div class="top"><b>Regie</b><span id="tabs"></span></div>
+<div class="top"><img class="logo" src="/logo" alt="" onerror="this.remove()"><b>Regie</b><span id="tabs"></span></div>
 <main><div id="banner"></div><div id="inhalt"><p class="muted">Lade …</p></div></main><div id="toast" class="toast"></div>
 <script>/*HELP*/
 const KEY=new URLSearchParams(location.search).get('key')||'';
@@ -132,16 +133,25 @@ function antwortEingeben(tid){
 }
 function textLeinwand(){ const t=prompt('Welcher Text soll auf der Leinwand stehen?', E.leinwand.text||'Gleich geht es weiter …'); if(t===null) return; aktion('leinwand',{modus:'text',text:t}); }
 function ersetzen(){ const rid=$('#ersatz').value; if(!rid) return; if(!confirm('Aktuelle Frage durch «'+kurz(FM[rid])+'» ersetzen? Bisherige Antworten dieser Frage werden gelöscht.')) return; aktion('ersetzen',{reserve_fid:rid}); }
+function erklaerungKnoepfe(lw){
+  const erk=S.erklaerungen||[];
+  if(!erk.length) return `<span class="muted">Keine Erklärungen – erklaerungen.json fehlt auf GitHub.</span>`;
+  return erk.map(e=>{ const akt=lw.modus==='erklaerung'&&lw.erklaerung===e.spiel;
+    return `<button class="${akt?'':'sek'}" onclick="aktion('leinwand',{modus:'erklaerung',spiel:'${esc(e.spiel)}'})">${e.symbol?esc(e.symbol)+' ':''}${esc(e.titel)}</button>`; }).join('');
+}
 function tSpiel(){
   const sp=E.spiel, plan=E.plan, n=plan.length, lw=E.leinwand;
+  const erkAkt=(S.erklaerungen||[]).find(e=>e.spiel===lw.erklaerung);
   let h=`<div class="karte"><div class="zeile"><b>Leinwand:</b>
     <button class="${lw.modus==='lobby'?'':'sek'}" onclick="aktion('leinwand',{modus:'lobby'})">Begrüssung / Anmeldung</button>
     <button class="${lw.modus==='schaetz'?'':'sek'}" onclick="aktion('leinwand',{modus:'schaetz'})">Schätz-Börse</button>
     <button class="${lw.modus==='text'?'':'sek'}" onclick="textLeinwand()">Text …</button>
     <button class="${lw.rangliste?'ok':'sek'}" onclick="aktion('leinwand',{rangliste:${!lw.rangliste}})">Rangliste ${lw.rangliste?'ausblenden':'einblenden'}</button>
     <span class="muted">Leinwand: ${onl('_leinwand')}</span></div>
+    <div class="zeile" style="margin-top:8px"><b>Erklärung zeigen:</b> ${erklaerungKnoepfe(lw)}</div>
     ${lw.modus==='text'?`<div class="muted" style="margin-top:6px">Text: «${esc(lw.text)}»</div>`:''}
     ${lw.modus==='lobby'?`<div class="muted" style="margin-top:6px">Spiel-Code: <b>${esc(E.spielcode)}</b> · Anmeldung ${E.anmeldung_offen?'offen':'geschlossen'} · ${E.teams.length} Teams</div>`:''}
+    ${lw.modus==='erklaerung'?`<div class="muted" style="margin-top:6px">Erklärung «${esc(erkAkt?erkAkt.titel:lw.erklaerung)}» steht auf der Leinwand und auf allen Team-Bildschirmen – bis die nächste Frage startet oder du eine andere Ansicht wählst.</div>`:''}
     <div class="muted" style="margin-top:6px;font-size:.85em">Läuft eine Frage, zeigt die Leinwand immer die Frage – egal welche Ansicht gewählt ist.</div></div>`;
   if(!n){ $('#inhalt').innerHTML=h+`<div class="karte">Noch keine Fragen ausgewählt. Wähle sie unter <a href="#" onclick="setTab('vorb');return false">Vorbereitung</a> aus.</div>`; return; }
   h+=`<div class="karte"><div class="chips">${plan.map((fid,i)=>{ const d=sp.aufgedeckt.includes(fid), c=i===sp.index&&sp.phase!=='ende'; return `<span class="chip ${c?'cur':d?'done':''}" title="${esc(kurz(FM[fid]))}">${i+1}${d?' ✓':''}</span>`; }).join('')}</div></div>`;
@@ -287,7 +297,7 @@ function tRegeln(){
     <label for="r_zeige">Leinwand zeigt «x von y Teams haben geantwortet»</label><input type="checkbox" id="r_zeige" ${R.zeige_antwortzahl?'checked':''} style="width:24px;height:24px"><span></span></div>
     <div class="karte" style="background:#eef1f6;margin-top:14px" id="stufen"></div>
     <div class="knopf"><button onclick="regelnSpeichern()">Speichern</button><button class="sek" onclick="regelnStandard()">Standardwerte eintragen</button><button class="sek" onclick="gebaut='';render(true)">Änderungen verwerfen</button></div>
-    <p class="muted" style="font-size:.9em">Änderungen gelten sofort – auch für schon aufgelöste Fragen (die Punkte werden neu berechnet). Die Antwortzeit gilt ab der nächsten Frage.</p></div>`;
+    <p class="muted" style="font-size:.9em">Änderungen gelten sofort – auch für schon aufgelöste Fragen (die Punkte werden neu berechnet) und für die Zahlen in der Spielerklärung. Die Antwortzeit gilt ab der nächsten Frage.</p></div>`;
   RF.forEach(([k])=>$('#r_'+k).oninput=regelVorschau); regelVorschau();
 }
 function regelnStandard(){ const R=S.standard_regeln; RF.forEach(([k])=>$('#r_'+k).value=R[k]); $('#r_zeige').checked=R.zeige_antwortzahl; regelVorschau(); }

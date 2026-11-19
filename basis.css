@@ -1,15 +1,20 @@
 
+:root{--sc-navy:#001155;--sc-blau:#49A6E9;--sc-rot:#DD0B1A;--sc-dunkelrot:#440909}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2433;background:#f4f6fa}
-button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 14px;background:#1a5fb4;color:#fff}
-button.sek{background:#e3e8f0;color:#1d2433} button.warn{background:#c01c28} button.ok{background:#1a7f37}
+body{margin:0;font-family:"TheSans Swisscom","TheSansSwisscom",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2433;background:#f4f6fa}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 14px;background:var(--sc-navy);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.35)}
+button.sek{background:#e3e8f0;color:var(--sc-navy)} button.sek:hover:not(:disabled){filter:brightness(.95)}
+button.warn{background:var(--sc-rot)} button.warn:hover:not(:disabled){background:var(--sc-dunkelrot);filter:none}
+button.ok{background:#1a7f37}
 button:disabled{opacity:.45;cursor:default}
 input,select{font:inherit;padding:8px 10px;border:1px solid #c4cbd8;border-radius:8px;background:#fff;color:#1d2433}
-.karte{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:14px}
+input:focus,select:focus{outline:2px solid var(--sc-blau);outline-offset:1px}
+.karte{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,17,85,.10);margin-bottom:14px}
 table{border-collapse:collapse;width:100%} th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #e6e9ef;vertical-align:top}
 th{font-size:.85em;color:#5b6577;font-weight:600}
 .name{overflow-wrap:anywhere;word-break:break-word}
 .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.8em;background:#e3e8f0;white-space:nowrap}
-.on{background:#d7f0de;color:#145c2a} .off{background:#f6d6d9;color:#8a1520}
-.muted{color:#6b7385} .fehler{color:#c01c28;font-weight:600}
-#netz{display:none;position:fixed;top:0;left:0;right:0;background:#c01c28;color:#fff;text-align:center;padding:6px;z-index:99}
+.on{background:#d7f0de;color:#145c2a} .off{background:#fbe0e2;color:var(--sc-dunkelrot)}
+.muted{color:#6b7385} .fehler{color:var(--sc-dunkelrot);font-weight:600}
+#netz{display:none;position:fixed;top:0;left:0;right:0;background:var(--sc-rot);color:#fff;text-align:center;padding:6px;z-index:99}

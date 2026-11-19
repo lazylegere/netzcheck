@@ -5,8 +5,11 @@ Nur Python-Standardbibliothek (Python 3.7+).
 
 Benötigte Dateien im selben Ordner:
   fragen.json          Fragenkatalog
+  erklaerungen.json    Spielerklärungen für Leinwand und Teams
   basis.css, basis.js  gemeinsames Aussehen und Hilfsfunktionen aller Seiten
   seite_team.html, seite_regie.html, seite_leinwand.html, seite_punkte.html
+Optional:
+  logo.svg oder logo.png (auch .jpg/.webp) - wird automatisch angezeigt
 
 Start lokal:  python spiel.py            (Port 8080)
               python spiel.py 8081       (anderer Port)
@@ -114,6 +117,94 @@ FRAGEN = lade_fragen()
 FMAP = {f["id"]: f for f in FRAGEN}
 
 
+# ------------------------------------------------------------------ Spielerklärungen
+
+def lade_erklaerungen():
+    pfad = os.path.join(BASIS, "erklaerungen.json")
+    try:
+        with open(pfad, encoding="utf-8") as fh:
+            daten = json.load(fh)
+    except FileNotFoundError:
+        print("WARNUNG: erklaerungen.json nicht gefunden - keine Spielerklärungen.", flush=True)
+        return []
+    except ValueError as e:
+        print("FEHLER: erklaerungen.json ist kein gültiges JSON (%s)." % e, flush=True)
+        return []
+    liste = daten.get("erklaerungen", []) if isinstance(daten, dict) else daten
+    aus, keys = [], set()
+    for i, e in enumerate(liste):
+        if not isinstance(e, dict) or not e.get("spiel") or not e.get("titel"):
+            print("WARNUNG: Erklärung %d ohne «spiel» oder «titel» übersprungen." % (i + 1), flush=True)
+            continue
+        k = str(e["spiel"])
+        if k in keys:
+            continue
+        keys.add(k)
+        punkte = e.get("punkte") or []
+        if isinstance(punkte, str):
+            punkte = [punkte]
+        aus.append({"spiel": k, "titel": str(e["titel"]), "symbol": str(e.get("symbol") or ""),
+                    "punkte": [str(p) for p in punkte]})
+    return aus
+
+
+ERKLAERUNGEN = lade_erklaerungen()
+EMAP = {e["spiel"]: e for e in ERKLAERUNGEN}
+
+
+class _Werte(dict):
+    def __missing__(self, k):
+        return "{" + k + "}"
+
+
+def zahl_text(v):
+    if isinstance(v, bool):
+        return "ja" if v else "nein"
+    if isinstance(v, float) and v == int(v):
+        v = int(v)
+    if isinstance(v, (int, float)):
+        return ("%s" % v).replace(".", ",")
+    return str(v)
+
+
+def erklaerung_fertig(key):
+    """Erklärung mit eingesetzten Zahlen aus den aktuellen Regeln, z. B. {jetons}."""
+    e = EMAP.get(key)
+    if not e:
+        return None
+    werte = _Werte({k: zahl_text(v) for k, v in S["regeln"].items()})
+    werte["anzahl"] = str(len(S["plan"]))
+
+    def fuell(t):
+        try:
+            return str(t).format_map(werte)
+        except (ValueError, IndexError, KeyError):
+            return str(t)
+
+    return {"spiel": e["spiel"], "titel": fuell(e["titel"]), "symbol": e["symbol"],
+            "punkte": [fuell(p) for p in e["punkte"]]}
+
+
+# ------------------------------------------------------------------ Logo
+
+LOGO_DATEIEN = [("logo.svg", "image/svg+xml"), ("logo.png", "image/png"), ("logo.jpg", "image/jpeg"),
+                ("logo.jpeg", "image/jpeg"), ("logo.webp", "image/webp")]
+
+
+def lade_logo():
+    for name, ctype in LOGO_DATEIEN:
+        pfad = os.path.join(BASIS, name)
+        if os.path.isfile(pfad):
+            with open(pfad, "rb") as fh:
+                return name, ctype, fh.read()
+    return None
+
+
+LOGO = lade_logo()
+
+
+# ------------------------------------------------------------------ Zustand
+
 def code_aus_key():
     h = int(hashlib.sha256(("spielcode:" + REGIE_KEY).encode()).hexdigest(), 16)
     return str(1000 + h % 9000)
@@ -129,13 +220,17 @@ def neues_spiel():
     return {"phase": "bereit", "index": 0, "deadline": None, "aufgedeckt": []}
 
 
+def neue_leinwand():
+    return {"modus": "lobby", "rangliste": False, "text": "", "erklaerung": ""}
+
+
 def neuer_zustand():
     plan, reserve = vorschlag_listen()
     return {
         "version": 1, "frisch": True, "spielcode": code_aus_key(), "anmeldung_offen": True, "max_teams": 9,
         "teams": [], "plan": plan, "reserve": reserve, "regeln": dict(STANDARD_REGELN),
         "spiel": neues_spiel(), "antworten": {}, "manuell": {},
-        "leinwand": {"modus": "lobby", "rangliste": False, "text": ""},
+        "leinwand": neue_leinwand(),
     }
 
 
@@ -289,13 +384,14 @@ def frage_oeffentlich(f, fid, mit_loesung):
 
 def sicht_team(t):
     pruefe_zeit()
-    sp, R = S["spiel"], S["regeln"]
+    sp, R, lw = S["spiel"], S["regeln"], S["leinwand"]
     fid = aktuelle_fid()
     f = FMAP.get(fid) if fid else None
     benutzt = jetons_benutzt(t["id"])
     out = {"team": {"id": t["id"], "name": t["name"]}, "phase": sp["phase"], "jetons_max": R["jetons"],
            "jetons_rest": max(0, R["jetons"] - benutzt), "jeton_faktor": R["jeton_faktor"],
-           "punkte": schaetz_punkte(t["id"]), "frage": None, "antwort": None, "ergebnis": None, "rest": None}
+           "punkte": schaetz_punkte(t["id"]), "frage": None, "antwort": None, "ergebnis": None, "rest": None,
+           "erklaerung": None}
     if f and sp["phase"] in ("frage", "zu", "aufgeloest"):
         out["frage"] = frage_oeffentlich(f, fid, sp["phase"] == "aufgeloest")
         a = S["antworten"].get(fid, {}).get(t["id"])
@@ -304,6 +400,9 @@ def sicht_team(t):
         if sp["phase"] == "aufgeloest":
             out["ergebnis"] = ergebnis(fid, t["id"])
         out["rest"] = rest()
+    # Erklärung nur, solange keine Frage läuft
+    if lw.get("modus") == "erklaerung" and sp["phase"] not in ("frage", "zu"):
+        out["erklaerung"] = erklaerung_fertig(lw.get("erklaerung"))
     return out
 
 
@@ -314,12 +413,14 @@ def sicht_leinwand():
            "teams": [{"id": t["id"], "name": t["name"]} for t in S["teams"]],
            "anmeldung_offen": S["anmeldung_offen"], "spielcode": None, "frage": None, "rest": None,
            "beantwortet": None, "ergebnisse": None, "rangliste": None, "anzahl": len(S["plan"]),
-           "nr": sp["index"] + 1, "erste": sp["index"] == 0 and not sp["aufgedeckt"],
+           "nr": sp["index"] + 1, "erste": sp["index"] == 0 and not sp["aufgedeckt"], "erklaerung": None,
            "regeln": {"punkte_max": R["punkte_max"], "jetons": R["jetons"], "jeton_faktor": R["jeton_faktor"],
                       "toleranz_prozent": R["toleranz_prozent"], "toleranz_jahre": R["toleranz_jahre"],
                       "antwortzeit": R["antwortzeit"]}}
     if lw["modus"] == "lobby" and S["anmeldung_offen"]:
         out["spielcode"] = S["spielcode"]
+    if lw["modus"] == "erklaerung":
+        out["erklaerung"] = erklaerung_fertig(lw.get("erklaerung"))
     fid = aktuelle_fid()
     f = FMAP.get(fid) if fid else None
     if f and sp["phase"] in ("frage", "zu", "aufgeloest"):
@@ -351,7 +452,8 @@ def sicht_regie():
             "jetons": {t["id"]: jetons_benutzt(t["id"]) for t in S["teams"]},
             "punkte": punkte_tabelle(), "rangliste": rangliste(), "antworten_aktuell": antw,
             "lw_key": LW_KEY, "spiele": SPIELE, "ohne_passwort": not REGIE_KEY,
-            "standard_regeln": STANDARD_REGELN}
+            "standard_regeln": STANDARD_REGELN,
+            "erklaerungen": [{"spiel": e["spiel"], "titel": e["titel"], "symbol": e["symbol"]} for e in ERKLAERUNGEN]}
 
 
 # ------------------------------------------------------------------ Team-Aktionen
@@ -631,8 +733,14 @@ def r_antwort_setzen(b):
 def r_leinwand(b):
     lw = S["leinwand"]
     if "modus" in b:
-        if b["modus"] not in ("lobby", "schaetz", "text"):
+        if b["modus"] not in ("lobby", "schaetz", "text", "erklaerung"):
             raise Fehler("Unbekannter Modus.")
+        if b["modus"] == "erklaerung":
+            spiel = b.get("spiel")
+            if spiel not in EMAP:
+                raise Fehler("Für dieses Spiel gibt es keine Erklärung (erklaerungen.json prüfen).")
+            lw["erklaerung"] = spiel
+            lw["rangliste"] = False
         lw["modus"] = b["modus"]
     if "rangliste" in b:
         lw["rangliste"] = bool(b["rangliste"])
@@ -706,7 +814,7 @@ def r_import(b):
             neu[k] = d[k]
     neu["regeln"] = dict(STANDARD_REGELN, **(d.get("regeln") or {}))
     neu["spiel"] = dict(neues_spiel(), **(d.get("spiel") or {}))
-    neu["leinwand"] = dict(neu["leinwand"], **(d.get("leinwand") or {}))
+    neu["leinwand"] = dict(neue_leinwand(), **(d.get("leinwand") or {}))
     neu["plan"] = [x for x in neu["plan"] if x in FMAP]
     neu["reserve"] = [x for x in neu["reserve"] if x in FMAP and x not in neu["plan"]]
     sp = neu["spiel"]
@@ -719,7 +827,7 @@ def r_import(b):
 
 def r_reset_spiel(b):
     S["antworten"], S["manuell"], S["spiel"] = {}, {}, neues_spiel()
-    S["leinwand"] = {"modus": "lobby", "rangliste": False, "text": ""}
+    S["leinwand"] = neue_leinwand()
 
 
 def r_reset_alles(b):
@@ -820,6 +928,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.html(SEITEN["punkte"])
             if p == "/leinwand":
                 return self.html(SEITEN["leinwand"])
+            if p == "/logo":
+                if not LOGO:
+                    return self.senden(404, {"fehler": "Kein Logo (logo.svg oder logo.png) gefunden."})
+                return self.senden(200, LOGO[2], LOGO[1])
             if p == "/healthz":
                 return self.senden(200, {"ok": True})
             if p == "/api/events":
@@ -923,7 +1035,9 @@ def main():
     threading.Thread(target=ticker, daemon=True).start()
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     srv.daemon_threads = True
-    print("Spiel laeuft auf Port %d - %d Fragen geladen." % (PORT, len(FRAGEN)), flush=True)
+    print("Spiel laeuft auf Port %d - %d Fragen, %d Erklaerungen geladen." % (PORT, len(FRAGEN), len(ERKLAERUNGEN)),
+          flush=True)
+    print("Logo: %s" % (LOGO[0] if LOGO else "keines gefunden (logo.svg oder logo.png hochladen)"), flush=True)
     if not REGIE_KEY:
         print("WARNUNG: Kein REGIE_KEY gesetzt - Regie ohne Passwort erreichbar.", flush=True)
     print("Lokal: http://localhost:%d/regie" % PORT + ("?key=..." if REGIE_KEY else ""), flush=True)

@@ -1,0 +1,57 @@
+{
+  "erklaerungen": [
+    {
+      "spiel": "schaetz",
+      "titel": "Schätz-Börse",
+      "symbol": "🎯",
+      "punkte": [
+        "Zu jeder Frage gebt ihr eine Zahl ein – je näher an der Lösung, desto mehr Punkte (bis zu {punkte_max} pro Frage).",
+        "Die Frage steht auf der Leinwand, eingetippt wird auf dem Team-Laptop.",
+        "Ihr habt {antwortzeit} Sekunden pro Frage und könnt eure Antwort bis zum Schluss ändern.",
+        "Jedes Team hat {jetons} Jetons: Ein Jeton auf einer Frage zählt ×{jeton_faktor}.",
+        "0 Punkte gibt es ab {toleranz_prozent} % Abweichung, bei Jahreszahlen ab {toleranz_jahre} Jahren."
+      ]
+    },
+    {
+      "spiel": "millionaer",
+      "titel": "Wer wird Millionär?",
+      "symbol": "💰",
+      "punkte": [
+        "8 Fragen mit steigender Schwierigkeit, Antworten A bis D.",
+        "Je weiter ihr kommt, desto mehr Punkte.",
+        "Sicherheitsstufen schützen euch: Wer falsch antwortet, fällt auf die letzte Stufe zurück.",
+        "Ihr könnt jederzeit aussteigen und eure Punkte mitnehmen."
+      ]
+    },
+    {
+      "spiel": "minute",
+      "titel": "Perfekte Minute",
+      "symbol": "⏱️",
+      "punkte": [
+        "4 Challenges – alle Teams spielen gleichzeitig.",
+        "Pro Challenge habt ihr genau eine Minute.",
+        "Die Schiedsrichter entscheiden: geschafft oder nicht geschafft."
+      ]
+    },
+    {
+      "spiel": "bau",
+      "titel": "Bau-Challenge",
+      "symbol": "🏗️",
+      "punkte": [
+        "Alle Teams bekommen das gleiche Material.",
+        "Ihr habt 10 Minuten Bauzeit.",
+        "Der Turm muss frei stehen und nach Ablauf 10 Sekunden halten.",
+        "Der höchste Turm gewinnt."
+      ]
+    },
+    {
+      "spiel": "finale",
+      "titel": "Finale",
+      "symbol": "🏆",
+      "punkte": [
+        "Die besten Teams treten im Finale gegeneinander an.",
+        "Die Regeln erklärt die Moderation."
+      ]
+    }
+  ]
+}

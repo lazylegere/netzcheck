@@ -1,24 +1,32 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quiz</title><style>/*CSS*/
 body{font-size:20px} main{max-width:900px;margin:0 auto;padding:20px}
-h1{font-size:1.6em;margin:.2em 0} h2{font-size:1.15em;margin:.2em 0 .6em}
+.kopfleiste{background:var(--sc-navy);padding:10px 20px;display:flex;align-items:center}
+.kopfleiste img{height:34px;width:auto;background:#fff;padding:5px 10px;border-radius:6px;display:block}
+h1{font-size:1.6em;margin:.2em 0;color:var(--sc-navy)} h2{font-size:1.15em;margin:.2em 0 .6em}
 .gross{font-size:1.25em;padding:14px 16px;width:100%}
 .btnbreit{width:100%;font-size:1.2em;padding:14px;margin-top:10px}
 .kopf{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.teamname{font-size:1.5em;font-weight:800}
-.jeton{display:inline-block;width:24px;height:24px;border-radius:50%;background:#e0a100;margin-right:4px;border:2px solid #b37f00}
+.teamname{font-size:1.5em;font-weight:800;color:var(--sc-navy)}
+.jeton{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--sc-blau);margin-right:4px;border:2px solid var(--sc-navy)}
 .jeton.leer{background:transparent;border-color:#c4cbd8}
 .frage{font-size:1.9em;font-weight:700;line-height:1.25;margin:10px 0 16px}
-.uhr{font-size:2.2em;font-weight:800;font-variant-numeric:tabular-nums}
-.uhr.knapp{color:#c01c28}
+.uhr{font-size:2.2em;font-weight:800;font-variant-numeric:tabular-nums;color:var(--sc-navy)}
+.uhr.knapp{color:var(--sc-rot)}
 .vorschau{font-size:1.1em;margin:6px 0;min-height:1.4em}
 .gesendet{background:#d7f0de;color:#145c2a;padding:12px 14px;border-radius:10px;font-size:1.15em;margin-top:12px}
-.loesung{font-size:2.4em;font-weight:800;color:#1a5fb4}
-.punkte{font-size:2.2em;font-weight:800}
+.loesung{font-size:2.4em;font-weight:800;color:var(--sc-navy)}
+.punkte{font-size:2.2em;font-weight:800;color:var(--sc-navy)}
 label.jbox{display:flex;align-items:center;gap:10px;font-size:1.1em;margin-top:12px;cursor:pointer}
-label.jbox input{width:26px;height:26px}
+label.jbox input{width:26px;height:26px;accent-color:var(--sc-navy)}
 .teamwahl button{display:block;width:100%;margin:8px 0;text-align:left;background:#fff;color:#1d2433;border:1px solid #c4cbd8;font-size:1.1em;padding:14px}
-</style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div><main id="app"></main>
+.erkl{border-top:6px solid var(--sc-blau)}
+.erkl .symbol{font-size:2.6em;line-height:1}
+.erkl ul{font-size:1.15em;line-height:1.45;padding-left:1.2em;margin:.6em 0 0}
+.erkl li{margin:.35em 0} .erkl li::marker{color:var(--sc-blau)}
+</style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div>
+<header class="kopfleiste"><img src="/logo" alt="" onerror="this.parentElement.style.display='none'"></header>
+<main id="app"></main>
 <script>/*HELP*/
 const app=$('#app');
 let token=localStorage.getItem('teamToken')||'';
@@ -74,11 +82,17 @@ function kopf(){
   return `<div class="kopf"><div><div class="teamname name">${esc(S.team.name)}</div><div class="muted">Schätz-Börse: <b id="meinep"></b> Punkte</div></div>
   ${S.jetons_max?`<div><div class="muted">Jetons</div><div id="jetons"></div></div>`:''}</div><hr>`;
 }
+function erklaerung(){
+  const e=S.erklaerung;
+  return `<div class="karte erkl">${e.symbol?`<div class="symbol">${esc(e.symbol)}</div>`:''}<h1>${esc(e.titel)}</h1>
+    <ul>${e.punkte.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div><p class="muted">Gleich geht es los …</p>`;
+}
 function restSek(){ if(S.rest==null) return null; return Math.max(0,S.rest-(Date.now()-t0)/1000); }
 
 function aufbauen(){
   const f=S.frage, ph=S.phase;
   let h=kopf();
+  if(S.erklaerung){ app.innerHTML=h+erklaerung(); return; }
   if(!f){
     h+= ph==='ende' ? `<h1>Die Schätz-Börse ist beendet.</h1><p>Danke fürs Mitspielen!</p>` : `<h1>Ihr seid dabei!</h1><p>Wartet auf die nächste Frage …</p>`;
   } else {
@@ -113,7 +127,7 @@ function aufbauen(){
 function aktualisieren(){
   if($('#meinep')) $('#meinep').textContent=fmt(S.punkte);
   if($('#jetons')){ let j=''; for(let i=0;i<S.jetons_max;i++) j+=`<span class="jeton ${i<S.jetons_rest?'':'leer'}"></span>`; $('#jetons').innerHTML=j; }
-  const f=S.frage; if(!f) return;
+  const f=S.frage; if(!f || S.erklaerung) return;
   const a=S.antwort, einh=f.einheit?' '+esc(f.einheit):'';
   if(S.phase==='frage'){
     $('#status').innerHTML= a?`<div class="gesendet">✓ Gesendet: <b>${esc(fmtWert(a.wert,f.typ))}</b>${einh}${a.jeton?' · mit Jeton':''}<br><small>Ihr könnt bis zum Ablauf der Zeit noch ändern.</small></div>`:'';
@@ -130,7 +144,7 @@ function aktualisieren(){
   tick();
 }
 function tick(){ const u=$('#uhr'); if(!u||!S) return; const r=restSek(); if(r==null){u.textContent='';return;} const s=Math.ceil(r); u.textContent='⏱ '+s+' s'; u.className='uhr'+(s<=10?' knapp':''); }
-function render(){ const k=S.team.id+'|'+(S.frage?S.frage.id:'-')+'|'+S.phase; if(k!==ansicht){ ansicht=k; aufbauen(); } aktualisieren(); }
+function render(){ const k=S.team.id+'|'+(S.frage?S.frage.id:'-')+'|'+S.phase+'|'+(S.erklaerung?JSON.stringify(S.erklaerung):''); if(k!==ansicht){ ansicht=k; aufbauen(); } aktualisieren(); }
 setInterval(tick,250);
 live(laden);
 </script></body></html>

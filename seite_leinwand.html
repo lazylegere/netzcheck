@@ -1,14 +1,16 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leinwand</title><style>/*CSS*/
-html,body{height:100%;margin:0} body{background:#0f2147;color:#fff;overflow:hidden}
+html,body{height:100%;margin:0} body{background:var(--sc-navy);color:#fff;overflow:hidden}
 /* Bühne = sichtbare Fläche; #app wird per Schriftgrösse so skaliert, dass alles hineinpasst */
-#buehne{position:absolute;inset:0;padding:3vh 4vw;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+#buehne{position:absolute;inset:0;padding:11vh 4vw 3vh;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 #app{width:100%;font-size:24px;line-height:1.2}
+#logo{position:absolute;top:2.2vh;left:2.2vw;background:#fff;border-radius:.8vh;padding:.9vh 1.2vw;line-height:0;z-index:2}
+#logo img{height:5.2vh;width:auto;display:block}
 .mitte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.5em}
 .titel{font-size:2.8em;font-weight:800;line-height:1.1}
 .sub{font-size:1.25em;color:#b8c6e6}
-.url{font-size:1.8em;font-weight:700;background:#fff;color:#0f2147;padding:.1em .7em;border-radius:.35em;overflow-wrap:anywhere;max-width:100%}
-.code{font-size:5.5em;font-weight:900;letter-spacing:.15em;color:#ffd54a;line-height:1}
+.url{font-size:1.8em;font-weight:700;background:#fff;color:var(--sc-navy);padding:.1em .7em;border-radius:.35em;overflow-wrap:anywhere;max-width:100%}
+.code{font-size:5.5em;font-weight:900;letter-spacing:.15em;color:var(--sc-blau);line-height:1}
 .chips{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center;max-width:100%}
 .chip{background:rgba(255,255,255,.14);padding:.2em .8em;border-radius:99px;font-size:1.1em}
 .oben{display:flex;justify-content:space-between;color:#b8c6e6;font-size:.9em;margin-bottom:.6em}
@@ -16,27 +18,34 @@ html,body{height:100%;margin:0} body{background:#0f2147;color:#fff;overflow:hidd
 .frage.klein{font-size:1.5em;font-weight:700;margin-bottom:.2em}
 .einheit{font-size:1.3em;color:#b8c6e6;text-align:center}
 .uhr{font-size:3.6em;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05}
-.uhr.knapp{color:#ff6b6b}
+.uhr.knapp{color:var(--sc-rot)}
 .balken{width:70%;height:.45em;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
-.balken div{height:100%;background:#ffd54a;border-radius:99px;width:100%}
-.loesung{font-size:2.6em;font-weight:900;color:#ffd54a;text-align:center;line-height:1.1}
+.balken div{height:100%;background:var(--sc-blau);border-radius:99px;width:100%}
+.loesung{font-size:2.6em;font-weight:900;color:var(--sc-blau);text-align:center;line-height:1.1}
 .strahl{width:100%;height:auto;max-height:32vh;display:block;margin:.2em 0}
 .res{display:grid;grid-template-columns:1fr 1fr;gap:0 2em;font-size:1em}
 .res.eins{grid-template-columns:1fr}
 .row{display:grid;grid-template-columns:1.6em 1fr auto auto auto;gap:.6em;align-items:center;padding:.25em .3em;border-bottom:1px solid rgba(255,255,255,.12)}
-.nr{width:1.5em;height:1.5em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85em;color:#0f2147}
+.nr{width:1.5em;height:1.5em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85em;color:var(--sc-navy)}
 .p{font-weight:900;min-width:3em;text-align:right;white-space:nowrap}
-.jt{color:#ffd54a;font-weight:700}
+.jt{color:var(--sc-blau);font-weight:700}
 .rl{display:grid;gap:0 2.5em;margin-top:.6em;font-size:1.3em}
 .rl .z{display:grid;grid-template-columns:2.2em 1fr auto;gap:.8em;padding:.3em .5em;border-bottom:1px solid rgba(255,255,255,.15);align-items:center}
-.rl .z.top{background:rgba(255,213,74,.15);border-radius:.4em}
-.rl .t{font-weight:900;color:#ffd54a}
+.rl .z.top{background:rgba(221,11,26,.45);border-radius:.4em}
+.rl .t{font-weight:900;color:var(--sc-blau)} .rl .z.top .t{color:#fff}
+.erkl{display:flex;flex-direction:column;align-items:center;gap:.3em}
+.erkl .symbol{font-size:3.6em;line-height:1}
+.erkl ul{list-style:none;padding:0;margin:.5em 0 0;text-align:left;font-size:1.45em;max-width:100%}
+.erkl li{padding:.3em 0 .3em 1.3em;position:relative;overflow-wrap:anywhere}
+.erkl li::before{content:'';position:absolute;left:0;top:.78em;width:.5em;height:.5em;border-radius:50%;background:var(--sc-blau)}
 .muted{color:#b8c6e6}
-</style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div><div id="buehne"><div id="app"></div></div>
+</style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div>
+<div id="logo"><img src="/logo" alt="" onerror="this.parentElement.remove()"></div>
+<div id="buehne"><div id="app"></div></div>
 <script>/*HELP*/
 const LW=new URLSearchParams(location.search).get('lw')||'';
 let S=null, t0=0, letzte='', fehler=0;
-const FARBE={3:'#2ec27e',2:'#57e3c9',1:'#f5a742',0:'#8d99b3'};
+const FARBE={3:'#2ec27e',2:'#49A6E9',1:'#f5a742',0:'#8d99b3'};
 function farbe(e,P){ if(e.wert==null) return '#5b6577'; if(e.basis>=P) return FARBE[3]; if(e.basis<=0) return FARBE[0]; const r=e.basis/P; return r>=0.6?FARBE[2]:FARBE[1]; }
 
 // ---------- Inhalt an die Fenstergrösse anpassen
@@ -76,6 +85,11 @@ function lobby(){
   <div class="sub">${S.teams.length} Team${S.teams.length===1?'':'s'} angemeldet</div></div>`;
   return h;
 }
+function erklaerung(){
+  const e=S.erklaerung;
+  return `<div class="erkl">${e.symbol?`<div class="symbol">${esc(e.symbol)}</div>`:''}<div class="titel">${esc(e.titel)}</div>
+    <ul>${e.punkte.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`;
+}
 function nice(x){ const e=Math.pow(10,Math.floor(Math.log10(x))); const m=x/e; return (m<1.5?1:m<3?2:m<7?5:10)*e; }
 function strahl(res){
   const f=S.frage, typ=f.typ, sol=f.loesung, P=S.regeln.punkte_max;
@@ -89,19 +103,19 @@ function strahl(res){
   const x=v=>L+(Math.min(Math.max(v,lo),hi)-lo)/(hi-lo)*(RR-L);
   let s=`<svg class="strahl" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
   const b1=x(sol-R), b2=x(sol+R);
-  s+=`<rect x="${b1}" y="${Y-26}" width="${Math.max(0,b2-b1)}" height="52" rx="10" fill="rgba(46,194,126,.20)"/>`;
+  s+=`<rect x="${b1}" y="${Y-26}" width="${Math.max(0,b2-b1)}" height="52" rx="10" fill="rgba(73,166,233,.18)"/>`;
   s+=`<line x1="${L}" y1="${Y}" x2="${RR}" y2="${Y}" stroke="#9fb0d0" stroke-width="5"/>`;
   const step=nice((hi-lo)/6);
   for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const xx=x(v); s+=`<line x1="${xx}" y1="${Y-10}" x2="${xx}" y2="${Y+10}" stroke="#9fb0d0" stroke-width="3"/><text x="${xx}" y="${Y+46}" fill="#b8c6e6" font-size="28" text-anchor="middle">${esc(fmtWert(Math.round(v*1e6)/1e6,typ))}</text>`; }
   const xs=x(sol);
-  s+=`<line x1="${xs}" y1="18" x2="${xs}" y2="${Y+26}" stroke="#ffd54a" stroke-width="6"/>`;
+  s+=`<line x1="${xs}" y1="18" x2="${xs}" y2="${Y+26}" stroke="#49A6E9" stroke-width="6"/>`;
   const pl=tips.map(e=>({e,xx:x(e.wert),aus:e.wert<lo+pad*0.5?'‹':e.wert>hi-pad*0.5?'›':''})).sort((a,b)=>a.xx-b.xx);
   const ebenen=[];
   pl.forEach(p=>{ let lv=0; while(ebenen[lv]!=null && p.xx-ebenen[lv]<64) lv++; ebenen[lv]=p.xx; p.lv=lv; });
   pl.forEach(p=>{ const cy=Y-62-(p.lv%4)*64; const c=farbe(p.e,P);
     s+=`<line x1="${p.xx}" y1="${cy+28}" x2="${p.xx}" y2="${Y}" stroke="${c}" stroke-width="3" opacity=".7"/>`;
-    s+=`<circle cx="${p.xx}" cy="${cy}" r="28" fill="${c}" ${p.e.jeton?'stroke="#ffd54a" stroke-width="7"':''}/>`;
-    s+=`<text x="${p.xx}" y="${cy+11}" font-size="32" font-weight="800" text-anchor="middle" fill="#0f2147">${p.aus==='‹'?'‹':''}${p.e.nr}${p.aus==='›'?'›':''}</text>`; });
+    s+=`<circle cx="${p.xx}" cy="${cy}" r="28" fill="${c}" ${p.e.jeton?'stroke="#ffffff" stroke-width="7"':''}/>`;
+    s+=`<text x="${p.xx}" y="${cy+11}" font-size="32" font-weight="800" text-anchor="middle" fill="#001155">${p.aus==='‹'?'‹':''}${p.e.nr}${p.aus==='›'?'›':''}</text>`; });
   s+=`</svg>`;
   return s;
 }
@@ -136,13 +150,14 @@ function rangliste(){
   return `<div class="titel" style="text-align:center">Rangliste</div><div class="rl" style="grid-template-columns:repeat(${sp},1fr)">`+S.rangliste.map(r=>`<div class="z ${r.rang===1?'top':''}"><span class="t">${r.rang}.</span><span class="name">${esc(r.name)}</span><span class="t">${fmt(r.total)}</span></div>`).join('')+`</div>`;
 }
 function render(){
-  // Läuft eine Frage, hat sie immer Vorrang (auch vor Begrüssung und Rangliste)
+  // Läuft eine Frage, hat sie immer Vorrang (auch vor Begrüssung, Erklärung und Rangliste)
   const frageLaeuft=S.frage && (S.phase==='frage'||S.phase==='zu');
   let h='';
   if(frageLaeuft) h=schaetz();
   else if(S.rangliste) h=rangliste();
   else if(S.modus==='lobby') h=lobby();
   else if(S.modus==='text') h=`<div class="mitte"><div class="titel name">${esc(S.text||'')}</div></div>`;
+  else if(S.modus==='erklaerung' && S.erklaerung) h=erklaerung();
   else h=schaetz();
   $('#app').innerHTML=h;
   tick(); einpassen();
