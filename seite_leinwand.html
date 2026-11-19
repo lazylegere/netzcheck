@@ -1,167 +1,351 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Leinwand</title><style>/*CSS*/
-html,body{height:100%;margin:0} body{background:var(--sc-navy);color:#fff;overflow:hidden}
-/* Bühne = sichtbare Fläche; #app wird per Schriftgrösse so skaliert, dass alles hineinpasst */
-#buehne{position:absolute;inset:0;padding:11vh 4vw 3vh;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
-#app{width:100%;font-size:24px;line-height:1.2}
-#logo{position:absolute;top:2.2vh;left:2.2vw;background:#fff;border-radius:.8vh;padding:.9vh 1.2vw;line-height:0;z-index:2}
-#logo img{height:5.2vh;width:auto;display:block}
-.mitte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.5em}
-.titel{font-size:2.8em;font-weight:800;line-height:1.1}
-.sub{font-size:1.25em;color:#b8c6e6}
-.url{font-size:1.8em;font-weight:700;background:#fff;color:var(--sc-navy);padding:.1em .7em;border-radius:.35em;overflow-wrap:anywhere;max-width:100%}
-.code{font-size:5.5em;font-weight:900;letter-spacing:.15em;color:var(--sc-blau);line-height:1}
-.chips{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center;max-width:100%}
-.chip{background:rgba(255,255,255,.14);padding:.2em .8em;border-radius:99px;font-size:1.1em}
-.oben{display:flex;justify-content:space-between;color:#b8c6e6;font-size:.9em;margin-bottom:.6em}
-.frage{font-size:2.4em;font-weight:800;line-height:1.2;text-align:center;overflow-wrap:anywhere}
-.frage.klein{font-size:1.5em;font-weight:700;margin-bottom:.2em}
-.einheit{font-size:1.3em;color:#b8c6e6;text-align:center}
-.uhr{font-size:3.6em;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05}
-.uhr.knapp{color:var(--sc-rot)}
-.balken{width:70%;height:.45em;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
-.balken div{height:100%;background:var(--sc-blau);border-radius:99px;width:100%}
-.loesung{font-size:2.6em;font-weight:900;color:var(--sc-blau);text-align:center;line-height:1.1}
-.strahl{width:100%;height:auto;max-height:32vh;display:block;margin:.2em 0}
-.res{display:grid;grid-template-columns:1fr 1fr;gap:0 2em;font-size:1em}
-.res.eins{grid-template-columns:1fr}
-.row{display:grid;grid-template-columns:1.6em 1fr auto auto auto;gap:.6em;align-items:center;padding:.25em .3em;border-bottom:1px solid rgba(255,255,255,.12)}
-.nr{width:1.5em;height:1.5em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85em;color:var(--sc-navy)}
-.p{font-weight:900;min-width:3em;text-align:right;white-space:nowrap}
-.jt{color:var(--sc-blau);font-weight:700}
-.rl{display:grid;gap:0 2.5em;margin-top:.6em;font-size:1.3em}
-.rl .z{display:grid;grid-template-columns:2.2em 1fr auto;gap:.8em;padding:.3em .5em;border-bottom:1px solid rgba(255,255,255,.15);align-items:center}
-.rl .z.top{background:rgba(221,11,26,.45);border-radius:.4em}
-.rl .t{font-weight:900;color:var(--sc-blau)} .rl .z.top .t{color:#fff}
-.erkl{display:flex;flex-direction:column;align-items:center;gap:.3em}
-.erkl .symbol{font-size:3.6em;line-height:1}
-.erkl ul{list-style:none;padding:0;margin:.5em 0 0;text-align:left;font-size:1.45em;max-width:100%}
-.erkl li{padding:.3em 0 .3em 1.3em;position:relative;overflow-wrap:anywhere}
-.erkl li::before{content:'';position:absolute;left:0;top:.78em;width:.5em;height:.5em;border-radius:50%;background:var(--sc-blau)}
-.muted{color:#b8c6e6}
-</style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div>
-<div id="logo"><img src="/logo" alt="" onerror="this.parentElement.remove()"></div>
+<title>Leinwand</title><style>/*DESIGN*/
+html,body{height:100%;overflow:hidden;cursor:none}
+#netz{display:none;position:fixed;top:0;left:0;right:0;background:var(--rot);color:#fff;text-align:center;padding:.5vh;z-index:99;font-size:1.6vh}
+#kopf{position:fixed;top:3.4vh;left:3.4vw;right:3.4vw;display:flex;justify-content:space-between;align-items:center;z-index:3;pointer-events:none}
+#kopf .logo-chip{font-size:1.15vh}
+#kopf .logo-chip img{height:4.2vh}
+#kontext{font-size:1.45vh;transition:opacity .6s}
+#buehne{position:fixed;inset:0;padding:12.5vh 5.6vw 6vh;display:flex;align-items:center;justify-content:center;z-index:2}
+#app{width:100%;font-size:24px;line-height:1.25}
+.zentriert{display:flex;flex-direction:column;align-items:center;text-align:center}
+
+/* Willkommen */
+.willk .kicker{font-size:1em;margin-bottom:1.4em}
+.willk .hero{font-size:6.4em}
+.willk .lead{font-size:1.7em;max-width:28em;margin-top:.9em}
+
+/* Programm */
+.prog{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:4em;align-items:center}
+.prog-l .kicker{margin-bottom:1em}
+.prog-l .lead{margin-top:.8em;max-width:18em}
+.zeitachse{list-style:none;margin:0;padding:.6em}
+.zeitachse li{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:1em;align-items:center;padding:.66em 1em;border-radius:.9em;transition:opacity .6s}
+.zeitachse li+li{box-shadow:inset 0 1px 0 var(--linie)}
+.zeitachse .pz{color:var(--t3);font-weight:600;font-size:1.02em;font-variant-numeric:tabular-nums}
+.zeitachse .pk{display:flex;flex-direction:column;gap:.1em;min-width:0}
+.zeitachse .pt{font-size:1.36em;font-weight:600;letter-spacing:-.02em}
+.zeitachse .px{color:var(--t2);font-size:.95em}
+.zeitachse li.vorbei{opacity:.38}
+.zeitachse li.jetzt{background:linear-gradient(90deg,rgba(73,166,233,.26),rgba(73,166,233,.08));box-shadow:inset 0 0 0 1px rgba(73,166,233,.55),0 1em 2.6em -1.4em rgba(73,166,233,.8)}
+.zeitachse li.jetzt+li{box-shadow:none}
+.zeitachse li.jetzt .pz{color:var(--blau)}
+.jetzt-pille{background:var(--blau);color:var(--navy);font-weight:700;font-size:.74em;letter-spacing:.14em;text-transform:uppercase;padding:.4em .9em;border-radius:999px}
+
+/* Anmeldung */
+.lobby-oben{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4em;align-items:center}
+.lobby-l .kicker{margin-bottom:1em}
+.schritte{list-style:none;margin:1.6em 0 0;padding:0;display:flex;flex-direction:column;gap:1em}
+.schritte li{display:flex;gap:1em;align-items:center}
+.schritte .sn{flex:0 0 auto;width:2.1em;height:2.1em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--blau);background:rgba(73,166,233,.14);box-shadow:inset 0 0 0 1px rgba(73,166,233,.45)}
+.schritte .st{font-size:1.25em;font-weight:500;color:var(--t2)}
+.schritte .url{display:inline-block;margin-top:.35em;font-size:1.45em;font-weight:700;color:var(--navy);background:#fff;padding:.18em .75em;border-radius:.6em;overflow-wrap:anywhere;letter-spacing:-.01em}
+.codekarte{padding:2em 2.2em;text-align:center}
+.codekarte .kicker{margin-bottom:1.1em}
+.ziffern{display:flex;justify-content:center;gap:.28em}
+.ziffern span{width:1.32em;height:1.62em;display:flex;align-items:center;justify-content:center;font-size:4.4em;font-weight:700;font-variant-numeric:tabular-nums;
+  border-radius:.22em;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 .3em .8em -.4em rgba(0,0,0,.6);letter-spacing:0}
+.angemeldet{margin-top:2.4em}
+.ang-kopf{display:flex;align-items:center;gap:.8em;margin-bottom:.9em}
+.ang-n{font-weight:700;color:var(--t1);background:var(--glas2);border-radius:999px;padding:.1em .7em;font-size:.95em}
+.chips{display:flex;flex-wrap:wrap;gap:.5em}
+.chip{background:var(--glas2);box-shadow:inset 0 0 0 1px var(--linie);padding:.38em .95em;border-radius:999px;font-size:1.05em;font-weight:500}
+
+/* Erklärung */
+.erkl-kopf{text-align:center;margin-bottom:2.2em}
+.erkl-kopf .kicker{margin-bottom:.8em}
+.erkl-kopf .lead{margin-top:.6em;font-size:1.5em}
+.regeln{display:grid;gap:1em}
+.regeln.c1{grid-template-columns:minmax(0,1fr);max-width:34em;margin:0 auto}
+.regeln.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.regeln.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.regeln.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.regel{padding:1.4em 1.4em 1.5em}
+.regel .rn{width:2em;height:2em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--blau);color:var(--navy);margin-bottom:1em}
+.regel .rt{font-size:1.32em;font-weight:650;letter-spacing:-.02em;margin-bottom:.35em}
+.regel .rx{color:var(--t2);line-height:1.42}
+
+/* Rangliste */
+.rl-kopf{text-align:center;margin-bottom:1.8em}
+.rl-kopf .kicker{margin-bottom:.8em}
+.rl-liste{display:grid;gap:.5em;max-width:42em;margin:0 auto}
+.rl-liste.zwei{max-width:none;grid-template-columns:1fr 1fr;grid-auto-flow:column;column-gap:1.6em}
+.rl-z{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:1em;align-items:center;padding:.62em 1.1em;border-radius:1em;background:var(--glas);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-size:1.25em}
+.rl-r{width:1.8em;height:1.8em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85em;background:var(--glas2);color:var(--t2)}
+.rl-n{font-weight:600}
+.rl-p{font-weight:700;font-size:1.1em}
+.rl-z.top1{background:linear-gradient(90deg,rgba(73,166,233,.32),rgba(73,166,233,.1));box-shadow:inset 0 0 0 1px rgba(73,166,233,.6),0 1em 2.4em -1.4em rgba(73,166,233,.9)}
+.rl-z.top1 .rl-r{background:var(--blau);color:var(--navy)}
+.rl-z.top2 .rl-r,.rl-z.top3 .rl-r{background:rgba(255,255,255,.22);color:#fff}
+
+/* Schätz-Börse: Frage */
+.sf{display:flex;flex-direction:column;align-items:center;text-align:center}
+.sf-kopf{margin-bottom:1.4em}
+.sf-text{font-size:3.3em;font-weight:700;letter-spacing:-.032em;line-height:1.1;margin:0;max-width:20em}
+.sf-fuss{display:flex;align-items:center;justify-content:center;gap:2.2em;margin-top:2.2em;flex-wrap:wrap}
+.sf-fuss .pille{font-size:1.05em}
+.antwortzahl{display:flex;flex-direction:column;align-items:center;gap:.5em;color:var(--t2);font-weight:500}
+.dots{display:flex;gap:.35em}
+.dots i{width:.7em;height:.7em;border-radius:50%;background:rgba(255,255,255,.18);transition:background .4s,box-shadow .4s}
+.dots i.an{background:var(--blau);box-shadow:0 0 .6em rgba(73,166,233,.9)}
+
+/* Schätz-Börse: Auflösung */
+.sa{display:flex;flex-direction:column;align-items:center}
+.sa-kopf{text-align:center}
+.sa-frage{font-size:1.45em;font-weight:600;color:var(--t2);margin-top:.5em;max-width:34em;letter-spacing:-.015em}
+.sa-loesung{font-size:4.2em;margin:.12em 0 .05em}
+.strahl{width:100%;height:8.6em;display:block}
+.sa-res{display:grid;gap:.42em;width:100%;max-width:40em;margin-top:.8em}
+.sa-res.zwei{max-width:none;grid-template-columns:1fr 1fr;grid-auto-flow:column;column-gap:1.4em}
+.sa-z{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto 5.5em auto;gap:.9em;align-items:center;padding:.48em .9em;border-radius:.85em;background:var(--glas);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.sa-z .nr{width:1.65em;height:1.65em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85em;color:var(--navy)}
+.sa-n{font-weight:600}
+.sa-w{font-weight:600}
+.sa-a{text-align:right;font-size:.88em}
+.sa-p{display:flex;gap:.45em;align-items:center;justify-content:flex-end;min-width:3.6em}
+.sa-p b{font-size:1.1em}
+.sa-p .pille{font-size:.72em;padding:.2em .6em}
+
+/* Millionär: vor der Frage */
+.mb{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr);gap:4em;align-items:center}
+.mb-l .kicker{margin-bottom:1.6em}
+.mb-l .lead{font-size:1.6em}
+.mb-p{display:flex;align-items:baseline;gap:.35em;margin:.05em 0 .5em}
+.mb-p .hero{font-size:9em;line-height:.95}
+.mb-e{font-size:2.4em;font-weight:600;color:var(--t2);letter-spacing:-.02em}
+.mb-info{display:flex;gap:.6em;flex-wrap:wrap}
+.mb-r .leiter{font-size:1.15em}
+
+/* Millionär: Frage */
+.mf-kopf{display:flex;justify-content:space-between;align-items:center;gap:2em;margin-bottom:1.1em}
+.mf-um{margin-top:.35em;font-size:1.05em}
+.mf-um b{color:var(--t1)}
+.mf-kopf .ring{width:4.8em;height:4.8em}
+.mf-frage{font-size:2.15em;font-weight:650;letter-spacing:-.025em;line-height:1.18;padding:1em 1.2em;margin-bottom:.8em;text-align:center}
+.mf .kacheln{gap:.7em}
+.mf .kachel{font-size:1.35em;padding:.85em 1.1em}
+.mf-fuss{display:flex;align-items:center;justify-content:center;gap:1.2em;margin-top:1.3em;color:var(--t2);font-weight:500;flex-wrap:wrap}
+.mf-info{margin-top:1em;padding:.8em 1.2em;color:var(--t2);font-size:1.05em;line-height:1.4}
+.mf-info .kicker{margin-right:.6em}
+.mr-liste{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center;margin-top:1.1em}
+.mr{display:flex;align-items:center;gap:.7em;padding:.42em .5em .42em 1em;border-radius:999px;background:var(--glas2);box-shadow:inset 0 0 0 1px var(--linie);font-size:.98em}
+.mr-n{font-weight:600;max-width:14em}
+.mr-s{font-size:.78em;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);font-weight:600}
+.mr-p{font-weight:700;background:rgba(255,255,255,.12);border-radius:999px;padding:.12em .65em;min-width:2.2em;text-align:center}
+.mr.gruen{box-shadow:inset 0 0 0 1px rgba(52,199,89,.6);background:rgba(52,199,89,.14)} .mr.gruen .mr-s{color:#A8F0BD}
+.mr.rot{box-shadow:inset 0 0 0 1px rgba(221,11,26,.6);background:rgba(221,11,26,.14)} .mr.rot .mr-s{color:#FFB8BD}
+.mr.schatten{opacity:.62}
+
+/* Millionär: Ergebnis */
+.me-status{font-size:.62em;text-transform:uppercase;letter-spacing:.12em;color:var(--t3);font-weight:600;margin-left:.6em}
+</style></head><body>
+<div class="bg"><i></i></div><div id="schnee"></div>
+<header id="kopf"><span id="logo"></span><span id="kontext" class="kicker"></span></header>
 <div id="buehne"><div id="app"></div></div>
+<div id="netz">Verbindung unterbrochen – versuche erneut …</div>
 <script>/*HELP*/
 const LW=new URLSearchParams(location.search).get('lw')||'';
-let S=null, t0=0, letzte='', fehler=0;
-const FARBE={3:'#2ec27e',2:'#49A6E9',1:'#f5a742',0:'#8d99b3'};
-function farbe(e,P){ if(e.wert==null) return '#5b6577'; if(e.basis>=P) return FARBE[3]; if(e.basis<=0) return FARBE[0]; const r=e.basis/P; return r>=0.6?FARBE[2]:FARBE[1]; }
-
-// ---------- Inhalt an die Fenstergrösse anpassen
-function einpassen(){
-  const b=$('#buehne'), a=$('#app'); if(!b||!a) return;
-  const cs=getComputedStyle(b);
-  const H=b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-  const W=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-  if(H<=0||W<=0) return;
-  let lo=6, hi=Math.max(12,Math.min(H/9,W/20));
-  const passt=()=>a.scrollHeight<=H+1 && a.scrollWidth<=W+1;
-  a.style.fontSize=hi+'px'; if(passt()) return;
-  for(let i=0;i<16;i++){ const m=(lo+hi)/2; a.style.fontSize=m+'px'; if(passt()) lo=m; else hi=m; }
-  a.style.fontSize=lo+'px';
-}
-let rzT=null; window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(einpassen,80); });
-if(document.fonts&&document.fonts.ready) document.fonts.ready.then(einpassen);
+const app=$('#app');
+let S=null, t0=0, fehler=0, logoGesetzt=null;
 
 async function laden(){
   try{
     const r=await fetch('/api/leinwand/state?lw='+encodeURIComponent(LW),{cache:'no-store'});
     const j=await r.json();
-    if(!r.ok){ $('#app').innerHTML=`<div class="mitte"><div class="titel">Leinwand</div><div class="sub">${esc(j.fehler||'Fehler')}</div></div>`; letzte=''; einpassen(); return; }
-    S=j; t0=Date.now(); fehler=0; $('#netz').style.display='none';
-    const k=JSON.stringify(Object.assign({},S,{rest:null}));
-    if(k!==letzte){ letzte=k; render(); } tick();
+    if(!r.ok){ S=null; zeichne(app,`<div class="zentriert"><div class="kicker">Leinwand</div><h1 class="h1" style="margin-top:.5em">Kein Zugriff</h1><p class="lead" style="margin-top:.6em">${esc(j.fehler||'Fehler')}</p></div>`,'fehler'); fit(); return; }
+    S=j; t0=Date.now(); fehler=0; $('#netz').style.display='none'; render();
   }catch(e){ fehler++; if(fehler>=2) $('#netz').style.display='block'; }
 }
-function restSek(){ if(S.rest==null) return null; return Math.max(0,S.rest-(Date.now()-t0)/1000); }
-function tick(){ const u=$('#uhr'); if(!u||!S) return; const r=restSek(); if(r==null) return; const s=Math.ceil(r); u.textContent=s+' s'; u.className='uhr'+(s<=10?' knapp':''); const b=$('#balk'); if(b) b.style.width=Math.max(0,Math.min(100,r/S.regeln.antwortzeit*100))+'%'; }
 
+/* ---------- Grösse: Inhalt so gross wie möglich, aber immer ganz sichtbar */
+function fit(){
+  const b=$('#buehne'), cs=getComputedStyle(b);
+  const H=b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const W=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const passt=()=>app.scrollHeight<=H+1 && app.scrollWidth<=W+2;
+  let hi=Math.max(12,Math.min(innerWidth/50,innerHeight/28)), lo=6;
+  app.style.fontSize=hi+'px'; if(passt()) return;
+  for(let k=0;k<16;k++){ const mid=(lo+hi)/2; app.style.fontSize=mid+'px'; if(passt()) lo=mid; else hi=mid; }
+  app.style.fontSize=lo+'px';
+}
+addEventListener('resize',fit);
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
+
+/* ---------- Kopfzeile */
+const KONTEXT={schaetz:'Schätz-Börse',millionaer:'Wer wird Millionär',rangliste:'Zwischenstand',lobby:'Anmeldung'};
+function kopf(){
+  if(S.logo!==logoGesetzt){ logoGesetzt=S.logo; $('#logo').innerHTML=S.logo?'<span class="logo-chip"><img src="/logo" alt=""></span>':''; }
+  const k=KONTEXT[S.szene]||''; const el=$('#kontext'); if(el.textContent!==k) el.textContent=k;
+}
+
+/* ---------- Szenen */
+function willkommen(){
+  const w=(S.abend||{}).willkommen||{};
+  return [`<div class="zentriert willk">${w.kicker?`<div class="kicker rein">${esc(w.kicker)}</div>`:''}
+    <h1 class="hero rein" style="--i:1">${esc(w.titel||'Herzlich willkommen.')}</h1>
+    ${w.text?`<p class="lead rein" style="--i:2">${esc(w.text)}</p>`:''}</div>`, 'w'+JSON.stringify(w)];
+}
+function programm(){
+  const p=(S.abend||{}).programm||{}, pk=p.punkte||[], j=S.programm_jetzt;
+  const li=pk.map((x,i)=>`<li class="${j>=0&&i<j?'vorbei':i===j?'jetzt':''}"><span class="pz">${esc(x.zeit||'')}</span>
+    <span class="pk"><span class="pt">${esc(x.titel||'')}</span>${x.text?`<span class="px">${esc(x.text)}</span>`:''}</span>${i===j?'<span class="jetzt-pille">Jetzt</span>':'<span></span>'}</li>`).join('');
+  return [`<div class="prog"><div class="prog-l"><div class="kicker rein">${esc(p.kicker||'Programm')}</div>
+    <h1 class="hero rein" style="--i:1">${esc(p.titel||'Der Abend.')}</h1>${p.text?`<p class="lead rein" style="--i:2">${esc(p.text)}</p>`:''}</div>
+    <ol class="zeitachse glas rein" style="--i:2" id="prog_l" data-live>${li}</ol></div>`, 'p'+JSON.stringify(p)];
+}
+function teamChips(){
+  const n=S.teams.length;
+  return `<div class="ang-kopf"><span class="kicker">Angemeldet</span><span class="ang-n zahl">${n}</span></div>
+    <div class="chips">${S.teams.map(t=>`<span class="chip name">${esc(t.name)}</span>`).join('')||'<span class="leise">Noch keine Teams – ihr seid die Ersten.</span>'}</div>`;
+}
 function lobby(){
-  let h=`<div class="mitte"><div class="titel">Willkommen!</div>`;
-  if(S.spielcode) h+=`<div class="sub">Öffnet auf dem Team-Laptop</div><div class="url">${esc(location.host)}</div><div class="sub">Spiel-Code</div><div class="code">${esc(S.spielcode)}</div>`;
-  else h+=`<div class="sub">Alle Teams sind angemeldet.</div>`;
-  h+=`<div class="chips">${S.teams.map(t=>`<span class="chip name">${esc(t.name)}</span>`).join('')}</div>
-  <div class="sub">${S.teams.length} Team${S.teams.length===1?'':'s'} angemeldet</div></div>`;
-  return h;
+  const code=S.spielcode;
+  const l=`<div class="lobby-l"><div class="kicker rein">Anmeldung</div><h1 class="hero rein" style="--i:1">Macht mit.</h1>
+    <ol class="schritte">
+     <li class="rein" style="--i:2"><span class="sn">1</span><div><div class="st">Öffnet auf eurem Team-Laptop</div><div class="url">${esc(location.host)}</div></div></li>
+     <li class="rein" style="--i:3"><span class="sn">2</span><div class="st">Gebt den Spiel-Code ein</div></li>
+     <li class="rein" style="--i:4"><span class="sn">3</span><div class="st">Wählt euren Teamnamen</div></li></ol></div>`;
+  const r= code ? `<div class="codekarte glas rein" style="--i:2"><div class="kicker">Spiel-Code</div><div class="ziffern">${[...code].map((d,i)=>`<span class="pop" style="--i:${i+5}">${esc(d)}</span>`).join('')}</div></div>`
+               : `<div class="codekarte glas rein" style="--i:2"><div class="kicker">Anmeldung</div><div class="h2">Alle Teams sind angemeldet.</div></div>`;
+  return [`<div class="lobby"><div class="lobby-oben">${l}${r}</div><div class="angemeldet rein" style="--i:5" id="lb_t" data-live>${teamChips()}</div></div>`, 'l'+(code||'-')];
 }
 function erklaerung(){
-  const e=S.erklaerung;
-  return `<div class="erkl">${e.symbol?`<div class="symbol">${esc(e.symbol)}</div>`:''}<div class="titel">${esc(e.titel)}</div>
-    <ul>${e.punkte.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`;
+  const e=S.erklaerung||{}, pk=e.punkte||[], n=pk.length, c=n<=4?Math.max(1,n):3;
+  return [`<div class="erkl"><div class="erkl-kopf">${e.kicker?`<div class="kicker rein">${esc(e.kicker)}</div>`:''}<h1 class="hero rein" style="--i:1">${esc(e.titel||'')}</h1>
+    ${e.untertitel?`<p class="lead rein" style="--i:2">${esc(e.untertitel)}</p>`:''}</div>
+    <div class="regeln c${c}">${pk.map((p,i)=>`<div class="regel glas rein" style="--i:${i+3}"><div class="rn zahl">${i+1}</div><div class="rt">${esc(p.titel)}</div><div class="rx">${esc(p.text)}</div></div>`).join('')}</div></div>`, 'e'+JSON.stringify(e)];
 }
+function text(){ return [`<div class="zentriert"><h1 class="hero rein name">${esc(S.text||'')}</h1></div>`, 't'+S.text]; }
+function rangliste(){
+  const rl=S.rangliste||[], zwei=rl.length>=7;
+  const rows=rl.map((r,i)=>`<div class="rl-z ${r.rang<=3?'top'+r.rang:''} rein" style="--i:${i+2}"><span class="rl-r zahl">${r.rang}</span><span class="rl-n name">${esc(r.name)}</span><span class="rl-p zahl">${fmt(r.total)}</span></div>`).join('');
+  return [`<div class="rl"><div class="rl-kopf"><div class="kicker rein">Rangliste</div><h1 class="hero rein" style="--i:1">Zwischenstand.</h1></div>
+    <div class="rl-liste ${zwei?'zwei':''}" style="${zwei?'grid-template-rows:repeat('+Math.ceil(rl.length/2)+',auto)':''}">${rows||'<p class="lead" style="text-align:center">Noch keine Teams.</p>'}</div></div>`, 'r'+JSON.stringify(rl)];
+}
+
+/* ---------- Schätz-Börse */
+const FARBE={top:'#34C759',gut:'#49A6E9',knapp:'#FF9F0A',null:'#7D8AA8',leer:'rgba(255,255,255,.28)'};
+function farbe(e,P){ if(e.wert==null) return FARBE.leer; if(e.basis>=P) return FARBE.top; if(e.basis<=0) return FARBE.null; return e.basis/P>=0.6?FARBE.gut:FARBE.knapp; }
 function nice(x){ const e=Math.pow(10,Math.floor(Math.log10(x))); const m=x/e; return (m<1.5?1:m<3?2:m<7?5:10)*e; }
-function strahl(res){
-  const f=S.frage, typ=f.typ, sol=f.loesung, P=S.regeln.punkte_max;
-  let R = typ==='jahr' ? S.regeln.toleranz_jahre : Math.abs(sol)*S.regeln.toleranz_prozent/100; if(!R) R=1;
+function dots(n,total){ return `<span class="dots">${Array.from({length:total},(_,i)=>`<i class="${i<n?'an':''}"></i>`).join('')}</span>`; }
+function strahl(f,res,R){
+  const typ=f.typ, sol=f.loesung, P=R.punkte_max;
+  let T= typ==='jahr' ? R.toleranz_jahre : Math.abs(sol)*R.toleranz_prozent/100; if(!T) T=1;
   const tips=res.filter(e=>e.wert!=null);
-  let lo=Math.min(sol-R*0.3,...tips.map(e=>e.wert)), hi=Math.max(sol+R*0.3,...tips.map(e=>e.wert));
-  lo=Math.max(lo,sol-2*R); hi=Math.min(hi,sol+2*R);
+  let lo=Math.min(sol-T*0.35,...tips.map(e=>e.wert)), hi=Math.max(sol+T*0.35,...tips.map(e=>e.wert));
+  lo=Math.max(lo,sol-2*T); hi=Math.min(hi,sol+2*T);
   if(typ!=='jahr' && sol>=0 && tips.every(e=>e.wert>=0)) lo=Math.max(lo,0);
-  const pad=(hi-lo)*0.06||1; lo-=pad; hi+=pad;
-  const W=1600,H=360,L=50,RR=W-50,Y=280;
+  const pad=(hi-lo)*0.05||1; lo-=pad; hi+=pad;
+  const W=1600,H=300,L=40,RR=W-40,Y=228;
   const x=v=>L+(Math.min(Math.max(v,lo),hi)-lo)/(hi-lo)*(RR-L);
-  let s=`<svg class="strahl" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
-  const b1=x(sol-R), b2=x(sol+R);
-  s+=`<rect x="${b1}" y="${Y-26}" width="${Math.max(0,b2-b1)}" height="52" rx="10" fill="rgba(73,166,233,.18)"/>`;
-  s+=`<line x1="${L}" y1="${Y}" x2="${RR}" y2="${Y}" stroke="#9fb0d0" stroke-width="5"/>`;
+  let s=`<svg class="strahl" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><defs>
+    <linearGradient id="zone" x1="0" x2="1"><stop offset="0" stop-color="#34C759" stop-opacity="0"/><stop offset=".5" stop-color="#34C759" stop-opacity=".3"/><stop offset="1" stop-color="#34C759" stop-opacity="0"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter></defs>`;
+  const b1=x(sol-T), b2=x(sol+T);
+  s+=`<rect x="${b1}" y="${Y-20}" width="${Math.max(0,b2-b1)}" height="40" rx="20" fill="url(#zone)"/>`;
+  s+=`<line x1="${L}" y1="${Y}" x2="${RR}" y2="${Y}" stroke="rgba(255,255,255,.3)" stroke-width="3" stroke-linecap="round"/>`;
   const step=nice((hi-lo)/6);
-  for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const xx=x(v); s+=`<line x1="${xx}" y1="${Y-10}" x2="${xx}" y2="${Y+10}" stroke="#9fb0d0" stroke-width="3"/><text x="${xx}" y="${Y+46}" fill="#b8c6e6" font-size="28" text-anchor="middle">${esc(fmtWert(Math.round(v*1e6)/1e6,typ))}</text>`; }
+  for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const xx=x(v);
+    s+=`<line x1="${xx}" y1="${Y-7}" x2="${xx}" y2="${Y+7}" stroke="rgba(255,255,255,.35)" stroke-width="2"/><text x="${xx}" y="${Y+46}" fill="rgba(229,236,255,.5)" font-size="25" font-weight="500" text-anchor="middle" font-family="inherit">${esc(fmtWert(Math.round(v*1e6)/1e6,typ))}</text>`; }
   const xs=x(sol);
-  s+=`<line x1="${xs}" y1="18" x2="${xs}" y2="${Y+26}" stroke="#49A6E9" stroke-width="6"/>`;
-  const pl=tips.map(e=>({e,xx:x(e.wert),aus:e.wert<lo+pad*0.5?'‹':e.wert>hi-pad*0.5?'›':''})).sort((a,b)=>a.xx-b.xx);
-  const ebenen=[];
-  pl.forEach(p=>{ let lv=0; while(ebenen[lv]!=null && p.xx-ebenen[lv]<64) lv++; ebenen[lv]=p.xx; p.lv=lv; });
-  pl.forEach(p=>{ const cy=Y-62-(p.lv%4)*64; const c=farbe(p.e,P);
-    s+=`<line x1="${p.xx}" y1="${cy+28}" x2="${p.xx}" y2="${Y}" stroke="${c}" stroke-width="3" opacity=".7"/>`;
-    s+=`<circle cx="${p.xx}" cy="${cy}" r="28" fill="${c}" ${p.e.jeton?'stroke="#ffffff" stroke-width="7"':''}/>`;
-    s+=`<text x="${p.xx}" y="${cy+11}" font-size="32" font-weight="800" text-anchor="middle" fill="#001155">${p.aus==='‹'?'‹':''}${p.e.nr}${p.aus==='›'?'›':''}</text>`; });
-  s+=`</svg>`;
-  return s;
+  s+=`<line x1="${xs}" y1="14" x2="${xs}" y2="${Y+18}" stroke="#49A6E9" stroke-width="12" opacity=".55" filter="url(#glow)"/><line x1="${xs}" y1="14" x2="${xs}" y2="${Y+18}" stroke="#CFEAFF" stroke-width="4" stroke-linecap="round"/>`;
+  const pl=tips.map(e=>({e,xx:x(e.wert)})).sort((a,b)=>a.xx-b.xx); const eb=[];
+  pl.forEach(p=>{ let lv=0; while(eb[lv]!=null && p.xx-eb[lv]<56) lv++; eb[lv]=p.xx; p.lv=lv; });
+  pl.forEach(p=>{ const cy=Y-48-(p.lv%3)*56, c=farbe(p.e,P);
+    s+=`<line x1="${p.xx}" y1="${cy+24}" x2="${p.xx}" y2="${Y}" stroke="${c}" stroke-width="2.5" opacity=".6"/>`;
+    s+=`<circle cx="${p.xx}" cy="${cy}" r="24" fill="${c}" ${p.e.jeton?'stroke="#FFD9A0" stroke-width="6"':''}/>`;
+    s+=`<text x="${p.xx}" y="${cy+9}" font-size="26" font-weight="700" text-anchor="middle" fill="#001155" font-family="inherit">${p.e.nr}</text>`; });
+  return s+'</svg>';
 }
 function schaetz(){
-  const f=S.frage, ph=S.phase, Rg=S.regeln;
-  if(ph==='ende') return `<div class="mitte"><div class="titel">Schätz-Börse beendet</div></div>`;
-  if(!f){
-    if(S.erste) return `<div class="mitte"><div class="titel">Schätz-Börse</div><div class="sub">Je näher eure Schätzung, desto mehr Punkte – bis zu ${Rg.punkte_max} pro Frage.</div>
-      ${Rg.jetons?`<div class="sub">Ihr habt ${Rg.jetons} Jetons: Ein Jeton auf einer Frage zählt ×${Rg.jeton_faktor}.</div>`:''}<div class="sub">${S.anzahl} Fragen · ${Rg.antwortzeit} Sekunden pro Frage</div></div>`;
-    return `<div class="mitte"><div class="titel">Schätz-Börse</div><div class="sub">Frage ${S.nr} von ${S.anzahl} kommt gleich …</div></div>`;
-  }
-  const oben=`<div class="oben"><span>Schätz-Börse</span><span>Frage ${f.nr} von ${f.anzahl}</span></div>`;
+  const z=S.schaetz, f=z.frage, ph=z.phase, R=z.regeln;
+  if(ph==='ende') return [`<div class="zentriert"><div class="kicker rein">Schätz-Börse</div><h1 class="hero rein" style="--i:1">Geschafft.</h1><p class="lead rein" style="--i:2;margin-top:.6em">Alle ${z.anzahl} Fragen sind gespielt.</p></div>`,'se'];
+  if(!f) return [`<div class="zentriert"><div class="kicker rein">Schätz-Börse</div><h1 class="hero rein" style="--i:1">${z.erste?'Gleich geht’s los.':'Frage '+z.nr+' kommt gleich.'}</h1>
+    <p class="lead rein" style="--i:2;margin-top:.6em">${z.anzahl} Fragen · ${R.antwortzeit} Sekunden pro Frage${R.jetons?' · '+R.jetons+' Jetons pro Team':''}</p></div>`,'si'+z.nr+z.erste];
   if(ph==='frage'||ph==='zu'){
-    return oben+`<div class="mitte"><div class="frage">${esc(f.text)}</div>${f.einheit?`<div class="einheit">Antwort in ${esc(f.einheit)}</div>`:f.typ==='jahr'?'<div class="einheit">Gesucht ist eine Jahreszahl</div>':''}
-      ${ph==='frage'?`<div class="uhr" id="uhr"></div><div class="balken"><div id="balk"></div></div>`:`<div class="uhr">Zeit ist um!</div>`}
-      ${S.beantwortet!=null?`<div class="sub">${S.beantwortet} von ${S.teams.length} Teams haben geantwortet</div>`:''}</div>`;
+    const hinweis=f.einheit?'Antwort in '+esc(f.einheit):(f.typ==='jahr'?'Gesucht ist eine Jahreszahl':'Gesucht ist eine Zahl');
+    return [`<div class="sf"><div class="sf-kopf rein"><span class="kicker">Frage ${f.nr} von ${f.anzahl}</span></div>
+      <h1 class="sf-text rein" style="--i:1">${esc(f.text)}</h1>
+      <div class="sf-fuss rein" style="--i:2"><span class="pille blau">${hinweis}</span>
+        <div id="sf_n" data-live class="antwortzahl">${z.beantwortet!=null?dots(z.beantwortet,z.teams)+`<span>${z.beantwortet} von ${z.teams} Teams</span>`:''}</div>
+        ${ph==='frage'?ringHTML('ring_s'):'<span class="pille rot">Zeit ist um</span>'}</div></div>`, 'sf'+f.id+ph];
   }
-  // aufgelöst
-  const P=Rg.punkte_max;
-  const res=(S.ergebnisse||[]).map(e=>Object.assign({},e)).sort((a,b)=>(b.punkte-a.punkte)||((a.wert==null)-(b.wert==null))||((a.abw??1e18)-(b.abw??1e18)));
+  const P=R.punkte_max;
+  const res=z.ergebnisse.slice().sort((a,b)=>(b.punkte-a.punkte)||((a.wert==null)-(b.wert==null))||((a.abw??1e18)-(b.abw??1e18)));
   res.forEach((e,i)=>e.nr=i+1);
-  const einheit=f.einheit?' '+f.einheit:'';
-  let h=oben+`<div class="frage klein">${esc(f.text)}</div><div class="loesung">${esc(f.loesung_anzeige||fmtWert(f.loesung,f.typ)+einheit)}</div>`;
-  h+= res.some(e=>e.wert!=null) ? strahl(res) : '<div class="sub" style="text-align:center;margin:1em">Keine Antworten.</div>';
-  h+=`<div class="res ${res.length<=4?'eins':''}">`+res.map(e=>`<div class="row"><span class="nr" style="background:${farbe(e,P)}">${e.nr}</span><span class="name">${esc(e.name)}</span>
-     <span>${e.wert==null?'<span class="muted">keine Antwort</span>':esc(fmtWert(e.wert,f.typ))}</span><span class="muted">${e.wert==null?'':esc(fmtAbw(e.abw,f.typ))}</span>
-     <span class="p">${e.jeton?'<span class="jt">×'+Rg.jeton_faktor+'</span> ':''}${fmt(e.punkte)} P.</span></div>`).join('')+`</div>`;
-  return h;
+  const zwei=res.length>4;
+  const rows=res.map((e,i)=>`<div class="sa-z rein" style="--i:${i+4}"><span class="nr" style="background:${farbe(e,P)}">${e.nr}</span><span class="sa-n name">${esc(e.name)}</span>
+    <span class="sa-w zahl">${e.wert==null?'<span class="leise">–</span>':esc(fmtWert(e.wert,f.typ))}</span><span class="sa-a leise zahl">${e.wert==null?'keine Antwort':esc(fmtAbw(e.abw,f.typ))}</span>
+    <span class="sa-p zahl">${e.jeton?'<span class="pille gold">×'+R.jeton_faktor+'</span>':''}<b>+${fmt(e.punkte)}</b></span></div>`).join('');
+  return [`<div class="sa"><div class="sa-kopf"><div class="kicker rein">Frage ${f.nr} von ${f.anzahl} · Auflösung</div><div class="sa-frage rein" style="--i:1">${esc(f.text)}</div></div>
+    <div class="sa-loesung hero rein zahl" style="--i:2">${esc(f.loesung_anzeige||fmtWert(f.loesung,f.typ)+(f.einheit?' '+f.einheit:''))}</div>
+    <div class="rein" style="--i:3;width:100%">${res.some(e=>e.wert!=null)?strahl(f,res,R):''}</div>
+    <div class="sa-res ${zwei?'zwei':''}" style="${zwei?'grid-template-rows:repeat('+Math.ceil(res.length/2)+',auto)':''}">${rows}</div></div>`, 'sa'+f.id+JSON.stringify(res)];
 }
-function rangliste(){
-  const n=S.rangliste.length, sp=n>6?2:1;
-  return `<div class="titel" style="text-align:center">Rangliste</div><div class="rl" style="grid-template-columns:repeat(${sp},1fr)">`+S.rangliste.map(r=>`<div class="z ${r.rang===1?'top':''}"><span class="t">${r.rang}.</span><span class="name">${esc(r.name)}</span><span class="t">${fmt(r.total)}</span></div>`).join('')+`</div>`;
+
+/* ---------- Millionär */
+function leiterHTML(m){
+  const si=new Set(m.sicher);
+  return `<ol class="leiter glas">${m.leiter.map((p,i)=>{ const nr=i+1, cls=[si.has(nr)?'sicher':'', i<m.index?'erreicht':'', i===m.index&&m.phase!=='ende'?'jetzt':''].join(' ');
+    return `<li class="${cls}"><span class="lnr zahl">${nr}</span><span class="ls">${si.has(nr)?'Sicherheit':''}</span><span class="lp">${p}</span></li>`; }).join('')}</ol>`;
 }
+function mioBereit(m){
+  const info=`<span class="pille blau"><span class="punkt"></span>${m.im_spiel} von ${m.teams} Teams im Spiel</span>${m.im_schatten?`<span class="pille">${m.im_schatten} im Schattenmodus</span>`:''}${m.sicher.includes(m.nr)?'<span class="pille gold">Sicherheitsstufe</span>':''}`;
+  return [`<div class="mb"><div class="mb-l"><div class="kicker rein">Wer wird Millionär · Frage ${m.nr} von ${m.anzahl}</div>
+    <p class="lead rein" style="--i:1">Es geht jetzt um</p>
+    <div class="mb-p rein" style="--i:2"><span class="hero zahl">${m.es_geht_um}</span><span class="mb-e">Punkte</span></div>
+    <div class="mb-info rein" style="--i:3" id="mb_i" data-live>${info}</div></div>
+    <div class="mb-r rein" style="--i:2">${leiterHTML(m)}</div></div>`, 'mb'+m.index];
+}
+function eingeloggt(m){
+  const tel=(m.telefon&&m.telefon.length)?`<span class="pille gold">Telefonjoker läuft: ${esc(m.telefon.join(', '))}</span>`:'';
+  return `${dots(m.eingeloggt,m.relevant)}<span>${m.eingeloggt} von ${m.relevant} Teams eingeloggt</span>${tel}`;
+}
+function mioErgebnisse(m){
+  const r=m.ergebnisse||[];
+  return `<div class="mr-liste">${r.map((e,i)=>{ let cls='', txt='';
+    if(e.rolle==='aktiv'){ if(e.status==='aktiv'||e.status==='gewonnen'){cls='gruen';txt=e.status==='gewonnen'?'alle geschafft':'weiter';} else if(e.status==='raus'){cls='rot';txt='raus';} else if(e.aus){txt='ausgestiegen';} else {txt='keine Antwort';} }
+    else { cls='schatten'; txt=e.punkte>e.vorher?'Schatten +'+fmt(e.punkte-e.vorher):'Schatten'; }
+    return `<div class="mr ${cls} pop" style="--i:${i+6}"><span class="mr-n name">${esc(e.name)}</span><span class="mr-s">${txt}</span><span class="mr-p zahl">${fmt(e.punkte)}</span></div>`; }).join('')}</div>`;
+}
+function mioFrage(m){
+  const f=m.frage, ph=m.phase, auf=ph==='aufgeloest', v=m.verteilung||[0,0,0,0];
+  const tiles=f.antworten.map((a,i)=>{ const cls=auf?(i===f.richtig?'richtig':'matt'):'';
+    return `<div class="kachel ${cls} rein" style="--i:${i+2}"><span class="bst">${BST[i]}</span><span class="kt">${esc(a)}</span>${auf?`<span class="kz zahl">${v[i]} ${v[i]===1?'Team':'Teams'}</span>`:''}</div>`; }).join('');
+  const rechts= ph==='frage'?ringHTML('ring_m'):`<span class="pille ${auf?'gruen':'blau'}">${auf?'Auflösung':'Antworten geschlossen'}</span>`;
+  return [`<div class="mf"><div class="mf-kopf rein"><div><div class="kicker">Wer wird Millionär · Frage ${m.nr} von ${m.anzahl}</div><div class="mf-um leise">Es geht um <b>${m.es_geht_um} Punkte</b></div></div>${rechts}</div>
+    <div class="mf-frage glas rein" style="--i:1">${esc(f.text)}</div><div class="kacheln">${tiles}</div>
+    ${auf?(f.info?`<div class="mf-info glas rein" style="--i:6"><span class="kicker">Gut zu wissen</span>${esc(f.info)}</div>`:'')+mioErgebnisse(m)
+         :`<div id="mf_n" data-live class="mf-fuss">${eingeloggt(m)}</div>`}</div>`,
+    'mf'+m.index+ph+(auf?JSON.stringify(m.ergebnisse)+v.join():'')];
+}
+function mioEnde(m){
+  const rl=m.rangliste||[], zwei=rl.length>=7;
+  const st={gewonnen:'alle Fragen',raus:'ausgeschieden',ausgestiegen:'ausgestiegen',zeit:'ausgestiegen',aktiv:'im Spiel'};
+  const rows=rl.map((r,i)=>`<div class="rl-z ${r.rang<=3?'top'+r.rang:''} rein" style="--i:${i+2}"><span class="rl-r zahl">${r.rang}</span><span class="rl-n name">${esc(r.name)}<span class="me-status">${st[r.status]||''}</span></span><span class="rl-p zahl">${fmt(r.punkte)}</span></div>`).join('');
+  return [`<div class="rl"><div class="rl-kopf"><div class="kicker rein">Wer wird Millionär</div><h1 class="hero rein" style="--i:1">Das Ergebnis.</h1></div>
+    <div class="rl-liste ${zwei?'zwei':''}" style="${zwei?'grid-template-rows:repeat('+Math.ceil(rl.length/2)+',auto)':''}">${rows}</div></div>`, 'me'+JSON.stringify(rl)];
+}
+function mio(){ const m=S.mio; if(m.phase==='ende') return mioEnde(m); if(m.phase==='bereit'||!m.frage) return mioBereit(m); return mioFrage(m); }
+
+/* ---------- Zeichnen */
+const SZENEN={willkommen,programm,lobby,erklaerung,text,rangliste,schaetz,millionaer:mio};
 function render(){
-  // Läuft eine Frage, hat sie immer Vorrang (auch vor Begrüssung, Erklärung und Rangliste)
-  const frageLaeuft=S.frage && (S.phase==='frage'||S.phase==='zu');
-  let h='';
-  if(frageLaeuft) h=schaetz();
-  else if(S.rangliste) h=rangliste();
-  else if(S.modus==='lobby') h=lobby();
-  else if(S.modus==='text') h=`<div class="mitte"><div class="titel name">${esc(S.text||'')}</div></div>`;
-  else if(S.modus==='erklaerung' && S.erklaerung) h=erklaerung();
-  else h=schaetz();
-  $('#app').innerHTML=h;
-  tick(); einpassen();
+  kopf();
+  const fn=SZENEN[S.szene]||willkommen;
+  const [html,key]=fn();
+  zeichne(app,html,S.szene+'|'+key);
+  $('#schnee').classList.toggle('an',S.szene==='willkommen');
+  fit(); tick();
 }
-setInterval(()=>{ if(S) tick(); },250);
+function tick(){
+  if(!S) return; const dt=(Date.now()-t0)/1000;
+  if(S.szene==='schaetz'&&S.schaetz&&S.schaetz.rest!=null) ringSetzen($('#ring_s'),S.schaetz.rest-dt,S.schaetz.regeln.antwortzeit);
+  if(S.szene==='millionaer'&&S.mio&&S.mio.rest!=null) ringSetzen($('#ring_m'),S.mio.rest-dt,S.mio.zeit_total);
+}
+setInterval(tick,200);
+(function schnee(){ const el=$('#schnee'); let h='';
+  for(let i=0;i<46;i++){ const g=(Math.random()*0.45+0.2).toFixed(2); h+=`<span style="left:${(Math.random()*100).toFixed(1)}vw;width:${g}vmin;height:${g}vmin;opacity:${(Math.random()*0.4+0.15).toFixed(2)};animation-duration:${(Math.random()*14+14).toFixed(1)}s;animation-delay:-${(Math.random()*28).toFixed(1)}s;--dx:${(Math.random()*8-4).toFixed(1)}vw"></span>`; }
+  el.innerHTML=h; })();
 live(laden);
 </script></body></html>
