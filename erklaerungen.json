@@ -1,57 +1,106 @@
 {
-  "erklaerungen": [
-    {
-      "spiel": "schaetz",
-      "titel": "Schätz-Börse",
-      "symbol": "🎯",
-      "punkte": [
-        "Zu jeder Frage gebt ihr eine Zahl ein – je näher an der Lösung, desto mehr Punkte (bis zu {punkte_max} pro Frage).",
-        "Die Frage steht auf der Leinwand, eingetippt wird auf dem Team-Laptop.",
-        "Ihr habt {antwortzeit} Sekunden pro Frage und könnt eure Antwort bis zum Schluss ändern.",
-        "Jedes Team hat {jetons} Jetons: Ein Jeton auf einer Frage zählt ×{jeton_faktor}.",
-        "0 Punkte gibt es ab {toleranz_prozent} % Abweichung, bei Jahreszahlen ab {toleranz_jahre} Jahren."
-      ]
-    },
-    {
-      "spiel": "millionaer",
-      "titel": "Wer wird Millionär?",
-      "symbol": "💰",
-      "punkte": [
-        "8 Fragen mit steigender Schwierigkeit, Antworten A bis D.",
-        "Je weiter ihr kommt, desto mehr Punkte.",
-        "Sicherheitsstufen schützen euch: Wer falsch antwortet, fällt auf die letzte Stufe zurück.",
-        "Ihr könnt jederzeit aussteigen und eure Punkte mitnehmen."
-      ]
-    },
-    {
-      "spiel": "minute",
-      "titel": "Perfekte Minute",
-      "symbol": "⏱️",
-      "punkte": [
-        "4 Challenges – alle Teams spielen gleichzeitig.",
-        "Pro Challenge habt ihr genau eine Minute.",
-        "Die Schiedsrichter entscheiden: geschafft oder nicht geschafft."
-      ]
-    },
-    {
-      "spiel": "bau",
-      "titel": "Bau-Challenge",
-      "symbol": "🏗️",
-      "punkte": [
-        "Alle Teams bekommen das gleiche Material.",
-        "Ihr habt 10 Minuten Bauzeit.",
-        "Der Turm muss frei stehen und nach Ablauf 10 Sekunden halten.",
-        "Der höchste Turm gewinnt."
-      ]
-    },
-    {
-      "spiel": "finale",
-      "titel": "Finale",
-      "symbol": "🏆",
-      "punkte": [
-        "Die besten Teams treten im Finale gegeneinander an.",
-        "Die Regeln erklärt die Moderation."
-      ]
-    }
-  ]
+  "_hinweis": "Spielerklärungen für Leinwand und Team-Bildschirme. Platzhalter in {geschweiften Klammern} werden automatisch mit den aktuellen Regeln gefüllt: {punkte_max} {jetons} {jeton_faktor} {antwortzeit} {anzahl} {toleranz_prozent} {toleranz_jahre} {anzahl_mio} {leiter_max} {leiter_text} {sicher_text} {joker_text} {joker_anzahl} {telefon_s} {schatten_bonus} {zeit_text}",
+  "schaetz": {
+    "kicker": "Spiel 1",
+    "titel": "Schätz-Börse",
+    "untertitel": "{anzahl} Fragen. Eine Zahl. Je näher, desto besser.",
+    "punkte": [
+      {
+        "titel": "Schätzen",
+        "text": "Zu jeder Frage tippt ihr eine Zahl ein. Je näher an der Lösung, desto mehr Punkte – bis zu {punkte_max} pro Frage."
+      },
+      {
+        "titel": "{antwortzeit} Sekunden",
+        "text": "So lange habt ihr pro Frage. Bis die Zeit abläuft, könnt ihr eure Antwort noch ändern."
+      },
+      {
+        "titel": "{jetons} Jetons",
+        "text": "Setzt einen Jeton auf eine Frage, bei der ihr euch sicher seid: Ihre Punkte zählen ×{jeton_faktor}."
+      },
+      {
+        "titel": "Die Grenze",
+        "text": "Ab {toleranz_prozent} % daneben gibt es 0 Punkte, bei Jahreszahlen ab {toleranz_jahre} Jahren."
+      }
+    ]
+  },
+  "millionaer": {
+    "kicker": "Spiel 2",
+    "titel": "Wer wird Millionär?",
+    "untertitel": "{anzahl_mio} Fragen. Bis zu {leiter_max} Punkte.",
+    "punkte": [
+      {
+        "titel": "Die Leiter",
+        "text": "Jede richtige Antwort bringt euch eine Stufe höher: {leiter_text} Punkte."
+      },
+      {
+        "titel": "Sicherheitsstufen",
+        "text": "Diese Stände sind euch sicher: {sicher_text}. Wer falsch antwortet, fällt auf die letzte Sicherheitsstufe zurück."
+      },
+      {
+        "titel": "Joker",
+        "text": "Ihr habt {joker_text} – jeden genau einmal. Beim Telefonjoker gibt es {telefon_s} Sekunden extra."
+      },
+      {
+        "titel": "Einloggen oder aussteigen",
+        "text": "Pro Frage habt ihr {zeit_text}. Eingeloggt ist endgültig. Wer aussteigt, nimmt seine Punkte mit."
+      }
+    ]
+  },
+  "minute": {
+    "kicker": "Spiel 3",
+    "titel": "Perfekte Minute",
+    "untertitel": "Vier Challenges. Jeweils sechzig Sekunden.",
+    "punkte": [
+      {
+        "titel": "Alle gleichzeitig",
+        "text": "Alle Teams spielen jede Challenge zur selben Zeit."
+      },
+      {
+        "titel": "Eine Minute",
+        "text": "Pro Challenge habt ihr genau eine Minute. Der Timer läuft auf der Leinwand."
+      },
+      {
+        "titel": "Geschafft?",
+        "text": "Die Schiedsrichter entscheiden: geschafft oder nicht geschafft."
+      }
+    ]
+  },
+  "bau": {
+    "kicker": "Spiel 4",
+    "titel": "Bau-Challenge",
+    "untertitel": "Gleiches Material. Zehn Minuten. Der höchste Turm gewinnt.",
+    "punkte": [
+      {
+        "titel": "Material",
+        "text": "Alle Teams bekommen genau das gleiche Material."
+      },
+      {
+        "titel": "10 Minuten",
+        "text": "So lange habt ihr Zeit zum Bauen."
+      },
+      {
+        "titel": "Standfest",
+        "text": "Der Turm muss frei stehen und nach Ablauf 10 Sekunden halten."
+      },
+      {
+        "titel": "Gemessen wird",
+        "text": "Der höchste Turm gewinnt."
+      }
+    ]
+  },
+  "finale": {
+    "kicker": "Finale",
+    "titel": "Das Finale",
+    "untertitel": "Die besten Teams. Eine Entscheidung.",
+    "punkte": [
+      {
+        "titel": "Wer spielt?",
+        "text": "Die besten Teams der Rangliste treten im Finale gegeneinander an."
+      },
+      {
+        "titel": "Die Regeln",
+        "text": "Die erklärt euch die Moderation."
+      }
+    ]
+  }
 }
