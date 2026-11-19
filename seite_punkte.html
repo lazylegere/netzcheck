@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Punkte</title><style>/*CSS*/
+body{font-size:18px} main{max-width:640px;margin:0 auto;padding:14px}
+.spiele{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.spiele button{flex:1 1 30%;padding:12px 6px}
+.spiele button.aus{background:#e3e8f0;color:#1d2433}
+.t{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e6e9ef}
+.t span{flex:1} .t input{width:110px;font-size:1.2em;text-align:right}
+.ok{color:#1a7f37;width:1.2em}
+</style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div><main id="app"><p class="muted">Lade …</p></main>
+<script>/*HELP*/
+const KEY=new URLSearchParams(location.search).get('key')||'';
+let S=null, spiel=localStorage.getItem('punkteSpiel')||'millionaer', dirty=false, ver=-1;
+async function api(p,b){ const url=p+'?key='+encodeURIComponent(KEY); const opt=b===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)};
+  const r=await fetch(url,opt); let j={}; try{ j=await r.json(); }catch(e){} if(!r.ok){ const e=new Error(j.fehler||('Fehler '+r.status)); e.status=r.status; throw e; } return j; }
+async function laden(){
+  try{ S=await api('/api/regie/state'); $('#netz').style.display='none'; if(S.export.version!==ver){ ver=S.export.version; render(); } }
+  catch(e){ if(e.status===403){ $('#app').innerHTML=`<h2>Kein Zugriff</h2><p>${esc(e.message)}</p>`; return; } $('#netz').style.display='block'; }
+}
+function fokus(){ const a=document.activeElement; return a && a.tagName==='INPUT'; }
+document.addEventListener('focusout',()=>setTimeout(()=>{ if(dirty&&!fokus()){ dirty=false; render(); } },200));
+async function speichern(inp){ const ok=inp.parentElement.querySelector('.ok'); ok.textContent='…';
+  try{ await api('/api/regie/punkte',{team_id:inp.dataset.id,spiel,wert:inp.value}); ok.textContent='✓'; }catch(e){ ok.textContent='✗'; alert(e.message); } }
+function setSpiel(k){ spiel=k; localStorage.setItem('punkteSpiel',k); render(true); }
+function render(zw){
+  if(!S) return; if(!zw&&fokus()){ dirty=true; return; }
+  const name=(S.spiele.find(x=>x[0]===spiel)||['',''])[1];
+  let h=`<h2 style="margin:4px 0">Punkte eintragen</h2><div class="spiele">${S.spiele.map(([k,n])=>`<button class="${k===spiel?'':'aus'}" onclick="setSpiel('${k}')">${esc(n)}</button>`).join('')}</div>
+   <div class="karte"><b>${esc(name)}</b>`;
+  if(!S.punkte.length) h+='<p class="muted">Noch keine Teams.</p>';
+  S.punkte.forEach(r=>{ const v=r.teile[spiel]; h+=`<div class="t"><span class="name">${esc(r.name)}</span><input type="number" inputmode="decimal" step="any" data-id="${r.id}" value="${v||''}" placeholder="0" onchange="speichern(this)"><b class="ok"></b></div>`; });
+  h+=`</div><div class="karte"><b>Zwischenstand</b>${S.rangliste.map(r=>`<div class="t"><span class="name">${r.rang}. ${esc(r.name)}</span><b>${fmt(r.total)}</b></div>`).join('')}</div>`;
+  $('#app').innerHTML=h;
+}
+live(laden);
+</script></body></html>

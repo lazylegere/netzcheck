@@ -1,0 +1,136 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz</title><style>/*CSS*/
+body{font-size:20px} main{max-width:900px;margin:0 auto;padding:20px}
+h1{font-size:1.6em;margin:.2em 0} h2{font-size:1.15em;margin:.2em 0 .6em}
+.gross{font-size:1.25em;padding:14px 16px;width:100%}
+.btnbreit{width:100%;font-size:1.2em;padding:14px;margin-top:10px}
+.kopf{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.teamname{font-size:1.5em;font-weight:800}
+.jeton{display:inline-block;width:24px;height:24px;border-radius:50%;background:#e0a100;margin-right:4px;border:2px solid #b37f00}
+.jeton.leer{background:transparent;border-color:#c4cbd8}
+.frage{font-size:1.9em;font-weight:700;line-height:1.25;margin:10px 0 16px}
+.uhr{font-size:2.2em;font-weight:800;font-variant-numeric:tabular-nums}
+.uhr.knapp{color:#c01c28}
+.vorschau{font-size:1.1em;margin:6px 0;min-height:1.4em}
+.gesendet{background:#d7f0de;color:#145c2a;padding:12px 14px;border-radius:10px;font-size:1.15em;margin-top:12px}
+.loesung{font-size:2.4em;font-weight:800;color:#1a5fb4}
+.punkte{font-size:2.2em;font-weight:800}
+label.jbox{display:flex;align-items:center;gap:10px;font-size:1.1em;margin-top:12px;cursor:pointer}
+label.jbox input{width:26px;height:26px}
+.teamwahl button{display:block;width:100%;margin:8px 0;text-align:left;background:#fff;color:#1d2433;border:1px solid #c4cbd8;font-size:1.1em;padding:14px}
+</style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div><main id="app"></main>
+<script>/*HELP*/
+const app=$('#app');
+let token=localStorage.getItem('teamToken')||'';
+let code=sessionStorage.getItem('spielCode')||'';
+let S=null, t0=0, ansicht='', fehler=0;
+async function post(p,b){ const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}); let j={}; try{j=await r.json();}catch(e){} if(!r.ok){const e=new Error(j.fehler||('Fehler '+r.status)); e.status=r.status; throw e;} return j; }
+
+function zeigeCode(msg){
+  ansicht='code';
+  app.innerHTML=`<h1>Willkommen!</h1><p>Gebt den <b>Spiel-Code</b> ein, der auf der Leinwand steht.</p>
+  <input id="code" class="gross" inputmode="numeric" autocomplete="off" placeholder="Spiel-Code" value="${esc(code)}">
+  <button class="btnbreit" id="weiter">Weiter</button><p class="fehler" id="msg">${esc(msg||'')}</p>`;
+  const go=async()=>{ const c=$('#code').value.trim(); if(!c) return; try{ const j=await post('/api/team/teams',{code:c}); code=c; sessionStorage.setItem('spielCode',c); zeigeWahl(j); }catch(e){ $('#msg').textContent=e.message; } };
+  $('#weiter').onclick=go; $('#code').onkeydown=e=>{ if(e.key==='Enter') go(); }; $('#code').focus();
+}
+function zeigeWahl(j,msg){
+  ansicht='wahl';
+  const teams=j.teams||[];
+  app.innerHTML=`<h1>Euer Team</h1>
+  ${j.anmeldung_offen?`<div class="karte"><h2>Neues Team anmelden</h2><input id="name" class="gross" placeholder="Euer Teamname" autocomplete="off"><button class="btnbreit" id="neu">Team anmelden</button></div>`:`<div class="karte"><b>Die Anmeldung für neue Teams ist geschlossen.</b></div>`}
+  ${teams.length?`<div class="karte teamwahl"><h2>Unser Team ist schon angemeldet</h2><p class="muted">Zum Beispiel, wenn ihr das Gerät gewechselt habt.</p>${teams.map(t=>`<button data-id="${esc(t.id)}" class="name">${esc(t.name)}</button>`).join('')}</div>`:''}
+  <p class="fehler" id="msg">${esc(msg||'')}</p><p><button class="sek" id="zurueck">← Anderer Spiel-Code</button></p>`;
+  if($('#neu')){
+    const go=async()=>{ const n=$('#name').value.trim(); if(!n){ $('#msg').textContent='Bitte einen Teamnamen eingeben.'; return; }
+      try{ const r=await post('/api/team/beitreten',{code,name:n}); setToken(r.token); }catch(e){ $('#msg').textContent=e.message; } };
+    $('#neu').onclick=go; $('#name').onkeydown=e=>{ if(e.key==='Enter') go(); }; $('#name').focus();
+  }
+  app.querySelectorAll('.teamwahl button').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Mit dem Team «'+b.textContent+'» weiterspielen?')) return;
+    try{ const r=await post('/api/team/uebernehmen',{code,team_id:b.dataset.id}); setToken(r.token); }catch(e){ $('#msg').textContent=e.message; } });
+  $('#zurueck').onclick=()=>{ code=''; sessionStorage.removeItem('spielCode'); zeigeCode(); };
+}
+function setToken(t){ token=t; localStorage.setItem('teamToken',t); ansicht=''; laden(); }
+function zeigeVerloren(){
+  if(ansicht==='verloren') return; ansicht='verloren';
+  app.innerHTML=`<h1>Verbindung zum Spiel wird wiederhergestellt …</h1>
+  <p>Euer Team wurde auf dem Server gerade nicht gefunden. Das passiert zum Beispiel nach einem Neustart – die Regie stellt den Spielstand wieder her. Diese Seite versucht es automatisch weiter.</p>
+  <p class="muted">Falls das länger als ein paar Minuten dauert:</p><button class="sek" id="neu">Neu anmelden</button>`;
+  $('#neu').onclick=()=>{ localStorage.removeItem('teamToken'); token=''; zeigeCode(); };
+}
+
+async function laden(){
+  if(!token){ if(ansicht!=='code'&&ansicht!=='wahl') zeigeCode(); return; }
+  try{
+    const r=await fetch('/api/team/state?token='+encodeURIComponent(token),{cache:'no-store'});
+    if(r.status===401){ $('#netz').style.display='none'; zeigeVerloren(); return; }
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    S=await r.json(); t0=Date.now(); fehler=0; $('#netz').style.display='none'; render();
+  }catch(e){ fehler++; if(fehler>=2) $('#netz').style.display='block'; }
+}
+
+function kopf(){
+  return `<div class="kopf"><div><div class="teamname name">${esc(S.team.name)}</div><div class="muted">Schätz-Börse: <b id="meinep"></b> Punkte</div></div>
+  ${S.jetons_max?`<div><div class="muted">Jetons</div><div id="jetons"></div></div>`:''}</div><hr>`;
+}
+function restSek(){ if(S.rest==null) return null; return Math.max(0,S.rest-(Date.now()-t0)/1000); }
+
+function aufbauen(){
+  const f=S.frage, ph=S.phase;
+  let h=kopf();
+  if(!f){
+    h+= ph==='ende' ? `<h1>Die Schätz-Börse ist beendet.</h1><p>Danke fürs Mitspielen!</p>` : `<h1>Ihr seid dabei!</h1><p>Wartet auf die nächste Frage …</p>`;
+  } else {
+    h+=`<div class="muted">Frage ${f.nr} von ${f.anzahl}</div><div class="frage">${esc(f.text)}</div>`;
+    if(ph==='frage'){
+      h+=`<div class="uhr" id="uhr"></div>
+      <label for="wert">Eure Schätzung${f.einheit?' (in '+esc(f.einheit)+')':''}${f.typ==='jahr'?' – Jahreszahl':''}</label>
+      <input id="wert" class="gross" inputmode="decimal" autocomplete="off" placeholder="${f.typ==='jahr'?'z. B. 1950':'Zahl eingeben'}">
+      <div class="vorschau muted" id="vorschau"></div>
+      ${S.jetons_max?`<label class="jbox"><input type="checkbox" id="jeton"> Jeton setzen (Punkte ×${S.jeton_faktor})</label><div class="muted" id="jhint"></div>`:''}
+      <button class="btnbreit" id="senden">Antwort senden</button><div id="status"></div><p class="fehler" id="msg"></p>`;
+    } else if(ph==='zu'){
+      h+=`<h2>Die Zeit ist um!</h2><div id="status"></div><p class="muted">Gleich kommt die Auflösung.</p>`;
+    } else {
+      h+=`<div class="muted">Lösung</div><div class="loesung">${esc(f.loesung_anzeige||fmtWert(f.loesung,f.typ)+(f.einheit?' '+f.einheit:''))}</div><div id="ergebnis"></div>`;
+    }
+  }
+  app.innerHTML=h;
+  if(f && ph==='frage'){
+    const inp=$('#wert');
+    if(S.antwort){ inp.value=String(S.antwort.wert); if($('#jeton')) $('#jeton').checked=S.antwort.jeton; }
+    const vorschau=()=>{ const v=parseZahl(inp.value); $('#vorschau').innerHTML= inp.value.trim()===''?'' : (v===null?'<span class="fehler">Bitte nur eine Zahl eingeben (Tausender mit \' oder Leerzeichen).</span>':'= '+esc(fmtWert(v,f.typ))+(f.einheit?' '+esc(f.einheit):'')); };
+    inp.oninput=vorschau; vorschau();
+    const senden=async()=>{ const v=parseZahl(inp.value); if(v===null){ $('#msg').textContent='Bitte eine gültige Zahl eingeben.'; return; }
+      $('#msg').textContent=''; $('#senden').disabled=true;
+      try{ await post('/api/team/antwort',{token,frage_id:f.id,wert:v,jeton:$('#jeton')?$('#jeton').checked:false}); await laden(); }
+      catch(e){ $('#msg').textContent=e.message; } finally{ if($('#senden')) $('#senden').disabled=false; } };
+    $('#senden').onclick=senden; inp.onkeydown=e=>{ if(e.key==='Enter') senden(); };
+    inp.focus();
+  }
+}
+function aktualisieren(){
+  if($('#meinep')) $('#meinep').textContent=fmt(S.punkte);
+  if($('#jetons')){ let j=''; for(let i=0;i<S.jetons_max;i++) j+=`<span class="jeton ${i<S.jetons_rest?'':'leer'}"></span>`; $('#jetons').innerHTML=j; }
+  const f=S.frage; if(!f) return;
+  const a=S.antwort, einh=f.einheit?' '+esc(f.einheit):'';
+  if(S.phase==='frage'){
+    $('#status').innerHTML= a?`<div class="gesendet">✓ Gesendet: <b>${esc(fmtWert(a.wert,f.typ))}</b>${einh}${a.jeton?' · mit Jeton':''}<br><small>Ihr könnt bis zum Ablauf der Zeit noch ändern.</small></div>`:'';
+    $('#senden').textContent=a?'Antwort ändern':'Antwort senden';
+    if($('#jeton')){ const frei=(a&&a.jeton)||S.jetons_rest>0; $('#jeton').disabled=!frei; if(!frei) $('#jeton').checked=false;
+      $('#jhint').textContent= S.jetons_rest>0 ? `Noch ${S.jetons_rest} Jeton${S.jetons_rest===1?'':'s'} übrig.` : (a&&a.jeton?'Euer letzter Jeton liegt auf dieser Frage.':'Keine Jetons mehr übrig.'); }
+  } else if(S.phase==='zu'){
+    $('#status').innerHTML= a?`<div class="gesendet">Eure Antwort: <b>${esc(fmtWert(a.wert,f.typ))}</b>${einh}${a.jeton?' · mit Jeton':''}</div>`:'<p>Keine Antwort abgegeben.</p>';
+  } else if(S.phase==='aufgeloest'){
+    const e=S.ergebnis;
+    $('#ergebnis').innerHTML= e ? `<p>Eure Antwort: <b>${esc(fmtWert(e.wert,f.typ))}</b>${einh} · ${e.abw===0?'genau getroffen!':esc(fmtAbw(e.abw,f.typ))+' daneben'}</p>
+      <div class="punkte">+${fmt(e.punkte)} Punkte</div>${e.jeton?`<p class="muted">Mit Jeton: ${fmt(e.basis)} × ${S.jeton_faktor}</p>`:''}` : '<p>Keine Antwort abgegeben – 0 Punkte.</p>';
+  }
+  tick();
+}
+function tick(){ const u=$('#uhr'); if(!u||!S) return; const r=restSek(); if(r==null){u.textContent='';return;} const s=Math.ceil(r); u.textContent='⏱ '+s+' s'; u.className='uhr'+(s<=10?' knapp':''); }
+function render(){ const k=S.team.id+'|'+(S.frage?S.frage.id:'-')+'|'+S.phase; if(k!==ansicht){ ansicht=k; aufbauen(); } aktualisieren(); }
+setInterval(tick,250);
+live(laden);
+</script></body></html>

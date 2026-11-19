@@ -1,0 +1,152 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leinwand</title><style>/*CSS*/
+html,body{height:100%;margin:0} body{background:#0f2147;color:#fff;overflow:hidden}
+/* Bühne = sichtbare Fläche; #app wird per Schriftgrösse so skaliert, dass alles hineinpasst */
+#buehne{position:absolute;inset:0;padding:3vh 4vw;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+#app{width:100%;font-size:24px;line-height:1.2}
+.mitte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.5em}
+.titel{font-size:2.8em;font-weight:800;line-height:1.1}
+.sub{font-size:1.25em;color:#b8c6e6}
+.url{font-size:1.8em;font-weight:700;background:#fff;color:#0f2147;padding:.1em .7em;border-radius:.35em;overflow-wrap:anywhere;max-width:100%}
+.code{font-size:5.5em;font-weight:900;letter-spacing:.15em;color:#ffd54a;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center;max-width:100%}
+.chip{background:rgba(255,255,255,.14);padding:.2em .8em;border-radius:99px;font-size:1.1em}
+.oben{display:flex;justify-content:space-between;color:#b8c6e6;font-size:.9em;margin-bottom:.6em}
+.frage{font-size:2.4em;font-weight:800;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.frage.klein{font-size:1.5em;font-weight:700;margin-bottom:.2em}
+.einheit{font-size:1.3em;color:#b8c6e6;text-align:center}
+.uhr{font-size:3.6em;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.05}
+.uhr.knapp{color:#ff6b6b}
+.balken{width:70%;height:.45em;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
+.balken div{height:100%;background:#ffd54a;border-radius:99px;width:100%}
+.loesung{font-size:2.6em;font-weight:900;color:#ffd54a;text-align:center;line-height:1.1}
+.strahl{width:100%;height:auto;max-height:32vh;display:block;margin:.2em 0}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:0 2em;font-size:1em}
+.res.eins{grid-template-columns:1fr}
+.row{display:grid;grid-template-columns:1.6em 1fr auto auto auto;gap:.6em;align-items:center;padding:.25em .3em;border-bottom:1px solid rgba(255,255,255,.12)}
+.nr{width:1.5em;height:1.5em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85em;color:#0f2147}
+.p{font-weight:900;min-width:3em;text-align:right;white-space:nowrap}
+.jt{color:#ffd54a;font-weight:700}
+.rl{display:grid;gap:0 2.5em;margin-top:.6em;font-size:1.3em}
+.rl .z{display:grid;grid-template-columns:2.2em 1fr auto;gap:.8em;padding:.3em .5em;border-bottom:1px solid rgba(255,255,255,.15);align-items:center}
+.rl .z.top{background:rgba(255,213,74,.15);border-radius:.4em}
+.rl .t{font-weight:900;color:#ffd54a}
+.muted{color:#b8c6e6}
+</style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div><div id="buehne"><div id="app"></div></div>
+<script>/*HELP*/
+const LW=new URLSearchParams(location.search).get('lw')||'';
+let S=null, t0=0, letzte='', fehler=0;
+const FARBE={3:'#2ec27e',2:'#57e3c9',1:'#f5a742',0:'#8d99b3'};
+function farbe(e,P){ if(e.wert==null) return '#5b6577'; if(e.basis>=P) return FARBE[3]; if(e.basis<=0) return FARBE[0]; const r=e.basis/P; return r>=0.6?FARBE[2]:FARBE[1]; }
+
+// ---------- Inhalt an die Fenstergrösse anpassen
+function einpassen(){
+  const b=$('#buehne'), a=$('#app'); if(!b||!a) return;
+  const cs=getComputedStyle(b);
+  const H=b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const W=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  if(H<=0||W<=0) return;
+  let lo=6, hi=Math.max(12,Math.min(H/9,W/20));
+  const passt=()=>a.scrollHeight<=H+1 && a.scrollWidth<=W+1;
+  a.style.fontSize=hi+'px'; if(passt()) return;
+  for(let i=0;i<16;i++){ const m=(lo+hi)/2; a.style.fontSize=m+'px'; if(passt()) lo=m; else hi=m; }
+  a.style.fontSize=lo+'px';
+}
+let rzT=null; window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(einpassen,80); });
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(einpassen);
+
+async function laden(){
+  try{
+    const r=await fetch('/api/leinwand/state?lw='+encodeURIComponent(LW),{cache:'no-store'});
+    const j=await r.json();
+    if(!r.ok){ $('#app').innerHTML=`<div class="mitte"><div class="titel">Leinwand</div><div class="sub">${esc(j.fehler||'Fehler')}</div></div>`; letzte=''; einpassen(); return; }
+    S=j; t0=Date.now(); fehler=0; $('#netz').style.display='none';
+    const k=JSON.stringify(Object.assign({},S,{rest:null}));
+    if(k!==letzte){ letzte=k; render(); } tick();
+  }catch(e){ fehler++; if(fehler>=2) $('#netz').style.display='block'; }
+}
+function restSek(){ if(S.rest==null) return null; return Math.max(0,S.rest-(Date.now()-t0)/1000); }
+function tick(){ const u=$('#uhr'); if(!u||!S) return; const r=restSek(); if(r==null) return; const s=Math.ceil(r); u.textContent=s+' s'; u.className='uhr'+(s<=10?' knapp':''); const b=$('#balk'); if(b) b.style.width=Math.max(0,Math.min(100,r/S.regeln.antwortzeit*100))+'%'; }
+
+function lobby(){
+  let h=`<div class="mitte"><div class="titel">Willkommen!</div>`;
+  if(S.spielcode) h+=`<div class="sub">Öffnet auf dem Team-Laptop</div><div class="url">${esc(location.host)}</div><div class="sub">Spiel-Code</div><div class="code">${esc(S.spielcode)}</div>`;
+  else h+=`<div class="sub">Alle Teams sind angemeldet.</div>`;
+  h+=`<div class="chips">${S.teams.map(t=>`<span class="chip name">${esc(t.name)}</span>`).join('')}</div>
+  <div class="sub">${S.teams.length} Team${S.teams.length===1?'':'s'} angemeldet</div></div>`;
+  return h;
+}
+function nice(x){ const e=Math.pow(10,Math.floor(Math.log10(x))); const m=x/e; return (m<1.5?1:m<3?2:m<7?5:10)*e; }
+function strahl(res){
+  const f=S.frage, typ=f.typ, sol=f.loesung, P=S.regeln.punkte_max;
+  let R = typ==='jahr' ? S.regeln.toleranz_jahre : Math.abs(sol)*S.regeln.toleranz_prozent/100; if(!R) R=1;
+  const tips=res.filter(e=>e.wert!=null);
+  let lo=Math.min(sol-R*0.3,...tips.map(e=>e.wert)), hi=Math.max(sol+R*0.3,...tips.map(e=>e.wert));
+  lo=Math.max(lo,sol-2*R); hi=Math.min(hi,sol+2*R);
+  if(typ!=='jahr' && sol>=0 && tips.every(e=>e.wert>=0)) lo=Math.max(lo,0);
+  const pad=(hi-lo)*0.06||1; lo-=pad; hi+=pad;
+  const W=1600,H=360,L=50,RR=W-50,Y=280;
+  const x=v=>L+(Math.min(Math.max(v,lo),hi)-lo)/(hi-lo)*(RR-L);
+  let s=`<svg class="strahl" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
+  const b1=x(sol-R), b2=x(sol+R);
+  s+=`<rect x="${b1}" y="${Y-26}" width="${Math.max(0,b2-b1)}" height="52" rx="10" fill="rgba(46,194,126,.20)"/>`;
+  s+=`<line x1="${L}" y1="${Y}" x2="${RR}" y2="${Y}" stroke="#9fb0d0" stroke-width="5"/>`;
+  const step=nice((hi-lo)/6);
+  for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){ const xx=x(v); s+=`<line x1="${xx}" y1="${Y-10}" x2="${xx}" y2="${Y+10}" stroke="#9fb0d0" stroke-width="3"/><text x="${xx}" y="${Y+46}" fill="#b8c6e6" font-size="28" text-anchor="middle">${esc(fmtWert(Math.round(v*1e6)/1e6,typ))}</text>`; }
+  const xs=x(sol);
+  s+=`<line x1="${xs}" y1="18" x2="${xs}" y2="${Y+26}" stroke="#ffd54a" stroke-width="6"/>`;
+  const pl=tips.map(e=>({e,xx:x(e.wert),aus:e.wert<lo+pad*0.5?'‹':e.wert>hi-pad*0.5?'›':''})).sort((a,b)=>a.xx-b.xx);
+  const ebenen=[];
+  pl.forEach(p=>{ let lv=0; while(ebenen[lv]!=null && p.xx-ebenen[lv]<64) lv++; ebenen[lv]=p.xx; p.lv=lv; });
+  pl.forEach(p=>{ const cy=Y-62-(p.lv%4)*64; const c=farbe(p.e,P);
+    s+=`<line x1="${p.xx}" y1="${cy+28}" x2="${p.xx}" y2="${Y}" stroke="${c}" stroke-width="3" opacity=".7"/>`;
+    s+=`<circle cx="${p.xx}" cy="${cy}" r="28" fill="${c}" ${p.e.jeton?'stroke="#ffd54a" stroke-width="7"':''}/>`;
+    s+=`<text x="${p.xx}" y="${cy+11}" font-size="32" font-weight="800" text-anchor="middle" fill="#0f2147">${p.aus==='‹'?'‹':''}${p.e.nr}${p.aus==='›'?'›':''}</text>`; });
+  s+=`</svg>`;
+  return s;
+}
+function schaetz(){
+  const f=S.frage, ph=S.phase, Rg=S.regeln;
+  if(ph==='ende') return `<div class="mitte"><div class="titel">Schätz-Börse beendet</div></div>`;
+  if(!f){
+    if(S.erste) return `<div class="mitte"><div class="titel">Schätz-Börse</div><div class="sub">Je näher eure Schätzung, desto mehr Punkte – bis zu ${Rg.punkte_max} pro Frage.</div>
+      ${Rg.jetons?`<div class="sub">Ihr habt ${Rg.jetons} Jetons: Ein Jeton auf einer Frage zählt ×${Rg.jeton_faktor}.</div>`:''}<div class="sub">${S.anzahl} Fragen · ${Rg.antwortzeit} Sekunden pro Frage</div></div>`;
+    return `<div class="mitte"><div class="titel">Schätz-Börse</div><div class="sub">Frage ${S.nr} von ${S.anzahl} kommt gleich …</div></div>`;
+  }
+  const oben=`<div class="oben"><span>Schätz-Börse</span><span>Frage ${f.nr} von ${f.anzahl}</span></div>`;
+  if(ph==='frage'||ph==='zu'){
+    return oben+`<div class="mitte"><div class="frage">${esc(f.text)}</div>${f.einheit?`<div class="einheit">Antwort in ${esc(f.einheit)}</div>`:f.typ==='jahr'?'<div class="einheit">Gesucht ist eine Jahreszahl</div>':''}
+      ${ph==='frage'?`<div class="uhr" id="uhr"></div><div class="balken"><div id="balk"></div></div>`:`<div class="uhr">Zeit ist um!</div>`}
+      ${S.beantwortet!=null?`<div class="sub">${S.beantwortet} von ${S.teams.length} Teams haben geantwortet</div>`:''}</div>`;
+  }
+  // aufgelöst
+  const P=Rg.punkte_max;
+  const res=(S.ergebnisse||[]).map(e=>Object.assign({},e)).sort((a,b)=>(b.punkte-a.punkte)||((a.wert==null)-(b.wert==null))||((a.abw??1e18)-(b.abw??1e18)));
+  res.forEach((e,i)=>e.nr=i+1);
+  const einheit=f.einheit?' '+f.einheit:'';
+  let h=oben+`<div class="frage klein">${esc(f.text)}</div><div class="loesung">${esc(f.loesung_anzeige||fmtWert(f.loesung,f.typ)+einheit)}</div>`;
+  h+= res.some(e=>e.wert!=null) ? strahl(res) : '<div class="sub" style="text-align:center;margin:1em">Keine Antworten.</div>';
+  h+=`<div class="res ${res.length<=4?'eins':''}">`+res.map(e=>`<div class="row"><span class="nr" style="background:${farbe(e,P)}">${e.nr}</span><span class="name">${esc(e.name)}</span>
+     <span>${e.wert==null?'<span class="muted">keine Antwort</span>':esc(fmtWert(e.wert,f.typ))}</span><span class="muted">${e.wert==null?'':esc(fmtAbw(e.abw,f.typ))}</span>
+     <span class="p">${e.jeton?'<span class="jt">×'+Rg.jeton_faktor+'</span> ':''}${fmt(e.punkte)} P.</span></div>`).join('')+`</div>`;
+  return h;
+}
+function rangliste(){
+  const n=S.rangliste.length, sp=n>6?2:1;
+  return `<div class="titel" style="text-align:center">Rangliste</div><div class="rl" style="grid-template-columns:repeat(${sp},1fr)">`+S.rangliste.map(r=>`<div class="z ${r.rang===1?'top':''}"><span class="t">${r.rang}.</span><span class="name">${esc(r.name)}</span><span class="t">${fmt(r.total)}</span></div>`).join('')+`</div>`;
+}
+function render(){
+  // Läuft eine Frage, hat sie immer Vorrang (auch vor Begrüssung und Rangliste)
+  const frageLaeuft=S.frage && (S.phase==='frage'||S.phase==='zu');
+  let h='';
+  if(frageLaeuft) h=schaetz();
+  else if(S.rangliste) h=rangliste();
+  else if(S.modus==='lobby') h=lobby();
+  else if(S.modus==='text') h=`<div class="mitte"><div class="titel name">${esc(S.text||'')}</div></div>`;
+  else h=schaetz();
+  $('#app').innerHTML=h;
+  tick(); einpassen();
+}
+setInterval(()=>{ if(S) tick(); },250);
+live(laden);
+</script></body></html>

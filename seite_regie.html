@@ -1,0 +1,331 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regie</title><style>/*CSS*/
+.top{background:#0f2147;color:#fff;padding:10px 18px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.top b{margin-right:14px} .top button{background:transparent;color:#cfd8ea;padding:8px 12px} .top button.akt{background:#fff;color:#0f2147}
+main{padding:16px 18px;max-width:1400px;margin:0 auto}
+.banner{background:#fff3cd;border:1px solid #e0b84a;padding:12px 16px;border-radius:10px;margin-bottom:14px}
+.banner button{margin-left:6px}
+.zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.knopf{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+button.gross{font-size:1.15em;padding:12px 20px}
+.fragegross{font-size:1.35em;font-weight:600;margin:8px 0}
+.lsg{font-size:1.6em;font-weight:800;color:#1a5fb4}
+.warnung{color:#9a5b00;margin-top:4px}
+.uhr{font-weight:800;font-variant-numeric:tabular-nums;margin-left:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:4px 10px;border-radius:99px;background:#e3e8f0;font-weight:600}
+.chip.done{background:#d7f0de;color:#145c2a} .chip.cur{background:#1a5fb4;color:#fff}
+.plan{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.plan div{background:#eef1f6;padding:8px 12px;border-radius:8px}
+.plan div.schlecht{background:#f6d6d9;color:#8a1520;font-weight:700}
+.plan div.gut{background:#d7f0de;color:#145c2a;font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1.6fr;gap:14px} @media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+ol.liste{padding-left:1.6em;margin:6px 0} ol.liste li{margin:4px 0} .liste .z{display:flex;gap:6px;align-items:center} .liste .z span{flex:1}
+.liste button{padding:2px 8px} .scroll{max-height:70vh;overflow:auto}
+.stat button{padding:4px 8px;font-size:.85em}
+.stat button.an{background:#1a5fb4;color:#fff} .stat button.anr{background:#e0a100;color:#fff} .stat button.aus{background:#e3e8f0;color:#1d2433}
+tr.spielen{background:#eaf2ff} tr.reserve{background:#fff6e0}
+.formgrid{display:grid;grid-template-columns:minmax(220px,320px) 130px 1fr;gap:8px 12px;align-items:center}
+.formgrid input[type=number]{width:120px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:2em;font-weight:800;letter-spacing:.12em}
+.link{font-family:ui-monospace,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
+.toast{position:fixed;bottom:18px;right:18px;background:#1d2433;color:#fff;padding:12px 16px;border-radius:10px;max-width:420px;display:none;z-index:50}
+.toast.err{background:#c01c28}
+td input[type=number]{width:90px}
+</style></head><body>
+<div id="netz">Verbindung zum Server unterbrochen – versuche erneut …</div>
+<div class="top"><b>Regie</b><span id="tabs"></span></div>
+<main><div id="banner"></div><div id="inhalt"><p class="muted">Lade …</p></div></main><div id="toast" class="toast"></div>
+<script>/*HELP*/
+const KEY=new URLSearchParams(location.search).get('key')||'';
+const TABS=[['spiel','Spiel'],['vorb','Vorbereitung'],['teams','Teams & Links'],['regeln','Regeln'],['punkte','Punkte'],['sich','Sicherung']];
+let tab=localStorage.getItem('regieTab')||'vorb';
+let S=null, E=null, F=[], FM={}, t0=0, dirty=false, gebaut='';
+let filt={thema:'',schw:'',typ:'',q:'',nur:false};
+
+async function api(p,b){
+  const url=p+(p.includes('?')?'&':'?')+'key='+encodeURIComponent(KEY);
+  const opt=b===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)};
+  const r=await fetch(url,opt); let j={}; try{ j=await r.json(); }catch(e){}
+  if(!r.ok){ const e=new Error(j.fehler||('Fehler '+r.status)); e.status=r.status; throw e; } return j;
+}
+function toast(m,err){ const d=$('#toast'); d.textContent=m; d.className='toast'+(err?' err':''); d.style.display='block'; clearTimeout(d._t); d._t=setTimeout(()=>d.style.display='none',err?6000:2500); }
+async function aktion(a,b){ try{ await api('/api/regie/'+a,b||{}); await laden(true); return true; }catch(e){ toast(e.message,true); return false; } }
+
+async function start(){
+  try{ const j=await api('/api/regie/fragen'); F=j.fragen; F.forEach(f=>FM[f.id]=f); }
+  catch(e){ if(e.status===403){ $('#inhalt').innerHTML=`<div class="karte"><h2>Kein Zugriff</h2><p>${esc(e.message)}</p><p class="muted">Das Passwort ist der Wert von <b>REGIE_KEY</b> bei Render (Environment).</p></div>`; return; } setTimeout(start,2000); return; }
+  live(laden);
+}
+async function laden(force){
+  try{
+    const r=await api('/api/regie/state');
+    const neu=!S || r.export.version!==S.export.version || r.boot!==S.boot;
+    S=r; E=r.export; t0=Date.now(); $('#netz').style.display='none';
+    sichern(); banner(); tabsZeichnen();
+    if(neu||force) render(); else onlineAktualisieren();
+  }catch(e){ if(e.status===403){ location.reload(); return; } $('#netz').style.display='block'; }
+}
+function tabsZeichnen(){ $('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="${k===tab?'akt':''}" onclick="setTab('${k}')">${n}</button>`).join(''); }
+function setTab(k){ tab=k; localStorage.setItem('regieTab',k); gebaut=''; tabsZeichnen(); render(true); }
+function fokusDrin(){ const a=document.activeElement; return a && $('#inhalt').contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName); }
+document.addEventListener('focusout',()=>setTimeout(()=>{ if(dirty && !fokusDrin()){ dirty=false; render(); } },200));
+function render(zwingend){
+  if(!S) return;
+  if(!zwingend && fokusDrin()){ dirty=true; return; }
+  const fn={spiel:tSpiel,vorb:tVorb,teams:tTeams,regeln:tRegeln,punkte:tPunkte,sich:tSich}[tab];
+  fn(); tick();
+}
+function onlineAktualisieren(){
+  document.querySelectorAll('[data-online]').forEach(el=>{ const id=el.dataset.online; const on=id==='_leinwand'?S.leinwand_online:S.online[id]; el.className='badge '+(on?'on':'off'); el.textContent=on?'online':'offline'; });
+}
+function onl(id){ const on=id==='_leinwand'?S.leinwand_online:S.online[id]; return `<span data-online="${esc(id)}" class="badge ${on?'on':'off'}">${on?'online':'offline'}</span>`; }
+function restSek(){ if(S.rest==null) return null; return Math.max(0,S.rest-(Date.now()-t0)/1000); }
+function tick(){ const u=$('#uhr'); if(!u||!S) return; const r=restSek(); u.textContent= r==null?'':'⏱ '+Math.ceil(r)+' s'; }
+setInterval(tick,250);
+function kurz(f){ if(!f) return '?'; const t=f.frage; return (t.length>70?t.slice(0,68)+'…':t); }
+
+// ---------- Sicherung im Browser
+function lese(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+function hatInhalt(d){ return d && ((d.teams||[]).length || Object.keys(d.antworten||{}).length || Object.keys(d.manuell||{}).length); }
+function sichern(){
+  if(E.frisch) return;
+  const alt=lese('spielSicherung');
+  if(alt && alt.boot===S.boot && alt.version===E.version) return;
+  if(alt && alt.boot!==S.boot && hatInhalt(alt.daten)) localStorage.setItem('spielSicherungVorher',JSON.stringify(alt));
+  localStorage.setItem('spielSicherung',JSON.stringify({zeit:Date.now(),boot:S.boot,version:E.version,daten:E}));
+}
+function banner(){
+  const alt=lese('spielSicherung'); let h='';
+  if(E.frisch && alt && alt.boot!==S.boot && hatInhalt(alt.daten)){
+    h+=`<div class="banner"><b>Der Server wurde neu gestartet.</b> Im Browser liegt eine Sicherung vom ${new Date(alt.zeit).toLocaleString('de-CH')} (${(alt.daten.teams||[]).length} Teams).
+      <button onclick="wiederherstellen('spielSicherung')">Jetzt wiederherstellen</button></div>`;
+  }
+  if(S.ohne_passwort) h+=`<div class="banner">⚠ Kein <b>REGIE_KEY</b> gesetzt – Regie und Leinwand sind ohne Passwort erreichbar.</div>`;
+  if($('#banner').innerHTML!==h) $('#banner').innerHTML=h;
+}
+async function wiederherstellen(k){ const alt=lese(k); if(!alt){ toast('Keine Sicherung gefunden.',true); return; }
+  if(!confirm('Spielstand vom '+new Date(alt.zeit).toLocaleString('de-CH')+' wiederherstellen? Der aktuelle Stand auf dem Server wird ersetzt.')) return;
+  if(await aktion('import',{daten:alt.daten})) toast('Spielstand wiederhergestellt.'); }
+
+// ---------- Tab Spiel
+function antwortenTabelle(f){
+  const ph=E.spiel.phase; const rows=S.antworten_aktuell; const n=rows.filter(r=>r.ergebnis).length;
+  let h=`<div class="karte"><h3 style="margin-top:0">Antworten: ${n} von ${rows.length} Teams ${ph!=='aufgeloest'&&n?'<span class="muted">(Punkte vorläufig)</span>':''}</h3>`;
+  if(!rows.length) return h+`<p class="muted">Noch keine Teams angemeldet.</p></div>`;
+  h+=`<table><tr><th>Team</th><th>Status</th><th>Antwort</th><th>Jeton</th><th>Abweichung</th><th>Punkte</th><th></th></tr>`;
+  rows.forEach(r=>{ const e=r.ergebnis; const used=S.jetons[r.team_id]||0;
+    h+=`<tr><td class="name">${esc(r.name)}</td><td>${onl(r.team_id)}</td>
+      <td>${e?'<b>'+esc(fmtWert(e.wert,f.typ))+'</b>'+(e.von_regie?' <span class="badge">Regie</span>':''):'<span class="muted">–</span>'}</td>
+      <td>${e&&e.jeton?'✓':''} <span class="muted">(${used}/${E.regeln.jetons})</span></td>
+      <td>${e?esc(fmtAbw(e.abw,f.typ)):''}</td><td>${e?'<b>'+fmt(e.punkte)+'</b>':''}</td>
+      <td><button class="sek" onclick="antwortEingeben('${r.team_id}')">Eingeben</button>${e?` <button class="sek" onclick="aktion('antwort_setzen',{team_id:'${r.team_id}',fid:'${f.id}',jeton:${!e.jeton}})">Jeton ${e.jeton?'weg':'setzen'}</button>`:''}</td></tr>`; });
+  return h+`</table></div>`;
+}
+function antwortEingeben(tid){
+  const r=S.antworten_aktuell.find(x=>x.team_id===tid); const fid=S.aktuelle_fid; if(!r||!fid) return;
+  const v=prompt('Antwort für «'+r.name+'» eingeben.\n(Leer lassen = Antwort löschen)', r.ergebnis?r.ergebnis.wert:'');
+  if(v===null) return;
+  if(v.trim()===''){ aktion('antwort_setzen',{team_id:tid,fid,wert:null}); return; }
+  const z=parseZahl(v); if(z===null){ toast('Keine gültige Zahl.',true); return; }
+  aktion('antwort_setzen',{team_id:tid,fid,wert:z});
+}
+function textLeinwand(){ const t=prompt('Welcher Text soll auf der Leinwand stehen?', E.leinwand.text||'Gleich geht es weiter …'); if(t===null) return; aktion('leinwand',{modus:'text',text:t}); }
+function ersetzen(){ const rid=$('#ersatz').value; if(!rid) return; if(!confirm('Aktuelle Frage durch «'+kurz(FM[rid])+'» ersetzen? Bisherige Antworten dieser Frage werden gelöscht.')) return; aktion('ersetzen',{reserve_fid:rid}); }
+function tSpiel(){
+  const sp=E.spiel, plan=E.plan, n=plan.length, lw=E.leinwand;
+  let h=`<div class="karte"><div class="zeile"><b>Leinwand:</b>
+    <button class="${lw.modus==='lobby'?'':'sek'}" onclick="aktion('leinwand',{modus:'lobby'})">Begrüssung / Anmeldung</button>
+    <button class="${lw.modus==='schaetz'?'':'sek'}" onclick="aktion('leinwand',{modus:'schaetz'})">Schätz-Börse</button>
+    <button class="${lw.modus==='text'?'':'sek'}" onclick="textLeinwand()">Text …</button>
+    <button class="${lw.rangliste?'ok':'sek'}" onclick="aktion('leinwand',{rangliste:${!lw.rangliste}})">Rangliste ${lw.rangliste?'ausblenden':'einblenden'}</button>
+    <span class="muted">Leinwand: ${onl('_leinwand')}</span></div>
+    ${lw.modus==='text'?`<div class="muted" style="margin-top:6px">Text: «${esc(lw.text)}»</div>`:''}
+    ${lw.modus==='lobby'?`<div class="muted" style="margin-top:6px">Spiel-Code: <b>${esc(E.spielcode)}</b> · Anmeldung ${E.anmeldung_offen?'offen':'geschlossen'} · ${E.teams.length} Teams</div>`:''}
+    <div class="muted" style="margin-top:6px;font-size:.85em">Läuft eine Frage, zeigt die Leinwand immer die Frage – egal welche Ansicht gewählt ist.</div></div>`;
+  if(!n){ $('#inhalt').innerHTML=h+`<div class="karte">Noch keine Fragen ausgewählt. Wähle sie unter <a href="#" onclick="setTab('vorb');return false">Vorbereitung</a> aus.</div>`; return; }
+  h+=`<div class="karte"><div class="chips">${plan.map((fid,i)=>{ const d=sp.aufgedeckt.includes(fid), c=i===sp.index&&sp.phase!=='ende'; return `<span class="chip ${c?'cur':d?'done':''}" title="${esc(kurz(FM[fid]))}">${i+1}${d?' ✓':''}</span>`; }).join('')}</div></div>`;
+  if(sp.phase==='ende'){
+    h+=`<div class="karte"><h2>Schätz-Börse beendet</h2><p>Die Rangliste ist auf der Leinwand eingeblendet. Punkte der weiteren Spiele trägst du unter «Punkte» ein.</p><button class="sek" onclick="aktion('zurueck')">← Zurück zur letzten Frage</button></div>`;
+    $('#inhalt').innerHTML=h; return;
+  }
+  const fid=plan[sp.index], f=FM[fid]||{id:fid,frage:'(Frage nicht im Katalog)',typ:'zahl'};
+  const phT={bereit:'noch nicht gezeigt',frage:'Teams antworten',zu:'Zeit abgelaufen – bereit zum Auflösen',aufgeloest:'aufgelöst'}[sp.phase];
+  let b='';
+  if(sp.phase==='bereit') b=`<button class="gross" onclick="aktion('frage_zeigen')">▶ Frage ${sp.index+1} zeigen</button>`;
+  if(sp.phase==='frage') b=`<button class="sek" onclick="aktion('zeit_plus',{s:15})">+15 s</button><button onclick="aktion('schliessen')">Antworten jetzt schliessen</button>`;
+  if(sp.phase==='zu') b=`<button class="gross ok" onclick="aktion('aufloesen')">Auflösen</button><button class="sek" onclick="aktion('zeit_plus',{s:15})">Nochmals 15 s öffnen</button>`;
+  if(sp.phase==='aufgeloest') b= sp.index<n-1 ? `<button class="gross" onclick="aktion('naechste')">▶ Nächste Frage zeigen (${sp.index+2})</button>` : `<button class="gross ok" onclick="aktion('naechste')">Schätz-Börse beenden und Rangliste zeigen</button>`;
+  let b2='';
+  if(sp.index>0) b2+=`<button class="sek" onclick="aktion('zurueck')">← Vorherige Frage</button>`;
+  if(sp.phase==='frage'||sp.phase==='zu') b2+=`<button class="sek" onclick="if(confirm('Frage abbrechen? Die Antworten dieser Frage werden gelöscht.')) aktion('abbrechen')">Frage abbrechen</button>`;
+  if(sp.phase!=='aufgeloest' && E.reserve.length) b2+=`<select id="ersatz">${E.reserve.map(r=>`<option value="${esc(r)}">${esc(kurz(FM[r]))}</option>`).join('')}</select><button class="sek" onclick="ersetzen()">Durch Reserve ersetzen</button>`;
+  h+=`<div class="karte"><div class="muted">Frage ${sp.index+1} von ${n} · ${f.typ==='jahr'?'Jahreszahl':'Zahl'} · ${esc(f.thema||'')} · <b>${phT}</b><span id="uhr" class="uhr"></span></div>
+    <div class="fragegross">${esc(f.frage)}</div>
+    <div>Lösung: <span class="lsg">${esc(f.anzeige||fmtWert(f.loesung,f.typ))}</span></div>
+    ${f.info?`<div class="muted">Info: ${esc(f.info)}</div>`:''}${f.pruefen?`<div class="warnung">⚠ ${esc(f.pruefen)}</div>`:''}
+    <div class="knopf">${b}</div>${b2?`<div class="knopf">${b2}</div>`:''}</div>`;
+  h+=antwortenTabelle(f);
+  $('#inhalt').innerHTML=h;
+}
+
+// ---------- Tab Vorbereitung
+function planung(){
+  const R=E.regeln, n=E.plan.length, dauer=R.einfuehrung_min+n*R.min_pro_frage, max=n*R.punkte_max;
+  const maxJ=max+Math.min(R.jetons,n)*R.punkte_max*(R.jeton_faktor-1);
+  const z=E.plan.filter(id=>FM[id]&&FM[id].typ==='zahl').length;
+  return {n,dauer,max,maxJ,z,j:n-z,lang:dauer>R.zielzeit_min};
+}
+function gesperrt(i){ const sp=E.spiel; const gest=sp.phase!=='bereit'||sp.index>0||sp.aufgedeckt.length; if(!gest) return false; if(sp.phase==='ende') return true; return i<sp.index || (i===sp.index && sp.phase!=='bereit'); }
+function tVorb(){
+  if(gebaut!=='vorb'){
+    gebaut='vorb';
+    const themen=[...new Set(F.map(f=>f.thema).filter(Boolean))], schw=[...new Set(F.map(f=>f.schwierigkeit).filter(Boolean))];
+    $('#inhalt').innerHTML=`<div class="grid2"><div><div class="karte" id="planbox"></div></div>
+     <div class="karte"><h3 style="margin-top:0">Fragenkatalog (${F.length})</h3>
+      <div class="zeile" style="margin-bottom:10px">
+       <select id="f_thema"><option value="">Alle Themen</option>${themen.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+       <select id="f_schw"><option value="">Alle Schwierigkeiten</option>${schw.map(t=>`<option>${esc(t)}</option>`).join('')}</select>
+       <select id="f_typ"><option value="">Zahl + Jahr</option><option value="zahl">Nur Zahl</option><option value="jahr">Nur Jahr</option></select>
+       <input id="f_q" placeholder="Suchen …" style="flex:1;min-width:140px">
+       <label><input type="checkbox" id="f_nur"> nur ausgewählte</label></div>
+      <div class="scroll" id="katalog"></div></div></div>`;
+    $('#f_thema').value=filt.thema; $('#f_schw').value=filt.schw; $('#f_typ').value=filt.typ; $('#f_q').value=filt.q; $('#f_nur').checked=filt.nur;
+    const upd=()=>{ filt={thema:$('#f_thema').value,schw:$('#f_schw').value,typ:$('#f_typ').value,q:$('#f_q').value.trim().toLowerCase(),nur:$('#f_nur').checked}; katalog(); };
+    ['f_thema','f_schw','f_typ','f_nur'].forEach(id=>$('#'+id).onchange=upd); $('#f_q').oninput=upd;
+  }
+  planBox(); katalog();
+}
+function planBox(){
+  const p=planung(), R=E.regeln, sp=E.spiel;
+  const gest=sp.phase!=='bereit'||sp.index>0||sp.aufgedeckt.length;
+  let h=`<h3 style="margin-top:0">Ablauf</h3><div class="plan">
+    <div>${p.n} Fragen <span class="muted">(${p.z} Zahl, ${p.j} Jahr)</span></div><div>${E.reserve.length} Reserve</div>
+    <div class="${p.lang?'schlecht':'gut'}">ca. ${fmt(Math.round(p.dauer*10)/10)} Min. ${p.lang?'– länger als '+fmt(R.zielzeit_min)+' Min.!':'✓'}</div>
+    <div>max. ${fmt(p.max)} P. <span class="muted">(mit Jetons ${fmt(p.maxJ)})</span></div></div>
+    <div class="muted" style="font-size:.85em">Dauer = ${fmt(R.einfuehrung_min)} Min. Einführung + ${fmt(R.min_pro_frage)} Min. pro Frage (einstellbar unter «Regeln»)</div>`;
+  h+=`<h4>Spielen (Reihenfolge)</h4>`+(E.plan.length?`<ol class="liste">${E.plan.map((id,i)=>{ const f=FM[id]; const lock=gesperrt(i);
+    return `<li><div class="z"><span>${esc(kurz(f))} <span class="muted">· ${f?(f.typ==='jahr'?'Jahr':'Zahl'):''}</span>${lock?' <span class="badge">gespielt</span>':''}</span>
+    <button class="sek" ${lock||i===0||gesperrt(i-1)?'disabled':''} onclick="aktion('verschieben',{fid:'${id}',richtung:-1})">↑</button>
+    <button class="sek" ${lock||i===E.plan.length-1?'disabled':''} onclick="aktion('verschieben',{fid:'${id}',richtung:1})">↓</button>
+    <button class="sek" ${lock?'disabled':''} title="In die Reserve" onclick="aktion('auswahl',{fid:'${id}',status:'reserve'})">R</button>
+    <button class="sek" ${lock?'disabled':''} title="Entfernen" onclick="aktion('auswahl',{fid:'${id}',status:'keine'})">✕</button></div></li>`; }).join('')}</ol>`:'<p class="muted">Noch keine Fragen – im Katalog auf «Spielen» klicken.</p>');
+  h+=`<h4>Reserve</h4>`+(E.reserve.length?`<ol class="liste">${E.reserve.map((id,i)=>`<li><div class="z"><span>${esc(kurz(FM[id]))}</span>
+    <button class="sek" ${i===0?'disabled':''} onclick="aktion('verschieben',{fid:'${id}',richtung:-1})">↑</button>
+    <button class="sek" ${i===E.reserve.length-1?'disabled':''} onclick="aktion('verschieben',{fid:'${id}',richtung:1})">↓</button>
+    <button class="sek" onclick="aktion('auswahl',{fid:'${id}',status:'spielen'})">→ Spielen</button>
+    <button class="sek" onclick="aktion('auswahl',{fid:'${id}',status:'keine'})">✕</button></div></li>`).join('')}</ol>`:'<p class="muted">Keine Reservefragen.</p>');
+  h+=`<div class="knopf"><button class="sek" ${gest?'disabled':''} onclick="if(confirm('Auswahl durch den Vorschlag ersetzen?')) aktion('vorschlag')">Vorschlag laden</button>
+    <button class="sek" ${gest?'disabled':''} onclick="if(confirm('Ganze Auswahl leeren?')) aktion('leeren')">Auswahl leeren</button></div>
+    ${gest?'<p class="muted" style="font-size:.85em">Das Spiel läuft: Gespielte Fragen sind gesperrt. Kommende Fragen kannst du noch ändern.</p>':''}`;
+  $('#planbox').innerHTML=h;
+}
+function katalog(){
+  if(!$('#katalog')) return;
+  const st=id=>E.plan.includes(id)?'spielen':E.reserve.includes(id)?'reserve':'';
+  const liste=F.filter(f=>(!filt.thema||f.thema===filt.thema)&&(!filt.schw||f.schwierigkeit===filt.schw)&&(!filt.typ||f.typ===filt.typ)
+    &&(!filt.nur||st(f.id))&&(!filt.q||(f.frage+' '+f.info+' '+f.thema).toLowerCase().includes(filt.q)));
+  let h=`<table><tr><th>Auswahl</th><th>Frage</th><th>Lösung</th></tr>`;
+  liste.forEach(f=>{ const s=st(f.id); const pos=E.plan.indexOf(f.id); const lock=pos>=0&&gesperrt(pos);
+    h+=`<tr class="${s}"><td class="stat" style="white-space:nowrap">
+      <button class="${s==='spielen'?'an':'aus'}" ${lock?'disabled':''} onclick="aktion('auswahl',{fid:'${f.id}',status:'spielen'})">Spielen${pos>=0?' ('+(pos+1)+')':''}</button>
+      <button class="${s==='reserve'?'anr':'aus'}" ${lock?'disabled':''} onclick="aktion('auswahl',{fid:'${f.id}',status:'reserve'})">Reserve</button>
+      <button class="aus" ${lock||!s?'disabled':''} onclick="aktion('auswahl',{fid:'${f.id}',status:'keine'})">–</button></td>
+      <td><b>${esc(f.frage)}</b><div class="muted" style="font-size:.85em">${f.typ==='jahr'?'Jahr':'Zahl'} · ${esc(f.thema)} · ${esc(f.schwierigkeit)}${f.info?' · '+esc(f.info):''}</div>${f.pruefen?`<div class="warnung" style="font-size:.85em">⚠ ${esc(f.pruefen)}</div>`:''}</td>
+      <td style="white-space:nowrap">${esc(f.anzeige||fmtWert(f.loesung,f.typ))}</td></tr>`; });
+  if(!liste.length) h+=`<tr><td colspan="3" class="muted">Keine Fragen für diesen Filter.</td></tr>`;
+  $('#katalog').innerHTML=h+'</table>';
+}
+
+// ---------- Tab Teams & Links
+function kopieren(t){ navigator.clipboard.writeText(t).then(()=>toast('Kopiert.'),()=>prompt('Kopieren:',t)); }
+function umbenennen(id){ const t=E.teams.find(x=>x.id===id); const n=prompt('Neuer Name für «'+t.name+'»:',t.name); if(n===null||!n.trim()) return; aktion('team_umbenennen',{team_id:id,name:n}); }
+function loeschen(id){ const t=E.teams.find(x=>x.id===id); if(!confirm('Team «'+t.name+'» löschen? Seine Antworten und Punkte werden ebenfalls gelöscht.')) return; aktion('team_loeschen',{team_id:id}); }
+function tTeams(){
+  const o=location.origin, lwLink=o+'/leinwand?lw='+S.lw_key, ptLink=o+'/punkte?key='+encodeURIComponent(KEY);
+  let h=`<div class="grid2"><div><div class="karte"><h3 style="margin-top:0">Anmeldung</h3>
+    <div class="muted">Gemeinsamer Spiel-Code</div><div class="code">${esc(E.spielcode)}</div>
+    <div class="knopf"><button class="sek" onclick="if(confirm('Neuen Spiel-Code erzeugen? Bereits angemeldete Teams bleiben angemeldet.')) aktion('neuer_code')">Neuer Code</button></div>
+    <p>Anmeldung ist <b>${E.anmeldung_offen?'offen':'geschlossen'}</b>.
+    <button class="${E.anmeldung_offen?'warn':'ok'}" onclick="aktion('anmeldung',{offen:${!E.anmeldung_offen}})">${E.anmeldung_offen?'Anmeldung schliessen':'Anmeldung öffnen'}</button></p>
+    <p>Höchstens <input type="number" min="1" max="50" value="${E.max_teams}" style="width:80px" onchange="aktion('max_teams',{n:this.value})"> Teams</p>
+    <p class="muted" style="font-size:.9em">Ist die Anmeldung geschlossen, kommen keine neuen Teams dazu. Angemeldete Teams können sich mit dem Spiel-Code trotzdem auf einem anderen Gerät wieder einloggen.</p></div>
+    <div class="karte"><h3 style="margin-top:0">Links</h3>
+    <p><b>Teams</b><br><span class="link">${esc(o)}/</span> <button class="sek" onclick="kopieren('${o}/')">Kopieren</button></p>
+    <p><b>Leinwand</b> ${onl('_leinwand')}<br><span class="link">${esc(lwLink)}</span> <button class="sek" onclick="kopieren('${lwLink}')">Kopieren</button></p>
+    <p><b>Punkte-Eingabe (Handy Moderation)</b><br><span class="link">${esc(ptLink)}</span> <button class="sek" onclick="kopieren('${ptLink}')">Kopieren</button></p>
+    <p class="muted" style="font-size:.9em">Leinwand- und Punkte-Link nicht an Teams weitergeben.</p></div></div>
+    <div class="karte"><h3 style="margin-top:0">Teams (${E.teams.length} von max. ${E.max_teams})</h3>`;
+  if(!E.teams.length) h+=`<p class="muted">Noch keine Teams. Sie melden sich auf ${esc(o)} mit dem Spiel-Code an.</p>`;
+  else h+=`<table><tr><th>#</th><th>Name</th><th>Status</th><th>Jetons</th><th></th></tr>`+E.teams.map((t,i)=>`<tr><td>${i+1}</td><td class="name"><b>${esc(t.name)}</b></td><td>${onl(t.id)}</td><td>${S.jetons[t.id]||0}/${E.regeln.jetons}</td>
+     <td style="white-space:nowrap"><button class="sek" onclick="umbenennen('${t.id}')">Umbenennen</button> <button class="sek" onclick="loeschen('${t.id}')">Löschen</button></td></tr>`).join('')+`</table>`;
+  $('#inhalt').innerHTML=h+`</div></div>`;
+}
+
+// ---------- Tab Regeln
+const RF=[['punkte_max','Punkte bei genauem Treffer','',1],['toleranz_prozent','Zahlen: 0 Punkte ab Abweichung von','%',1],['toleranz_jahre','Jahreszahlen: 0 Punkte ab Abweichung von','Jahren',1],
+  ['jetons','Jetons pro Team','',1],['jeton_faktor','Jeton multipliziert Punkte mit','×',1],['antwortzeit','Antwortzeit pro Frage','Sekunden',1],
+  ['min_pro_frage','Zeitplanung: Minuten pro Frage','Min.',0.25],['einfuehrung_min','Zeitplanung: Einführung','Min.',0.5],['zielzeit_min','Zeitplanung: Zielzeit','Min.',1]];
+function stufen(P,T,einheit){
+  const g=x=>fmt(Math.round(x*T*10)/10)+' '+einheit; const out=[];
+  if(P===1) return ['1 P.: unter '+g(1)+' daneben','0 P.: ab '+g(1)];
+  for(let k=P;k>=1;k--){ if(k===P) out.push(k+' P.: bis '+g(0.5/P)+' daneben'); else if(k>1) out.push(k+' P.: bis '+g((P-k+0.5)/P)); else out.push('1 P.: unter '+g(1)); }
+  out.push('0 P.: ab '+g(1)); return out;
+}
+function regelVorschau(){
+  const v=id=>parseFloat($('#r_'+id).value);
+  const P=Math.round(v('punkte_max'))||1;
+  $('#stufen').innerHTML=`<b>Zahlen</b> (Abweichung in %): ${stufen(P,v('toleranz_prozent')||1,'%').join(' · ')}<br><b>Jahreszahlen</b> (Abweichung in Jahren): ${stufen(P,v('toleranz_jahre')||1,'Jahre').join(' · ')}<br>
+    <b>Jeton:</b> Punkte der Frage ×${Math.round(v('jeton_faktor'))||1}, jedes Team hat ${Math.round(v('jetons'))||0} Jetons.`;
+}
+function tRegeln(){
+  if(gebaut==='regeln') return;
+  gebaut='regeln';
+  const R=E.regeln;
+  $('#inhalt').innerHTML=`<div class="karte"><h3 style="margin-top:0">Regeln Schätz-Börse</h3><div class="formgrid">
+    ${RF.map(([k,l,e,st])=>`<label for="r_${k}">${l}</label><input type="number" id="r_${k}" step="${st}" value="${R[k]}"><span class="muted">${e}</span>`).join('')}
+    <label for="r_zeige">Leinwand zeigt «x von y Teams haben geantwortet»</label><input type="checkbox" id="r_zeige" ${R.zeige_antwortzahl?'checked':''} style="width:24px;height:24px"><span></span></div>
+    <div class="karte" style="background:#eef1f6;margin-top:14px" id="stufen"></div>
+    <div class="knopf"><button onclick="regelnSpeichern()">Speichern</button><button class="sek" onclick="regelnStandard()">Standardwerte eintragen</button><button class="sek" onclick="gebaut='';render(true)">Änderungen verwerfen</button></div>
+    <p class="muted" style="font-size:.9em">Änderungen gelten sofort – auch für schon aufgelöste Fragen (die Punkte werden neu berechnet). Die Antwortzeit gilt ab der nächsten Frage.</p></div>`;
+  RF.forEach(([k])=>$('#r_'+k).oninput=regelVorschau); regelVorschau();
+}
+function regelnStandard(){ const R=S.standard_regeln; RF.forEach(([k])=>$('#r_'+k).value=R[k]); $('#r_zeige').checked=R.zeige_antwortzahl; regelVorschau(); }
+async function regelnSpeichern(){ const r={}; RF.forEach(([k])=>r[k]=$('#r_'+k).value); r.zeige_antwortzahl=$('#r_zeige').checked;
+  if(await aktion('regeln',{regeln:r})){ toast('Regeln gespeichert.'); gebaut=''; render(true); } }
+
+// ---------- Tab Punkte
+function tPunkte(){
+  const sp=S.spiele, rows=S.punkte;
+  let h=`<div class="karte"><div class="zeile"><h3 style="margin:0;flex:1">Punkte</h3>
+    <button class="${E.leinwand.rangliste?'ok':'sek'}" onclick="aktion('leinwand',{rangliste:${!E.leinwand.rangliste}})">Rangliste auf Leinwand ${E.leinwand.rangliste?'ausblenden':'einblenden'}</button></div>
+    <p class="muted">Die Schätz-Börse wird automatisch gezählt. Die anderen Spiele trägst du hier oder auf dem Handy (Punkte-Link unter «Teams & Links») ein. Die Werte werden beim Verlassen des Feldes gespeichert.</p>`;
+  if(!rows.length){ $('#inhalt').innerHTML=h+'<p class="muted">Noch keine Teams.</p></div>'; return; }
+  h+=`<div style="overflow:auto"><table><tr><th>Team</th><th>Schätz-Börse</th>${sp.map(([k,n])=>`<th>${esc(n)}</th>`).join('')}<th>Total</th><th>Rang</th></tr>`;
+  rows.forEach(r=>{ const rg=S.rangliste.find(x=>x.id===r.id);
+    h+=`<tr><td class="name"><b>${esc(r.name)}</b></td><td>${fmt(r.teile.schaetz)}</td>${sp.map(([k])=>`<td><input type="number" step="any" value="${r.teile[k]||''}" placeholder="0" onchange="aktion('punkte',{team_id:'${r.id}',spiel:'${k}',wert:this.value})"></td>`).join('')}
+      <td><b>${fmt(r.total)}</b></td><td>${rg?rg.rang+'.':''}</td></tr>`; });
+  $('#inhalt').innerHTML=h+`</table></div></div>`;
+}
+
+// ---------- Tab Sicherung
+function herunterladen(){ const blob=new Blob([JSON.stringify(E,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='spielstand_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function hochladen(inp){ const f=inp.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=async()=>{ try{ const d=JSON.parse(rd.result);
+  if(!confirm('Spielstand aus «'+f.name+'» laden? Der aktuelle Stand wird ersetzt.')) return; if(await aktion('import',{daten:d})) toast('Spielstand geladen.'); }catch(e){ toast('Datei ist keine gültige Sicherung.',true); } inp.value=''; }; rd.readAsText(f); }
+function tSich(){
+  const a=lese('spielSicherung'), v=lese('spielSicherungVorher');
+  const info=x=>x?`${new Date(x.zeit).toLocaleString('de-CH')} · ${(x.daten.teams||[]).length} Teams`:'keine';
+  $('#inhalt').innerHTML=`<div class="karte"><h3 style="margin-top:0">Sicherung</h3>
+   <p>Dieser Browser speichert den Spielstand nach jeder Änderung automatisch. Startet der Server neu, erscheint oben ein Hinweis zum Wiederherstellen.</p>
+   <table><tr><td>Letzte automatische Sicherung</td><td>${info(a)}</td><td><button class="sek" ${a?'':'disabled'} onclick="wiederherstellen('spielSicherung')">Wiederherstellen</button></td></tr>
+   <tr><td>Sicherung vor dem letzten Server-Neustart</td><td>${info(v)}</td><td><button class="sek" ${v?'':'disabled'} onclick="wiederherstellen('spielSicherungVorher')">Wiederherstellen</button></td></tr></table>
+   <div class="knopf"><button onclick="herunterladen()">Spielstand als Datei herunterladen</button>
+   <label class="sek" style="background:#e3e8f0;padding:9px 14px;border-radius:8px;cursor:pointer">Spielstand aus Datei laden <input type="file" accept=".json,application/json" style="display:none" onchange="hochladen(this)"></label></div></div>
+   <div class="karte"><h3 style="margin-top:0">Zurücksetzen</h3>
+   <p>Fragenauswahl und Regeln bleiben in beiden Fällen erhalten.</p>
+   <div class="knopf"><button class="warn" onclick="if(confirm('Alle Antworten und Punkte löschen? Die Teams bleiben angemeldet.')) aktion('reset_spiel')">Spielstand zurücksetzen (Teams bleiben)</button>
+   <button class="warn" onclick="if(confirm('Wirklich alles zurücksetzen? Alle Teams, Antworten und Punkte werden gelöscht.')) aktion('reset_alles')">Alles zurücksetzen (inkl. Teams)</button></div></div>`;
+}
+start();
+</script></body></html>
