@@ -1,150 +1,489 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quiz</title><style>/*CSS*/
-body{font-size:20px} main{max-width:900px;margin:0 auto;padding:20px}
-.kopfleiste{background:var(--sc-navy);padding:10px 20px;display:flex;align-items:center}
-.kopfleiste img{height:34px;width:auto;background:#fff;padding:5px 10px;border-radius:6px;display:block}
-h1{font-size:1.6em;margin:.2em 0;color:var(--sc-navy)} h2{font-size:1.15em;margin:.2em 0 .6em}
-.gross{font-size:1.25em;padding:14px 16px;width:100%}
-.btnbreit{width:100%;font-size:1.2em;padding:14px;margin-top:10px}
-.kopf{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.teamname{font-size:1.5em;font-weight:800;color:var(--sc-navy)}
-.jeton{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--sc-blau);margin-right:4px;border:2px solid var(--sc-navy)}
-.jeton.leer{background:transparent;border-color:#c4cbd8}
-.frage{font-size:1.9em;font-weight:700;line-height:1.25;margin:10px 0 16px}
-.uhr{font-size:2.2em;font-weight:800;font-variant-numeric:tabular-nums;color:var(--sc-navy)}
-.uhr.knapp{color:var(--sc-rot)}
-.vorschau{font-size:1.1em;margin:6px 0;min-height:1.4em}
-.gesendet{background:#d7f0de;color:#145c2a;padding:12px 14px;border-radius:10px;font-size:1.15em;margin-top:12px}
-.loesung{font-size:2.4em;font-weight:800;color:var(--sc-navy)}
-.punkte{font-size:2.2em;font-weight:800;color:var(--sc-navy)}
-label.jbox{display:flex;align-items:center;gap:10px;font-size:1.1em;margin-top:12px;cursor:pointer}
-label.jbox input{width:26px;height:26px;accent-color:var(--sc-navy)}
-.teamwahl button{display:block;width:100%;margin:8px 0;text-align:left;background:#fff;color:#1d2433;border:1px solid #c4cbd8;font-size:1.1em;padding:14px}
-.erkl{border-top:6px solid var(--sc-blau)}
-.erkl .symbol{font-size:2.6em;line-height:1}
-.erkl ul{font-size:1.15em;line-height:1.45;padding-left:1.2em;margin:.6em 0 0}
-.erkl li{margin:.35em 0} .erkl li::marker{color:var(--sc-blau)}
-</style></head><body><div id="netz">Verbindung unterbrochen – versuche erneut …</div>
-<header class="kopfleiste"><img src="/logo" alt="" onerror="this.parentElement.style.display='none'"></header>
-<main id="app"></main>
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000B30">
+<title>Quiz</title><style>/*DESIGN*/
+/* Team-Ansicht: gut lesbar am Laptop und gespiegelt auf dem Team-TV (ca. 3 m) */
+html{font-size:clamp(15px,.55vw + .95vh,28px)}
+body{min-height:100vh}
+.seite{position:relative;z-index:2;max-width:70em;margin:0 auto;padding:1.3em 1.7em 2.4em;min-height:100vh;display:flex;flex-direction:column}
+#kopf{display:flex;justify-content:space-between;align-items:center;gap:1em;margin-bottom:1.6em;min-height:2.8em}
+#kopf .logo-chip img{height:1.9em}
+#teampille{max-width:60%}
+#teampille .pille{font-size:.95em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#app{flex:1;display:flex;flex-direction:column;justify-content:center}
+#fuss{display:flex;justify-content:center;margin-top:1.6em;min-height:2em}
+#netz{display:none;position:fixed;top:0;left:0;right:0;background:var(--rot);color:#fff;text-align:center;padding:.4em;z-index:99;font-weight:600}
+
+.hero{font-size:3.4em}
+.h1{font-size:2.5em}
+.h2{font-size:1.7em}
+.lead{font-size:1.2em}
+.mitte{display:flex;flex-direction:column;align-items:center;text-align:center}
+.abstand{margin-top:1.4em}
+
+/* Eingabe und Knöpfe */
+.feld{width:100%;font:inherit;font-size:1.6em;font-weight:600;color:var(--t1);background:rgba(255,255,255,.06);border:0;border-radius:.62em;
+  padding:.68em .9em;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);outline:none;transition:box-shadow .3s var(--weich),background .3s;letter-spacing:-.01em}
+.feld:focus{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 2px var(--blau),0 0 0 .32em rgba(73,166,233,.18)}
+.feld::placeholder{color:var(--t3);font-weight:500}
+.feld.code{text-align:center;font-size:2.6em;letter-spacing:.32em;font-variant-numeric:tabular-nums;padding:.5em .4em .5em .72em}
+.knopf{font:inherit;font-weight:600;font-size:1.1em;border:0;border-radius:999px;padding:.85em 1.7em;cursor:pointer;color:var(--t1);
+  background:var(--glas2);box-shadow:inset 0 0 0 1px var(--linie);transition:transform .15s var(--weich),filter .2s,background .3s,opacity .3s;-webkit-tap-highlight-color:transparent}
+.knopf:hover{filter:brightness(1.12)}
+.knopf:active{transform:scale(.97)}
+.knopf.primaer{background:var(--blau);color:var(--navy);box-shadow:0 .9em 2.2em -1.1em rgba(73,166,233,.95)}
+.knopf.warn{background:rgba(221,11,26,.16);color:#FFC2C6;box-shadow:inset 0 0 0 1px rgba(221,11,26,.5)}
+.knopf.bestaetigen{background:var(--rot);color:#fff;box-shadow:0 .9em 2.2em -1.1em rgba(221,11,26,.9)}
+.knopf.leise{background:transparent;box-shadow:none;color:var(--t3);font-size:.85em;padding:.5em .9em}
+.knopf.breit{width:100%}
+.knopf:disabled{opacity:.32;cursor:default;transform:none;filter:none}
+.meldung{min-height:1.4em;margin:.8em 0 0;color:#FF9DA4;font-weight:600;text-align:center}
+
+/* Anmeldung */
+.login{width:100%;max-width:30em;margin:0 auto}
+.login .kicker{margin-bottom:.9em}
+.login .lead{margin:.6em 0 1.6em}
+.login .knopf{margin-top:1em}
+.trenner{display:flex;align-items:center;gap:1em;color:var(--t3);font-size:.85em;margin:2.2em 0 1.2em;text-transform:uppercase;letter-spacing:.14em;font-weight:600}
+.trenner::before,.trenner::after{content:"";flex:1;height:1px;background:var(--linie)}
+.teamliste{display:flex;flex-direction:column;gap:.55em}
+.teamliste button{font:inherit;font-size:1.1em;font-weight:600;color:var(--t1);text-align:left;padding:.9em 1.2em;border:0;border-radius:.9em;cursor:pointer;
+  background:var(--glas);box-shadow:inset 0 0 0 1px var(--linie);transition:background .3s,box-shadow .3s;display:flex;justify-content:space-between;align-items:center;gap:1em}
+.teamliste button:hover{background:var(--glas2)}
+.teamliste button.wahl{box-shadow:inset 0 0 0 2px var(--blau);background:rgba(73,166,233,.14)}
+.teamliste .pfeil{color:var(--t3);flex:0 0 auto}
+
+/* Karten */
+.karte{padding:1.5em 1.7em}
+.karte+.karte{margin-top:1em}
+.reihe{display:flex;align-items:center;gap:1em;flex-wrap:wrap}
+.zwischen{display:flex;justify-content:space-between;align-items:center;gap:1.2em;flex-wrap:wrap}
+.kennzahl{display:flex;flex-direction:column;gap:.2em}
+.kennzahl b{font-size:2.4em;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.kennzahl span{color:var(--t3);font-size:.85em;font-weight:600;text-transform:uppercase;letter-spacing:.12em}
+
+/* Willkommen */
+.willk-karte{margin-top:2em;display:flex;align-items:center;gap:1.1em;padding:1.1em 1.4em;max-width:100%}
+.willk-karte .ok{flex:0 0 auto;width:2.2em;height:2.2em;border-radius:50%;background:var(--gruen);color:#032A10;display:flex;align-items:center;justify-content:center;font-weight:800}
+.willk-karte .t{font-weight:600;font-size:1.15em}
+.willk-karte .s{color:var(--t2);font-size:.95em}
+.prog-mini{list-style:none;margin:2.2em auto 0;padding:.5em;width:100%;max-width:34em;text-align:left}
+.prog-mini li{display:grid;grid-template-columns:3.5em minmax(0,1fr) auto;gap:.9em;align-items:center;padding:.6em .9em;border-radius:.8em}
+.prog-mini li+li{box-shadow:inset 0 1px 0 var(--linie)}
+.prog-mini .pz{color:var(--t3);font-weight:600;font-variant-numeric:tabular-nums}
+.prog-mini .pt{font-weight:600}
+.prog-mini li.vorbei{opacity:.4}
+.prog-mini li.jetzt{background:rgba(73,166,233,.18);box-shadow:inset 0 0 0 1px rgba(73,166,233,.5)}
+.prog-mini li.jetzt+li{box-shadow:none}
+.jetzt-pille{background:var(--blau);color:var(--navy);font-weight:700;font-size:.7em;letter-spacing:.14em;text-transform:uppercase;padding:.35em .8em;border-radius:999px}
+
+/* Erklärung */
+.regeln{display:grid;gap:.9em;margin-top:1.8em;grid-template-columns:repeat(auto-fit,minmax(14em,1fr))}
+.regel{padding:1.3em 1.4em}
+.regel .rn{width:1.9em;height:1.9em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--blau);color:var(--navy);margin-bottom:.8em}
+.regel .rt{font-size:1.2em;font-weight:650;letter-spacing:-.02em;margin-bottom:.3em}
+.regel .rx{color:var(--t2);line-height:1.42}
+
+/* Frage-Kopf (beide Spiele) */
+.fkopf{display:flex;justify-content:space-between;align-items:center;gap:1.5em;margin-bottom:1.1em}
+.fkopf .ring{width:4.6em;height:4.6em}
+.fkopf .ring .wert{font-size:1.6em}
+.ftext{font-size:2.1em;font-weight:700;letter-spacing:-.028em;line-height:1.14;margin:0 0 1em}
+
+/* Schätz-Börse */
+.eingabe{position:relative}
+.eingabe .feld{padding-right:5em;font-size:2em}
+.eingabe .einheit{position:absolute;right:1.1em;top:50%;transform:translateY(-50%);color:var(--t3);font-weight:600;font-size:1.1em;pointer-events:none}
+.vorschau{min-height:1.5em;margin:.55em .2em 0;color:var(--t2);font-weight:500}
+.vorschau.fehler{color:#FF9DA4}
+.schalter{display:flex;align-items:center;gap:1em;margin-top:1.1em;padding:1em 1.2em;cursor:pointer;user-select:none}
+.schalter input{appearance:none;-webkit-appearance:none;width:3.1em;height:1.85em;border-radius:999px;background:rgba(255,255,255,.18);position:relative;flex:0 0 auto;cursor:pointer;margin:0;transition:background .3s}
+.schalter input::after{content:"";position:absolute;top:.17em;left:.17em;width:1.51em;height:1.51em;border-radius:50%;background:#fff;box-shadow:0 .1em .35em rgba(0,0,0,.45);transition:transform .35s var(--weich)}
+.schalter input:checked{background:var(--orange)}
+.schalter input:checked::after{transform:translateX(1.25em)}
+.schalter input:disabled{opacity:.35;cursor:default}
+.schalter .st{flex:1}
+.schalter .st b{display:block;font-size:1.05em}
+.schalter .st span{color:var(--t2);font-size:.9em}
+.jetons{display:inline-flex;gap:.32em;align-items:center}
+.jetons i{width:.95em;height:.95em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFD58A,var(--orange) 60%,#B86E00);box-shadow:0 0 .5em rgba(255,159,10,.55)}
+.jetons i.leer{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.aktion{margin-top:1.2em}
+.gesendet{display:flex;align-items:center;gap:.9em;margin-top:1em;padding:.95em 1.2em;border-radius:1em;background:rgba(52,199,89,.13);box-shadow:inset 0 0 0 1px rgba(52,199,89,.45);color:#C9F5D5}
+.gesendet .ok{flex:0 0 auto;width:1.8em;height:1.8em;border-radius:50%;background:var(--gruen);color:#032A10;display:flex;align-items:center;justify-content:center;font-weight:800}
+.gesendet small{display:block;color:var(--t2);font-size:.85em;margin-top:.1em}
+.loesung{font-size:4.2em;margin:.1em 0 .15em}
+.ergebnis{display:flex;flex-direction:column;align-items:center;gap:.4em;margin-top:1.2em}
+.ergebnis .gross{font-size:3.2em;font-weight:700;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
+.ergebnis .gross.null{color:var(--t3)}
+
+/* Millionär */
+.mio{display:grid;grid-template-columns:minmax(0,1fr) 15.5em;gap:1.6em;align-items:start}
+@media (max-width:820px){.mio{grid-template-columns:1fr}}
+.mio .kacheln{grid-template-columns:1fr 1fr}
+@media (max-width:560px){.mio .kacheln{grid-template-columns:1fr}}
+button.kachel{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.kachel:hover:not(:disabled){background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05))}
+button.kachel:active:not(:disabled){transform:scale(.985)}
+button.kachel:disabled{cursor:default}
+.kachel .spion{position:absolute;left:0;bottom:0;height:.26em;border-radius:0 .2em .2em 1em;background:var(--blau);box-shadow:0 0 .6em rgba(73,166,233,.9);transition:width .6s var(--weich)}
+.mfrage{font-size:1.85em;font-weight:650;letter-spacing:-.025em;line-height:1.18;padding:1em 1.15em;margin-bottom:.8em}
+.seite-panel{display:flex;flex-direction:column;gap:.9em}
+.panel{padding:1.15em 1.25em}
+.panel .kicker{margin-bottom:.55em;font-size:.72em}
+.umpunkte{display:flex;align-items:baseline;gap:.3em}
+.umpunkte b{font-size:2.6em;font-weight:700;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
+.umpunkte span{color:var(--t2);font-weight:600}
+.stand{display:grid;grid-template-columns:1fr auto;gap:.35em .8em;font-size:.95em}
+.stand span{color:var(--t2)} .stand b{font-variant-numeric:tabular-nums;text-align:right}
+.joker{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
+.joker button{font:inherit;border:0;cursor:pointer;color:var(--t1);border-radius:.85em;padding:.7em .2em .6em;display:flex;flex-direction:column;align-items:center;gap:.25em;
+  background:var(--glas);box-shadow:inset 0 0 0 1px var(--linie);transition:background .3s,box-shadow .3s,opacity .3s,transform .15s}
+.joker button:hover:not(:disabled){background:var(--glas2)}
+.joker button:active:not(:disabled){transform:scale(.96)}
+.joker .ji{font-size:1.3em;font-weight:700;line-height:1.1}
+.joker .jn{font-size:.72em;font-weight:600;color:var(--t2);letter-spacing:.02em}
+.joker button.benutzt{opacity:.28;cursor:default}
+.joker button.benutzt .ji{text-decoration:line-through}
+.joker button.sicher{background:rgba(255,159,10,.2);box-shadow:inset 0 0 0 2px var(--orange)}
+.joker button.sicher .jn{color:#FFD9A0}
+.joker button:disabled:not(.benutzt){opacity:.4;cursor:default}
+.aktionen{display:flex;flex-direction:column;gap:.7em;margin-top:1.1em}
+.aktionen .reihe{justify-content:space-between}
+.hinweis{color:var(--t3);font-size:.9em;text-align:center}
+.status{display:flex;align-items:center;gap:1em;padding:1.05em 1.3em;border-radius:1.05em;background:var(--glas);box-shadow:inset 0 0 0 1px var(--linie)}
+.status .si{flex:0 0 auto;width:2.1em;height:2.1em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:var(--glas2)}
+.status .st b{display:block;font-size:1.1em}
+.status .st span{color:var(--t2);font-size:.92em}
+.status.gruen{background:rgba(52,199,89,.13);box-shadow:inset 0 0 0 1px rgba(52,199,89,.5)} .status.gruen .si{background:var(--gruen);color:#032A10}
+.status.rot{background:rgba(221,11,26,.13);box-shadow:inset 0 0 0 1px rgba(221,11,26,.5)} .status.rot .si{background:var(--rot);color:#fff}
+.status.blau{background:rgba(73,166,233,.13);box-shadow:inset 0 0 0 1px rgba(73,166,233,.5)} .status.blau .si{background:var(--blau);color:var(--navy)}
+.status.gold{background:rgba(255,159,10,.13);box-shadow:inset 0 0 0 1px rgba(255,159,10,.5)} .status.gold .si{background:var(--orange);color:#3A2200}
+.telefon{display:flex;flex-direction:column;gap:.6em;padding:1.1em 1.2em;border-radius:1em;background:rgba(255,159,10,.12);box-shadow:inset 0 0 0 1px rgba(255,159,10,.5)}
+.telefon b{color:#FFD9A0}
+.funfact{margin-top:1em;padding:1em 1.2em;color:var(--t2);line-height:1.42}
+.funfact .kicker{margin-right:.6em}
+.leiter{font-size:.82em}
+</style></head><body>
+<div class="bg"><i></i></div>
+<div class="seite">
+  <header id="kopf"><span id="logo"></span><span id="teampille"></span></header>
+  <main id="app"></main>
+  <footer id="fuss"></footer>
+</div>
+<div id="netz">Verbindung unterbrochen – versuche erneut …</div>
 <script>/*HELP*/
 const app=$('#app');
 let token=localStorage.getItem('teamToken')||'';
 let code=sessionStorage.getItem('spielCode')||'';
-let S=null, t0=0, ansicht='', fehler=0;
-async function post(p,b){ const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}); let j={}; try{j=await r.json();}catch(e){} if(!r.ok){const e=new Error(j.fehler||('Fehler '+r.status)); e.status=r.status; throw e;} return j; }
+let S=null, t0=0, fehler=0, ansicht='', logoGesetzt=null;
+let mWahl=null, mFid=null, zweiSchritt=null, zweiTimer=null, busy=false;
 
+async function post(p,b){
+  const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(!r.ok){ const e=new Error(j.fehler||('Fehler '+r.status)); e.status=r.status; throw e; }
+  return j;
+}
+function kopf(){
+  const logo=S?S.logo:logoGesetzt;
+  if(S && S.logo!==logoGesetzt){ logoGesetzt=S.logo; $('#logo').innerHTML=S.logo?'<span class="logo-chip"><img src="/logo" alt=""></span>':''; }
+  const tp=$('#teampille'), n=S&&S.team?S.team.name:'';
+  const h=n?`<span class="pille"><span class="punkt" style="color:var(--gruen)"></span><span class="name">${esc(n)}</span></span>`:'';
+  if(tp.innerHTML!==h) tp.innerHTML=h;
+  const f=$('#fuss'), fh=n?'<button class="knopf leise" onclick="abmelden()">Anderes Team oder Gerät?</button>':'';
+  if(f.innerHTML!==fh) f.innerHTML=fh;
+}
+function abmelden(){
+  if(!confirm('Dieses Gerät vom Team abmelden? Ihr könnt euch danach mit dem Spiel-Code wieder anmelden.')) return;
+  localStorage.removeItem('teamToken'); token=''; S=null; ansicht=''; kopf(); zeigeCode();
+}
+
+/* ---------- Anmeldung */
 function zeigeCode(msg){
-  ansicht='code';
-  app.innerHTML=`<h1>Willkommen!</h1><p>Gebt den <b>Spiel-Code</b> ein, der auf der Leinwand steht.</p>
-  <input id="code" class="gross" inputmode="numeric" autocomplete="off" placeholder="Spiel-Code" value="${esc(code)}">
-  <button class="btnbreit" id="weiter">Weiter</button><p class="fehler" id="msg">${esc(msg||'')}</p>`;
-  const go=async()=>{ const c=$('#code').value.trim(); if(!c) return; try{ const j=await post('/api/team/teams',{code:c}); code=c; sessionStorage.setItem('spielCode',c); zeigeWahl(j); }catch(e){ $('#msg').textContent=e.message; } };
+  ansicht='code'; $('#fuss').innerHTML='';
+  zeichne(app,`<section class="login mitte">
+    <div class="kicker rein">Willkommen</div>
+    <h1 class="h1 rein" style="--i:1">Spiel-Code eingeben.</h1>
+    <p class="lead rein" style="--i:2">Ihr findet ihn gross auf der Leinwand.</p>
+    <input id="code" class="feld code rein" style="--i:3" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="0000" value="${esc(code)}">
+    <button class="knopf primaer breit rein" style="--i:4" id="weiter">Weiter</button>
+    <p class="meldung" id="msg">${esc(msg||'')}</p></section>`,'code'+Date.now());
+  const go=async()=>{ const c=$('#code').value.trim(); if(!c){ $('#msg').textContent='Bitte den Spiel-Code eingeben.'; return; }
+    $('#weiter').disabled=true;
+    try{ const j=await post('/api/team/teams',{code:c}); code=c; sessionStorage.setItem('spielCode',c); zeigeWahl(j); }
+    catch(e){ $('#msg').textContent=e.message; $('#weiter').disabled=false; } };
   $('#weiter').onclick=go; $('#code').onkeydown=e=>{ if(e.key==='Enter') go(); }; $('#code').focus();
 }
 function zeigeWahl(j,msg){
   ansicht='wahl';
   const teams=j.teams||[];
-  app.innerHTML=`<h1>Euer Team</h1>
-  ${j.anmeldung_offen?`<div class="karte"><h2>Neues Team anmelden</h2><input id="name" class="gross" placeholder="Euer Teamname" autocomplete="off"><button class="btnbreit" id="neu">Team anmelden</button></div>`:`<div class="karte"><b>Die Anmeldung für neue Teams ist geschlossen.</b></div>`}
-  ${teams.length?`<div class="karte teamwahl"><h2>Unser Team ist schon angemeldet</h2><p class="muted">Zum Beispiel, wenn ihr das Gerät gewechselt habt.</p>${teams.map(t=>`<button data-id="${esc(t.id)}" class="name">${esc(t.name)}</button>`).join('')}</div>`:''}
-  <p class="fehler" id="msg">${esc(msg||'')}</p><p><button class="sek" id="zurueck">← Anderer Spiel-Code</button></p>`;
+  const neu=j.anmeldung_offen?`<input id="name" class="feld rein" style="--i:3" placeholder="Euer Teamname" autocomplete="off">
+      <button class="knopf primaer breit rein" style="--i:4" id="neu">Team anmelden</button>`
+    :`<div class="status rein" style="--i:3"><span class="si">i</span><span class="st"><b>Die Anmeldung ist geschlossen.</b><span>Wählt unten euer Team oder meldet euch bei der Moderation.</span></span></div>`;
+  const liste=teams.length?`<div class="trenner">Schon angemeldet?</div><div class="teamliste">${teams.map((t,i)=>`<button data-id="${esc(t.id)}" class="rein" style="--i:${i+5}"><span class="name">${esc(t.name)}</span><span class="pfeil">›</span></button>`).join('')}</div>`:'';
+  zeichne(app,`<section class="login">
+    <div class="mitte"><div class="kicker rein">Euer Team</div><h1 class="h1 rein" style="--i:1">${j.anmeldung_offen?'Wie heisst ihr?':'Euer Team wählen.'}</h1>
+    <p class="lead rein" style="--i:2">${j.anmeldung_offen?'Der Name erscheint auf der Leinwand und in der Rangliste.':''}</p></div>
+    ${neu}<p class="meldung" id="msg">${esc(msg||'')}</p>${liste}
+    <div class="mitte abstand"><button class="knopf leise" id="zurueck">← Anderer Spiel-Code</button></div></section>`,'wahl'+Date.now());
   if($('#neu')){
     const go=async()=>{ const n=$('#name').value.trim(); if(!n){ $('#msg').textContent='Bitte einen Teamnamen eingeben.'; return; }
-      try{ const r=await post('/api/team/beitreten',{code,name:n}); setToken(r.token); }catch(e){ $('#msg').textContent=e.message; } };
+      $('#neu').disabled=true;
+      try{ const r=await post('/api/team/beitreten',{code,name:n}); setToken(r.token); }
+      catch(e){ $('#msg').textContent=e.message; $('#neu').disabled=false; } };
     $('#neu').onclick=go; $('#name').onkeydown=e=>{ if(e.key==='Enter') go(); }; $('#name').focus();
   }
-  app.querySelectorAll('.teamwahl button').forEach(b=>b.onclick=async()=>{
-    if(!confirm('Mit dem Team «'+b.textContent+'» weiterspielen?')) return;
+  app.querySelectorAll('.teamliste button').forEach(b=>b.onclick=async()=>{
+    if(!b.classList.contains('wahl')){ app.querySelectorAll('.teamliste button').forEach(x=>{ x.classList.remove('wahl'); x.querySelector('.pfeil').textContent='›'; });
+      b.classList.add('wahl'); b.querySelector('.pfeil').textContent='Nochmals tippen zum Bestätigen'; return; }
     try{ const r=await post('/api/team/uebernehmen',{code,team_id:b.dataset.id}); setToken(r.token); }catch(e){ $('#msg').textContent=e.message; } });
   $('#zurueck').onclick=()=>{ code=''; sessionStorage.removeItem('spielCode'); zeigeCode(); };
 }
 function setToken(t){ token=t; localStorage.setItem('teamToken',t); ansicht=''; laden(); }
 function zeigeVerloren(){
   if(ansicht==='verloren') return; ansicht='verloren';
-  app.innerHTML=`<h1>Verbindung zum Spiel wird wiederhergestellt …</h1>
-  <p>Euer Team wurde auf dem Server gerade nicht gefunden. Das passiert zum Beispiel nach einem Neustart – die Regie stellt den Spielstand wieder her. Diese Seite versucht es automatisch weiter.</p>
-  <p class="muted">Falls das länger als ein paar Minuten dauert:</p><button class="sek" id="neu">Neu anmelden</button>`;
+  zeichne(app,`<section class="login mitte"><div class="kicker rein">Einen Moment</div>
+    <h1 class="h1 rein" style="--i:1">Verbindung wird wiederhergestellt …</h1>
+    <p class="lead rein" style="--i:2">Euer Team wurde gerade nicht gefunden. Das passiert z. B. nach einem Neustart – die Regie stellt den Spielstand wieder her. Diese Seite versucht es von selbst weiter.</p>
+    <button class="knopf rein" style="--i:3" id="neu">Neu anmelden</button></section>`,'verloren');
   $('#neu').onclick=()=>{ localStorage.removeItem('teamToken'); token=''; zeigeCode(); };
 }
 
+/* ---------- Laden */
 async function laden(){
   if(!token){ if(ansicht!=='code'&&ansicht!=='wahl') zeigeCode(); return; }
   try{
     const r=await fetch('/api/team/state?token='+encodeURIComponent(token),{cache:'no-store'});
-    if(r.status===401){ $('#netz').style.display='none'; zeigeVerloren(); return; }
+    if(r.status===401){ $('#netz').style.display='none'; S=null; kopf(); zeigeVerloren(); return; }
     if(!r.ok) throw new Error('HTTP '+r.status);
-    S=await r.json(); t0=Date.now(); fehler=0; $('#netz').style.display='none'; render();
+    S=await r.json(); t0=Date.now(); fehler=0; $('#netz').style.display='none';
+    ansicht='spiel'; render();
   }catch(e){ fehler++; if(fehler>=2) $('#netz').style.display='block'; }
 }
+function rest(x){ return x==null?null:Math.max(0,x-(Date.now()-t0)/1000); }
 
-function kopf(){
-  return `<div class="kopf"><div><div class="teamname name">${esc(S.team.name)}</div><div class="muted">Schätz-Börse: <b id="meinep"></b> Punkte</div></div>
-  ${S.jetons_max?`<div><div class="muted">Jetons</div><div id="jetons"></div></div>`:''}</div><hr>`;
+/* ---------- Willkommen / Programm / Text */
+function willkommen(){
+  if(S.text) return [`<section class="mitte"><h1 class="hero rein name">${esc(S.text)}</h1></section>`,'t'+S.text];
+  const a=S.abend||{}, w=a.willkommen||{}, p=(a.programm||{}).punkte||[], j=S.programm_jetzt;
+  const prog=p.length?`<ol class="prog-mini glas rein" style="--i:4">${p.map((x,i)=>`<li class="${j>=0&&i<j?'vorbei':i===j?'jetzt':''}"><span class="pz">${esc(x.zeit||'')}</span><span class="pt">${esc(x.titel||'')}</span>${i===j?'<span class="jetzt-pille">Jetzt</span>':'<span></span>'}</li>`).join('')}</ol>`:'';
+  return [`<section class="mitte">${w.kicker?`<div class="kicker rein">${esc(w.kicker)}</div>`:''}
+    <h1 class="hero rein" style="--i:1;margin-top:.35em">${esc(w.titel||'Herzlich willkommen.')}</h1>
+    <div class="willk-karte glas rein" style="--i:2"><span class="ok">✓</span><span><span class="t">Ihr seid dabei.</span><br><span class="s">Lehnt euch zurück – das erste Spiel startet gleich.</span></span></div>
+    ${prog}</section>`,'w'+JSON.stringify(a)+j];
 }
 function erklaerung(){
-  const e=S.erklaerung;
-  return `<div class="karte erkl">${e.symbol?`<div class="symbol">${esc(e.symbol)}</div>`:''}<h1>${esc(e.titel)}</h1>
-    <ul>${e.punkte.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div><p class="muted">Gleich geht es los …</p>`;
+  const e=S.erklaerung||{}, pk=e.punkte||[];
+  return [`<section><div class="mitte">${e.kicker?`<div class="kicker rein">${esc(e.kicker)}</div>`:''}
+    <h1 class="hero rein" style="--i:1;margin-top:.3em">${esc(e.titel||'')}</h1>
+    ${e.untertitel?`<p class="lead rein" style="--i:2;margin-top:.5em">${esc(e.untertitel)}</p>`:''}</div>
+    <div class="regeln">${pk.map((p,i)=>`<div class="regel glas rein" style="--i:${i+3}"><div class="rn zahl">${i+1}</div><div class="rt">${esc(p.titel)}</div><div class="rx">${esc(p.text)}</div></div>`).join('')}</div></section>`,
+    'e'+JSON.stringify(e)];
 }
-function restSek(){ if(S.rest==null) return null; return Math.max(0,S.rest-(Date.now()-t0)/1000); }
 
-function aufbauen(){
-  const f=S.frage, ph=S.phase;
-  let h=kopf();
-  if(S.erklaerung){ app.innerHTML=h+erklaerung(); return; }
-  if(!f){
-    h+= ph==='ende' ? `<h1>Die Schätz-Börse ist beendet.</h1><p>Danke fürs Mitspielen!</p>` : `<h1>Ihr seid dabei!</h1><p>Wartet auf die nächste Frage …</p>`;
-  } else {
-    h+=`<div class="muted">Frage ${f.nr} von ${f.anzahl}</div><div class="frage">${esc(f.text)}</div>`;
-    if(ph==='frage'){
-      h+=`<div class="uhr" id="uhr"></div>
-      <label for="wert">Eure Schätzung${f.einheit?' (in '+esc(f.einheit)+')':''}${f.typ==='jahr'?' – Jahreszahl':''}</label>
-      <input id="wert" class="gross" inputmode="decimal" autocomplete="off" placeholder="${f.typ==='jahr'?'z. B. 1950':'Zahl eingeben'}">
-      <div class="vorschau muted" id="vorschau"></div>
-      ${S.jetons_max?`<label class="jbox"><input type="checkbox" id="jeton"> Jeton setzen (Punkte ×${S.jeton_faktor})</label><div class="muted" id="jhint"></div>`:''}
-      <button class="btnbreit" id="senden">Antwort senden</button><div id="status"></div><p class="fehler" id="msg"></p>`;
-    } else if(ph==='zu'){
-      h+=`<h2>Die Zeit ist um!</h2><div id="status"></div><p class="muted">Gleich kommt die Auflösung.</p>`;
-    } else {
-      h+=`<div class="muted">Lösung</div><div class="loesung">${esc(f.loesung_anzeige||fmtWert(f.loesung,f.typ)+(f.einheit?' '+f.einheit:''))}</div><div id="ergebnis"></div>`;
-    }
-  }
-  app.innerHTML=h;
-  if(f && ph==='frage'){
-    const inp=$('#wert');
-    if(S.antwort){ inp.value=String(S.antwort.wert); if($('#jeton')) $('#jeton').checked=S.antwort.jeton; }
-    const vorschau=()=>{ const v=parseZahl(inp.value); $('#vorschau').innerHTML= inp.value.trim()===''?'' : (v===null?'<span class="fehler">Bitte nur eine Zahl eingeben (Tausender mit \' oder Leerzeichen).</span>':'= '+esc(fmtWert(v,f.typ))+(f.einheit?' '+esc(f.einheit):'')); };
-    inp.oninput=vorschau; vorschau();
-    const senden=async()=>{ const v=parseZahl(inp.value); if(v===null){ $('#msg').textContent='Bitte eine gültige Zahl eingeben.'; return; }
-      $('#msg').textContent=''; $('#senden').disabled=true;
-      try{ await post('/api/team/antwort',{token,frage_id:f.id,wert:v,jeton:$('#jeton')?$('#jeton').checked:false}); await laden(); }
-      catch(e){ $('#msg').textContent=e.message; } finally{ if($('#senden')) $('#senden').disabled=false; } };
-    $('#senden').onclick=senden; inp.onkeydown=e=>{ if(e.key==='Enter') senden(); };
-    inp.focus();
-  }
+/* ---------- Schätz-Börse */
+function jetonsHTML(z){ let h=''; for(let i=0;i<z.jetons_max;i++) h+=`<i class="${i<z.jetons_rest?'':'leer'}"></i>`; return `<span class="jetons">${h}</span>`; }
+function schaetzKopf(z){
+  return `<div class="zwischen rein" id="s_kopf" data-live>
+    <div class="kennzahl"><span>Schätz-Börse</span><b>${fmt(z.punkte)} <small class="leise" style="font-size:.4em;font-weight:600;letter-spacing:0">Punkte</small></b></div>
+    ${z.jetons_max?`<div class="reihe"><span class="leise">Jetons</span>${jetonsHTML(z)}</div>`:''}</div>`;
 }
-function aktualisieren(){
-  if($('#meinep')) $('#meinep').textContent=fmt(S.punkte);
-  if($('#jetons')){ let j=''; for(let i=0;i<S.jetons_max;i++) j+=`<span class="jeton ${i<S.jetons_rest?'':'leer'}"></span>`; $('#jetons').innerHTML=j; }
-  const f=S.frage; if(!f || S.erklaerung) return;
-  const a=S.antwort, einh=f.einheit?' '+esc(f.einheit):'';
-  if(S.phase==='frage'){
-    $('#status').innerHTML= a?`<div class="gesendet">✓ Gesendet: <b>${esc(fmtWert(a.wert,f.typ))}</b>${einh}${a.jeton?' · mit Jeton':''}<br><small>Ihr könnt bis zum Ablauf der Zeit noch ändern.</small></div>`:'';
-    $('#senden').textContent=a?'Antwort ändern':'Antwort senden';
-    if($('#jeton')){ const frei=(a&&a.jeton)||S.jetons_rest>0; $('#jeton').disabled=!frei; if(!frei) $('#jeton').checked=false;
-      $('#jhint').textContent= S.jetons_rest>0 ? `Noch ${S.jetons_rest} Jeton${S.jetons_rest===1?'':'s'} übrig.` : (a&&a.jeton?'Euer letzter Jeton liegt auf dieser Frage.':'Keine Jetons mehr übrig.'); }
-  } else if(S.phase==='zu'){
-    $('#status').innerHTML= a?`<div class="gesendet">Eure Antwort: <b>${esc(fmtWert(a.wert,f.typ))}</b>${einh}${a.jeton?' · mit Jeton':''}</div>`:'<p>Keine Antwort abgegeben.</p>';
-  } else if(S.phase==='aufgeloest'){
-    const e=S.ergebnis;
-    $('#ergebnis').innerHTML= e ? `<p>Eure Antwort: <b>${esc(fmtWert(e.wert,f.typ))}</b>${einh} · ${e.abw===0?'genau getroffen!':esc(fmtAbw(e.abw,f.typ))+' daneben'}</p>
-      <div class="punkte">+${fmt(e.punkte)} Punkte</div>${e.jeton?`<p class="muted">Mit Jeton: ${fmt(e.basis)} × ${S.jeton_faktor}</p>`:''}` : '<p>Keine Antwort abgegeben – 0 Punkte.</p>';
+function schaetz(){
+  const z=S.schaetz, f=z.frage, ph=z.phase;
+  if(ph==='ende') return [`<section class="mitte"><div class="kicker rein">Schätz-Börse</div><h1 class="hero rein" style="--i:1;margin-top:.3em">Geschafft.</h1>
+    <p class="lead rein" style="--i:2;margin-top:.5em">Ihr habt <b style="color:var(--t1)">${fmt(z.punkte)} Punkte</b> geholt. Danke fürs Mitspielen!</p></section>`,'se'+z.punkte];
+  if(!f) return [`<section class="mitte"><div class="kicker rein">Schätz-Börse</div>
+    <h1 class="hero rein" style="--i:1;margin-top:.3em">${z.nr>1?'Frage '+z.nr+' kommt gleich.':'Gleich geht’s los.'}</h1>
+    <p class="lead rein" style="--i:2;margin-top:.5em">${z.anzahl} Fragen · ${z.antwortzeit} Sekunden pro Frage</p>
+    ${z.jetons_max?`<div class="reihe rein" style="--i:3;margin-top:1.6em;justify-content:center"><span class="leise">Eure Jetons</span>${jetonsHTML(z)}</div>`:''}</section>`,'sw'+z.nr+z.jetons_rest];
+  const kopfzeile=`<div class="fkopf rein"><span class="kicker">Frage ${f.nr} von ${f.anzahl}</span>${ph==='frage'?ringHTML('ring_s'):`<span class="pille ${ph==='zu'?'rot':'gruen'}">${ph==='zu'?'Zeit ist um':'Auflösung'}</span>`}</div>`;
+  const einh=f.einheit?' '+esc(f.einheit):'';
+  if(ph==='frage'){
+    return [`<section>${schaetzKopf(z)}<div class="glas karte rein" style="--i:1;margin-top:1.1em">${kopfzeile}
+      <h1 class="ftext">${esc(f.text)}</h1>
+      <div class="eingabe"><input id="s_wert" class="feld zahl" inputmode="decimal" autocomplete="off" placeholder="${f.typ==='jahr'?'Jahreszahl, z. B. 1950':'Eure Schätzung'}">${f.einheit?`<span class="einheit">${esc(f.einheit)}</span>`:''}</div>
+      <div class="vorschau" id="s_vor"></div>
+      ${z.jetons_max?`<label class="schalter glas"><input type="checkbox" id="s_jeton"><span class="st"><b>Jeton setzen</b><span id="s_jhint"></span></span>${'<span class="pille gold">×'+z.jeton_faktor+'</span>'}</label>`:''}
+      <div class="aktion"><button class="knopf primaer breit" id="s_senden" onclick="schaetzSenden()">Antwort senden</button></div>
+      <div id="s_status" data-live>${schaetzStatus(z)}</div><p class="meldung" id="s_msg"></p></div></section>`,'sf'+f.id];
   }
+  if(ph==='zu'){
+    const a=z.antwort;
+    return [`<section>${schaetzKopf(z)}<div class="glas karte rein" style="--i:1;margin-top:1.1em">${kopfzeile}<h1 class="ftext">${esc(f.text)}</h1>
+      ${a?`<div class="status blau"><span class="si">✓</span><span class="st"><b>Eure Antwort: ${esc(fmtWert(a.wert,f.typ))}${einh}</b><span>${a.jeton?'Mit Jeton · ':''}Gleich kommt die Auflösung.</span></span></div>`
+         :`<div class="status"><span class="si">–</span><span class="st"><b>Keine Antwort abgegeben.</b><span>Gleich kommt die Auflösung.</span></span></div>`}</div></section>`,'sz'+f.id+JSON.stringify(a)];
+  }
+  const e=z.ergebnis;
+  return [`<section>${schaetzKopf(z)}<div class="glas karte rein mitte" style="--i:1;margin-top:1.1em">${kopfzeile.replace('fkopf rein','fkopf rein" style="width:100%')}
+    <div class="lead">${esc(f.text)}</div>
+    <div class="loesung hero zahl">${esc(f.loesung_anzeige||fmtWert(f.loesung,f.typ)+einh)}</div>
+    ${e?`<div class="ergebnis"><span class="gross ${e.punkte?'':'null'}">+${fmt(e.punkte)}</span>
+        <span class="leise">Punkte · ihr lagt bei ${esc(fmtWert(e.wert,f.typ))}${einh} · ${e.abw===0?'genau getroffen!':esc(fmtAbw(e.abw,f.typ))+' daneben'}</span>
+        ${e.jeton?`<span class="pille gold">Mit Jeton: ${fmt(e.basis)} × ${z.jeton_faktor}</span>`:''}</div>`
+       :`<div class="ergebnis"><span class="gross null">0</span><span class="leise">Keine Antwort abgegeben</span></div>`}</div></section>`,'sa'+f.id+JSON.stringify(e)];
+}
+function schaetzStatus(z){
+  const a=z.antwort, f=z.frage; if(!a) return '';
+  return `<div class="gesendet"><span class="ok">✓</span><span><b>Gesendet: ${esc(fmtWert(a.wert,f.typ))}${f.einheit?' '+esc(f.einheit):''}${a.jeton?' · mit Jeton':''}</b><small>Ihr könnt bis zum Ablauf der Zeit noch ändern.</small></span></div>`;
+}
+function schaetzVerdrahten(neu){
+  const z=S.schaetz, f=z.frage, inp=$('#s_wert'); if(!inp) return;
+  if(neu){
+    if(z.antwort){ inp.value=String(z.antwort.wert); if($('#s_jeton')) $('#s_jeton').checked=z.antwort.jeton; }
+    const vor=()=>{ const v=parseZahl(inp.value), el=$('#s_vor');
+      if(inp.value.trim()===''){ el.textContent=''; el.className='vorschau'; return; }
+      if(v===null){ el.textContent='Bitte nur eine Zahl eingeben – Tausender gern mit Leerzeichen oder Apostroph.'; el.className='vorschau fehler'; return; }
+      el.textContent='= '+fmtWert(v,f.typ)+(f.einheit?' '+f.einheit:''); el.className='vorschau'; };
+    inp.oninput=vor; vor(); inp.onkeydown=e=>{ if(e.key==='Enter') schaetzSenden(); };
+    setTimeout(()=>inp.focus(),50);
+  }
+  const a=z.antwort;
+  $('#s_senden').textContent=a?'Antwort ändern':'Antwort senden';
+  const j=$('#s_jeton');
+  if(j){ const frei=(a&&a.jeton)||z.jetons_rest>0; j.disabled=!frei; if(!frei) j.checked=false;
+    $('#s_jhint').textContent= z.jetons_rest>0 ? `Verdoppelt die Punkte dieser Frage · noch ${z.jetons_rest} übrig` : (a&&a.jeton?'Euer letzter Jeton liegt auf dieser Frage':'Keine Jetons mehr übrig'); }
+}
+async function schaetzSenden(){
+  const z=S.schaetz, f=z.frage, inp=$('#s_wert'); if(!inp||busy) return;
+  const v=parseZahl(inp.value); if(v===null){ $('#s_msg').textContent='Bitte eine gültige Zahl eingeben.'; return; }
+  $('#s_msg').textContent=''; busy=true; $('#s_senden').disabled=true;
+  try{ await post('/api/team/antwort',{token,frage_id:f.id,wert:v,jeton:$('#s_jeton')?$('#s_jeton').checked:false}); await laden(); }
+  catch(e){ if($('#s_msg')) $('#s_msg').textContent=e.message; }
+  finally{ busy=false; if($('#s_senden')) $('#s_senden').disabled=false; }
+}
+
+/* ---------- Millionär */
+const JOKER=[['5050','50:50','50:50'],['telefon','☎','Telefon'],['spion','◉','Spion']];
+const STATUS_TEXT={aktiv:'im Spiel',gewonnen:'alle Fragen geschafft',raus:'ausgeschieden',ausgestiegen:'ausgestiegen',zeit:'ausgestiegen (Zeit)'};
+function kannSpielen(m){ return m.phase==='frage' && (m.rolle==='aktiv'||m.rolle==='schatten') && !m.antwort; }
+function kachelnHTML(m){
+  const f=m.frage, auf=m.phase==='aufgeloest', meine=m.antwort?m.antwort.wahl:null, spielt=kannSpielen(m);
+  const sp=m.spion&&!auf?m.spion:null;
+  return f.antworten.map((a,i)=>{
+    const weg=m.entfernt.includes(i); let cls=[];
+    if(weg) cls.push('weg');
+    else if(auf){ if(i===f.richtig) cls.push('richtig'); else if(meine===i) cls.push('falsch'); else cls.push('matt'); }
+    else if(!spielt && meine!=null){ cls.push(meine===i?'gewaehlt':'matt'); }
+    else if(spielt && mWahl===i) cls.push('gewaehlt');
+    const pct=sp&&sp.summe?Math.round(sp.n[i]/sp.summe*100):null;
+    const inhalt=`<span class="bst">${BST[i]}</span><span class="kt">${esc(a)}</span>${pct!=null?`<span class="kz zahl">${pct} %</span><span class="spion" style="width:${pct}%"></span>`:''}`;
+    return spielt&&!weg ? `<button class="kachel ${cls.join(' ')}" onclick="mioWahl(${i})">${inhalt}</button>` : `<div class="kachel ${cls.join(' ')}">${inhalt}</div>`;
+  }).join('');
+}
+function jokerHTML(m){
+  if(m.rolle!=='aktiv') return '';
+  const offen=m.phase==='frage'&&!m.antwort;
+  const btn=JOKER.filter(([k])=>m.joker[k]&&m.joker[k].aktiv).map(([k,icon,name])=>{
+    const j=m.joker[k], s=zweiSchritt==='j_'+k;
+    return `<button class="${j.benutzt?'benutzt':''} ${s?'sicher':''}" ${j.benutzt||!offen?'disabled':''} onclick="mioJoker('${k}')"><span class="ji">${icon}</span><span class="jn">${s?'Bestätigen?':name}</span></button>`; }).join('');
+  if(!btn) return '';
+  let tel='';
+  if(m.telefon&&m.phase==='frage'){
+    tel= m.telefon.ab ? `<div class="telefon"><b>☎ Telefonjoker läuft</b><span class="leise">Ihr habt ${m.telefon_s} Sekunden zusätzlich.</span></div>`
+      : `<div class="telefon"><b>☎ Ruft jetzt an.</b><span class="leise">Sobald jemand abnimmt, startet ihr die Zusatzzeit.</span><button class="knopf primaer breit" onclick="mioAbgenommen()">Abgenommen – ${m.telefon_s} s starten</button></div>`;
+  }
+  return `<div class="panel glas"><div class="kicker">Joker</div><div class="joker">${btn}</div>${tel?'<div style="margin-top:.8em">'+tel+'</div>':''}</div>`;
+}
+function standHTML(m){
+  const v=m.vor, st=m.phase==='aufgeloest'||m.phase==='ende'?m.stand:v;
+  return `<div class="panel glas"><div class="kicker">Euer Stand</div><div class="stand">
+    <span>Punkte</span><b>${fmt(st.punkte)}</b>
+    ${m.rolle==='aktiv'?`<span>Gesichert</span><b>${fmt(m.sicher_punkte)}</b>`:''}
+    ${st.bonus?`<span>Schatten-Bonus</span><b>+${fmt(st.bonus)}</b>`:''}
+    <span>Status</span><b style="font-weight:600">${esc(STATUS_TEXT[st.status]||'')}</b></div></div>`;
+}
+function aktionenHTML(m){
+  const f=m.frage, auf=m.phase==='aufgeloest', a=m.antwort;
+  if(kannSpielen(m)){
+    const aus=m.rolle==='aktiv'?(zweiSchritt==='aus'
+      ? `<button class="knopf bestaetigen" onclick="mioAussteigen()">Wirklich aussteigen mit ${fmt(m.vor.punkte)} Punkten</button>`
+      : `<button class="knopf warn" onclick="mioAussteigen()">Aussteigen</button>`):'';
+    return `<div class="aktionen">${m.rolle==='schatten'?`<div class="status gold"><span class="si">◐</span><span class="st"><b>Schattenmodus</b><span>Eure Punkte sind gesichert. Jede richtige Antwort gibt +${fmt(m.schatten_bonus)} Bonuspunkt.</span></span></div>`:''}
+      <button class="knopf primaer breit" ${mWahl==null?'disabled':''} onclick="mioEinloggen()">${mWahl==null?'Antwort wählen':'Antwort '+BST[mWahl]+' einloggen'}</button>
+      <div class="reihe"><span class="hinweis">Eingeloggt ist endgültig.</span>${aus}</div><p class="meldung" id="m_msg"></p></div>`;
+  }
+  if(!auf){
+    if(a&&a.aus) return `<div class="aktionen"><div class="status gold"><span class="si">✓</span><span class="st"><b>Ihr seid ausgestiegen.</b><span>Ihr behaltet ${fmt(m.vor.punkte)} Punkte.</span></span></div></div>`;
+    if(a) return `<div class="aktionen"><div class="status blau"><span class="si">${BST[a.wahl]}</span><span class="st"><b>Eingeloggt.</b><span>Gleich kommt die Auflösung.</span></span></div></div>`;
+    if(m.rolle==='zuschauer') return `<div class="aktionen"><div class="status"><span class="si">i</span><span class="st"><b>Ihr schaut bei dieser Frage zu.</b><span>Eure ${fmt(m.vor.total)} Punkte sind sicher.</span></span></div></div>`;
+    if(m.rolle==='fertig') return `<div class="aktionen"><div class="status gruen"><span class="si">★</span><span class="st"><b>Ihr habt alle Fragen geschafft.</b></span></div></div>`;
+    return `<div class="aktionen"><div class="status"><span class="si">–</span><span class="st"><b>Zeit ist um.</b><span>Keine Antwort eingeloggt.</span></span></div></div>`;
+  }
+  const st=m.stand; let s='';
+  if(m.rolle==='aktiv'){
+    if(a&&a.aus) s=`<div class="status gold"><span class="si">✓</span><span class="st"><b>Ausgestiegen mit ${fmt(st.punkte)} Punkten.</b><span>${a&&a.wahl==null&&m.frage?'':''}</span></span></div>`;
+    else if(st.status==='aktiv'||st.status==='gewonnen') s=`<div class="status gruen"><span class="si">✓</span><span class="st"><b>Richtig!</b><span>${st.status==='gewonnen'?'Alle Fragen geschafft – ':'Ihr habt jetzt '}${fmt(st.punkte)} Punkte.</span></span></div>`;
+    else if(st.status==='raus') s=`<div class="status rot"><span class="si">✕</span><span class="st"><b>Leider falsch.</b><span>Ihr fallt auf ${fmt(st.punkte)} Punkte zurück.</span></span></div>`;
+    else s=`<div class="status"><span class="si">–</span><span class="st"><b>Keine Antwort.</b><span>Ihr behaltet ${fmt(st.punkte)} Punkte.</span></span></div>`;
+  } else if(m.rolle==='schatten'){
+    const plus=st.total-m.vor.total;
+    s= plus>0 ? `<div class="status gruen"><span class="si">+${fmt(plus)}</span><span class="st"><b>Richtig im Schattenmodus!</b><span>Ihr habt jetzt ${fmt(st.total)} Punkte.</span></span></div>`
+              : `<div class="status"><span class="si">◐</span><span class="st"><b>Diesmal nicht.</b><span>Ihr bleibt bei ${fmt(st.total)} Punkten.</span></span></div>`;
+  } else s=`<div class="status"><span class="si">i</span><span class="st"><b>Auflösung</b><span>Ihr habt ${fmt(st.total)} Punkte.</span></span></div>`;
+  return `<div class="aktionen">${s}</div>${f.info?`<div class="funfact glas"><span class="kicker">Gut zu wissen</span>${esc(f.info)}</div>`:''}`;
+}
+function mio(){
+  const m=S.mio;
+  if(m.frage&&m.frage.id!==mFid){ mFid=m.frage.id; mWahl=null; zweiSchritt=null; }
+  if(m.phase==='ende'){
+    const st=m.stand;
+    return [`<section class="mitte"><div class="kicker rein">Wer wird Millionär</div><h1 class="hero rein" style="--i:1;margin-top:.3em">${fmt(st.total)} Punkte.</h1>
+      <p class="lead rein" style="--i:2;margin-top:.5em">${esc(STATUS_TEXT[st.status]?('Ihr seid '+STATUS_TEXT[st.status]+'.').replace('Ihr seid alle Fragen geschafft.','Ihr habt alle Fragen geschafft!').replace('Ihr seid im Spiel.','Stark gespielt!'):'')}${st.bonus?' Davon '+fmt(st.bonus)+' Bonuspunkte aus dem Schattenmodus.':''}</p></section>`,'me'+JSON.stringify(st)];
+  }
+  if(m.phase==='bereit'||!m.frage){
+    const rolle={aktiv:'Ihr seid im Spiel.',schatten:'Ihr spielt im Schattenmodus weiter.',zuschauer:'Ihr schaut zu – eure Punkte sind sicher.',fertig:'Ihr habt alle Fragen geschafft.'}[m.rolle]||'';
+    return [`<section class="mio"><div><div class="kicker rein">Wer wird Millionär · Frage ${m.nr} von ${m.anzahl}</div>
+      <p class="lead rein" style="--i:1;margin-top:1.2em">Es geht jetzt um</p>
+      <div class="umpunkte rein" style="--i:2"><b style="font-size:6em">${fmt(m.es_geht_um)}</b><span style="font-size:1.6em">Punkte</span></div>
+      <div class="reihe rein" style="--i:3;margin-top:1em">${m.sicher.includes(m.nr)?'<span class="pille gold">Sicherheitsstufe</span>':''}<span class="pille blau">${esc(rolle)}</span></div></div>
+      <div class="seite-panel rein" style="--i:2">${standHTML(m)}<div class="panel glas"><div class="kicker">Leiter</div>${leiterHTML(m)}</div></div></section>`,'mb'+m.index+m.rolle+JSON.stringify(m.vor)];
+  }
+  const f=m.frage, ph=m.phase;
+  const rechts=`<div class="seite-panel">
+    <div class="panel glas zwischen"><div><div class="kicker" style="margin-bottom:.2em">Es geht um</div><div class="umpunkte"><b>${fmt(m.es_geht_um)}</b><span>Punkte</span></div></div>
+      ${ph==='frage'?ringHTML('ring_m'):`<span class="pille ${ph==='zu'?'rot':'gruen'}">${ph==='zu'?'Zeit ist um':'Auflösung'}</span>`}</div>
+    <div id="m_joker" data-live>${jokerHTML(m)}</div><div id="m_stand" data-live>${standHTML(m)}</div></div>`;
+  return [`<section class="mio"><div><div class="kicker rein" style="margin-bottom:.9em">Wer wird Millionär · Frage ${m.nr} von ${m.anzahl}</div>
+    <div class="mfrage glas rein" style="--i:1">${esc(f.text)}</div>
+    <div class="kacheln rein" style="--i:2" id="m_kacheln" data-live>${kachelnHTML(m)}</div>
+    <div id="m_akt" data-live>${aktionenHTML(m)}</div></div>
+    <div class="rein" style="--i:3">${rechts}</div></section>`,'mf'+f.id+ph];
+}
+function mioWahl(i){ const m=S.mio; if(!kannSpielen(m)||m.entfernt.includes(i)) return; mWahl=i; zweiSchritt=null; render(); }
+function setzeZwei(k){ zweiSchritt=k; clearTimeout(zweiTimer); zweiTimer=setTimeout(()=>{ zweiSchritt=null; if(S) render(); },4000); render(); }
+async function mioPost(aktion,extra){
+  if(busy) return; busy=true;
+  try{ await post('/api/team/'+aktion,Object.assign({token,frage_id:S.mio.frage?S.mio.frage.id:null},extra||{})); zweiSchritt=null; await laden(); }
+  catch(e){ const el=$('#m_msg'); if(el) el.textContent=e.message; else alert(e.message); }
+  finally{ busy=false; }
+}
+function mioEinloggen(){ if(mWahl==null) return; mioPost('mio_einloggen',{wahl:mWahl}); }
+function mioAussteigen(){ if(zweiSchritt!=='aus'){ setzeZwei('aus'); return; } mioPost('mio_aussteigen'); }
+function mioJoker(k){ if(zweiSchritt!=='j_'+k){ setzeZwei('j_'+k); return; } if(k==='5050') mWahl=null; mioPost('mio_joker',{art:k}); }
+function mioAbgenommen(){ mioPost('mio_abgenommen'); }
+function leiterHTML(m){
+  const si=new Set(m.sicher);
+  return `<ol class="leiter">${m.leiter.map((p,i)=>{ const nr=i+1, cls=[si.has(nr)?'sicher':'', i<m.index?'erreicht':'', i===m.index?'jetzt':''].join(' ');
+    return `<li class="${cls}"><span class="lnr zahl">${nr}</span><span class="ls">${si.has(nr)?'Sicher':''}</span><span class="lp">${p}</span></li>`; }).join('')}</ol>`;
+}
+
+/* ---------- Zeichnen */
+const SZENEN={willkommen,erklaerung,schaetz,millionaer:mio};
+function render(){
+  if(!S) return;
+  kopf();
+  const fn=SZENEN[S.szene]||willkommen, [html,key]=fn();
+  const neu=zeichne(app,html,S.szene+'|'+key);
+  if(S.szene==='schaetz'&&S.schaetz.frage&&S.schaetz.phase==='frage') schaetzVerdrahten(neu);
   tick();
 }
-function tick(){ const u=$('#uhr'); if(!u||!S) return; const r=restSek(); if(r==null){u.textContent='';return;} const s=Math.ceil(r); u.textContent='⏱ '+s+' s'; u.className='uhr'+(s<=10?' knapp':''); }
-function render(){ const k=S.team.id+'|'+(S.frage?S.frage.id:'-')+'|'+S.phase+'|'+(S.erklaerung?JSON.stringify(S.erklaerung):''); if(k!==ansicht){ ansicht=k; aufbauen(); } aktualisieren(); }
-setInterval(tick,250);
+function tick(){
+  if(!S) return;
+  if(S.szene==='schaetz'&&S.schaetz&&S.schaetz.rest!=null) ringSetzen($('#ring_s'),rest(S.schaetz.rest),S.schaetz.antwortzeit);
+  if(S.szene==='millionaer'&&S.mio&&S.mio.rest!=null) ringSetzen($('#ring_m'),rest(S.mio.rest),S.mio.zeit_total||S.mio.rest);
+}
+setInterval(tick,200);
+if(!token) zeigeCode();
 live(laden);
 </script></body></html>
