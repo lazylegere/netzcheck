@@ -1,0 +1,388 @@
+{
+ "_hinweis": "Fragen für «Wer wird Millionär». richtig = richtige Antwort (A–D). bleibt = falsche Antwort, die beim 50:50-Joker stehen bleibt. info = Fun Fact für die Moderation (erscheint auch auf der Leinwand bei der Auflösung).",
+ "sets": [
+  {
+   "id": "A",
+   "name": "Set A",
+   "fragen": [
+    {
+     "frage": "Was macht man mit einem Grittibänz?",
+     "antworten": [
+      "Essen",
+      "Anziehen",
+      "Anzünden",
+      "Verschicken"
+     ],
+     "richtig": "A",
+     "bleibt": "D"
+    },
+    {
+     "frage": "Wie heisst das Rentier mit der roten Nase?",
+     "antworten": [
+      "Comet",
+      "Rudolph",
+      "Blitzen",
+      "Olaf"
+     ],
+     "richtig": "B",
+     "bleibt": "C"
+    },
+    {
+     "frage": "An welchem Tag kommt der Samichlaus?",
+     "antworten": [
+      "1. Dezember",
+      "6. Dezember",
+      "13. Dezember",
+      "24. Dezember"
+     ],
+     "richtig": "B",
+     "bleibt": "D"
+    },
+    {
+     "frage": "Wofür steht das «W» in WLAN?",
+     "antworten": [
+      "Web",
+      "Wide",
+      "Wireless",
+      "World"
+     ],
+     "richtig": "C",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Wie viele Arme hat eine typische Schneeflocke?",
+     "antworten": [
+      "4",
+      "6",
+      "8",
+      "12"
+     ],
+     "richtig": "B",
+     "bleibt": "C"
+    },
+    {
+     "frage": "Woher stammt die Pflanze Weihnachtsstern ursprünglich?",
+     "antworten": [
+      "Brasilien",
+      "Indien",
+      "Südafrika",
+      "Mexiko"
+     ],
+     "richtig": "D",
+     "bleibt": "A"
+    },
+    {
+     "frage": "Welches Land schenkt London jedes Jahr den Baum am Trafalgar Square?",
+     "antworten": [
+      "Norwegen",
+      "Schweden",
+      "Kanada",
+      "Dänemark"
+     ],
+     "richtig": "A",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Wo liegt Myra, die Heimat des heiligen Nikolaus, heute?",
+     "antworten": [
+      "Italien",
+      "Griechenland",
+      "Türkei",
+      "Zypern"
+     ],
+     "richtig": "C",
+     "bleibt": "A",
+     "info": "Die Falle: Seine Reliquien liegen heute in Bari, Italien – Myra selbst liegt in der Türkei."
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Set B",
+   "fragen": [
+    {
+     "frage": "Was steht traditionell auf einem Adventskranz?",
+     "antworten": [
+      "Kerzen",
+      "Lampen",
+      "Sterne",
+      "Glocken"
+     ],
+     "richtig": "A",
+     "bleibt": "C"
+    },
+    {
+     "frage": "Wie viele Kantone hat die Schweiz?",
+     "antworten": [
+      "23",
+      "24",
+      "25",
+      "26"
+     ],
+     "richtig": "D",
+     "bleibt": "C"
+    },
+    {
+     "frage": "Wie heisst der Schneemann in «Die Eiskönigin»?",
+     "antworten": [
+      "Sven",
+      "Olaf",
+      "Kristoff",
+      "Hans"
+     ],
+     "richtig": "B",
+     "bleibt": "A"
+    },
+    {
+     "frage": "Wofür steht «SIM» bei der SIM-Karte?",
+     "antworten": [
+      "Secure Internet Mobile",
+      "Signal Input Module",
+      "Subscriber Identity Module",
+      "System Identification Mode"
+     ],
+     "richtig": "C",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Wie viele Herzen hat ein Oktopus?",
+     "antworten": [
+      "1",
+      "2",
+      "3",
+      "4"
+     ],
+     "richtig": "C",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Wer komponierte das «Weihnachtsoratorium»?",
+     "antworten": [
+      "Johann Sebastian Bach",
+      "Georg Friedrich Händel",
+      "Wolfgang Amadeus Mozart",
+      "Joseph Haydn"
+     ],
+     "richtig": "A",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Welches ist der längste Fluss, der ganz in der Schweiz fliesst?",
+     "antworten": [
+      "Rhein",
+      "Reuss",
+      "Rhone",
+      "Aare"
+     ],
+     "richtig": "D",
+     "bleibt": "A"
+    },
+    {
+     "frage": "Welches Land hat die meisten Zeitzonen (inkl. Überseegebiete)?",
+     "antworten": [
+      "Russland",
+      "USA",
+      "Frankreich",
+      "China"
+     ],
+     "richtig": "C",
+     "bleibt": "A",
+     "info": "Die Falle: Russland. Frankreich hat dank seiner Überseegebiete rund 12 Zeitzonen."
+    }
+   ]
+  },
+  {
+   "id": "C",
+   "name": "Set C",
+   "fragen": [
+    {
+     "frage": "Welche Farbe hat der Grinch?",
+     "antworten": [
+      "Rot",
+      "Grün",
+      "Blau",
+      "Gelb"
+     ],
+     "richtig": "B",
+     "bleibt": "A"
+    },
+    {
+     "frage": "Wie viele Minuten dauert ein Fussballspiel ohne Nachspielzeit?",
+     "antworten": [
+      "80",
+      "100",
+      "90",
+      "120"
+     ],
+     "richtig": "C",
+     "bleibt": "A"
+    },
+    {
+     "frage": "In welcher Stadt sitzt der Bundesrat?",
+     "antworten": [
+      "Bern",
+      "Zürich",
+      "Genf",
+      "Lausanne"
+     ],
+     "richtig": "A",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Wie viele Bits hat ein Byte?",
+     "antworten": [
+      "4",
+      "16",
+      "32",
+      "8"
+     ],
+     "richtig": "D",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Welches chemische Element hat das Symbol «Au»?",
+     "antworten": [
+      "Silber",
+      "Gold",
+      "Aluminium",
+      "Argon"
+     ],
+     "richtig": "B",
+     "bleibt": "A"
+    },
+    {
+     "frage": "Wer bringt in Italien den Kindern am 6. Januar Geschenke?",
+     "antworten": [
+      "Babbo Natale",
+      "San Nicola",
+      "La Befana",
+      "Gesù Bambino"
+     ],
+     "richtig": "C",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Wie viele Rentiere ziehen im klassischen Gedicht den Schlitten – ohne Rudolph?",
+     "antworten": [
+      "6",
+      "9",
+      "12",
+      "8"
+     ],
+     "richtig": "D",
+     "bleibt": "B",
+     "info": "Die Falle: 9 – mit Rudolph wären es neun."
+    },
+    {
+     "frage": "Welcher Planet hat die meisten bekannten Monde?",
+     "antworten": [
+      "Saturn",
+      "Jupiter",
+      "Uranus",
+      "Neptun"
+     ],
+     "richtig": "A",
+     "bleibt": "B",
+     "info": "Die Falle: Jupiter. Saturn liegt bei der Zahl bekannter Monde inzwischen deutlich vorne.",
+     "pruefen": "Kurz vor dem Anlass prüfen – es werden laufend neue Monde entdeckt."
+    }
+   ]
+  },
+  {
+   "id": "D",
+   "name": "Set D",
+   "fragen": [
+    {
+     "frage": "Was essen viele Schweizer Familien traditionell an Weihnachten?",
+     "antworten": [
+      "Sushi",
+      "Paella",
+      "Döner",
+      "Fondue Chinoise"
+     ],
+     "richtig": "D",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Wie viele Tage hat ein Schaltjahr?",
+     "antworten": [
+      "366",
+      "365",
+      "364",
+      "367"
+     ],
+     "richtig": "A",
+     "bleibt": "B"
+    },
+    {
+     "frage": "Welche Sprache ist keine Landessprache der Schweiz?",
+     "antworten": [
+      "Rätoromanisch",
+      "Englisch",
+      "Italienisch",
+      "Französisch"
+     ],
+     "richtig": "B",
+     "bleibt": "A"
+    },
+    {
+     "frage": "Wer gilt als Erfinder des World Wide Web?",
+     "antworten": [
+      "Bill Gates",
+      "Steve Jobs",
+      "Tim Berners-Lee",
+      "Alan Turing"
+     ],
+     "richtig": "C",
+     "bleibt": "A"
+    },
+    {
+     "frage": "In welcher Stadt findet der berühmte «Christkindlesmarkt» statt?",
+     "antworten": [
+      "München",
+      "Nürnberg",
+      "Köln",
+      "Dresden"
+     ],
+     "richtig": "B",
+     "bleibt": "D"
+    },
+    {
+     "frage": "Wie viele Zähne hat ein Erwachsener inkl. Weisheitszähne?",
+     "antworten": [
+      "28",
+      "30",
+      "36",
+      "32"
+     ],
+     "richtig": "D",
+     "bleibt": "A"
+    },
+    {
+     "frage": "Welcher Kanton hat die grösste Fläche?",
+     "antworten": [
+      "Graubünden",
+      "Bern",
+      "Wallis",
+      "Tessin"
+     ],
+     "richtig": "A",
+     "bleibt": "B",
+     "info": "Die Falle: Bern."
+    },
+    {
+     "frage": "Welcher Ozean ist der kleinste?",
+     "antworten": [
+      "Indischer Ozean",
+      "Südlicher Ozean",
+      "Arktischer Ozean",
+      "Atlantik"
+     ],
+     "richtig": "C",
+     "bleibt": "B",
+     "info": "Die Falle: der Südliche Ozean – er ist grösser als der Arktische Ozean."
+    }
+   ]
+  }
+ ]
+}

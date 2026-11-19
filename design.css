@@ -1,0 +1,107 @@
+
+/* design.css – Erscheinungsbild für Leinwand und Team-Ansicht.
+   Farben an einer Stelle (Swisscom): Navy #001155, Hellblau #49A6E9, Rot #DD0B1A, Dunkelrot #440909 */
+:root{
+  --navy:#001155; --blau:#49A6E9; --rot:#DD0B1A; --dunkelrot:#440909;
+  --gruen:#34C759; --orange:#FF9F0A;
+  --bg:#000B30;
+  --t1:#F5F7FF; --t2:rgba(229,236,255,.74); --t3:rgba(229,236,255,.48);
+  --glas:rgba(255,255,255,.06); --glas2:rgba(255,255,255,.1); --linie:rgba(255,255,255,.12);
+  --schrift:"TheSans Swisscom","TheSansSwisscom","SF Pro Display","SF Pro Text",-apple-system,BlinkMacSystemFont,"Inter","Segoe UI Variable Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --weich:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--t1)}
+body{font-family:var(--schrift);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;letter-spacing:-.011em}
+::selection{background:rgba(73,166,233,.4)}
+
+/* Hintergrund: tiefes Navy mit ruhig wandernden Lichtern */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:radial-gradient(120% 85% at 50% -15%,#0B2E92 0%,#001155 40%,#000B30 74%,#00061C 100%)}
+.bg::before,.bg::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);will-change:transform}
+.bg::before{width:70vmax;height:70vmax;left:-26vmax;top:-34vmax;opacity:.6;
+  background:radial-gradient(circle,rgba(73,166,233,.5),transparent 62%);animation:schweben 28s ease-in-out infinite alternate}
+.bg::after{width:60vmax;height:60vmax;right:-24vmax;bottom:-30vmax;opacity:.45;
+  background:radial-gradient(circle,rgba(73,166,233,.38),transparent 62%);animation:schweben 34s ease-in-out infinite alternate-reverse}
+.bg i{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px);background-size:4px 4px;opacity:.5}
+@keyframes schweben{to{transform:translate(8vmax,6vmax) scale(1.12)}}
+
+/* Schnee (nur Willkommen) */
+#schnee{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.6s ease}
+#schnee.an{opacity:1}
+#schnee span{position:absolute;top:-2vh;border-radius:50%;background:#fff;opacity:.5;filter:blur(.5px);animation:fallen linear infinite}
+@keyframes fallen{to{transform:translate3d(var(--dx,2vw),106vh,0)}}
+
+/* Typografie */
+.kicker{color:var(--blau);font-weight:600;font-size:.8em;letter-spacing:.16em;text-transform:uppercase;line-height:1.3}
+.hero{font-size:4.8em;font-weight:700;letter-spacing:-.038em;line-height:1.02;margin:0;
+  background:linear-gradient(180deg,#FFFFFF 0%,#E4F0FF 55%,#9CCDF3 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.06em}
+.h1{font-size:3.1em;font-weight:700;letter-spacing:-.032em;line-height:1.06;margin:0}
+.h2{font-size:2.1em;font-weight:650;letter-spacing:-.025em;line-height:1.14;margin:0}
+.lead{font-size:1.3em;color:var(--t2);line-height:1.42;font-weight:400;margin:0}
+.leise{color:var(--t3)}
+.zahl{font-variant-numeric:tabular-nums}
+.name{overflow-wrap:anywhere;word-break:break-word}
+
+/* Flächen */
+.glas{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.035));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 2em 4em -2.2em rgba(0,0,0,.6);
+  -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);border-radius:1.3em}
+.pille{display:inline-flex;align-items:center;gap:.5em;padding:.42em 1em;border-radius:999px;background:var(--glas2);
+  box-shadow:inset 0 0 0 1px var(--linie);font-weight:600;font-size:.9em;white-space:nowrap}
+.pille.blau{background:rgba(73,166,233,.16);color:#CBE7FB;box-shadow:inset 0 0 0 1px rgba(73,166,233,.42)}
+.pille.gruen{background:rgba(52,199,89,.16);color:#A8F0BD;box-shadow:inset 0 0 0 1px rgba(52,199,89,.45)}
+.pille.rot{background:rgba(221,11,26,.18);color:#FFB8BD;box-shadow:inset 0 0 0 1px rgba(221,11,26,.5)}
+.pille.gold{background:rgba(255,159,10,.15);color:#FFD9A0;box-shadow:inset 0 0 0 1px rgba(255,159,10,.45)}
+.punkt{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:currentColor}
+
+.logo-chip{display:inline-flex;align-items:center;background:rgba(255,255,255,.97);border-radius:.75em;padding:.5em .85em;
+  box-shadow:0 1em 2.4em -1.2em rgba(0,0,0,.7)}
+.logo-chip img{display:block;height:2.2em;width:auto}
+
+/* Bewegung */
+.rein{animation:rein .9s var(--weich) both;animation-delay:calc(var(--i,0) * 85ms)}
+@keyframes rein{from{opacity:0;transform:translateY(.9em);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+.pop{animation:pop .6s var(--weich) both;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rein,.pop,.bg::before,.bg::after,#schnee span{animation:none!important}}
+
+/* Countdown-Ring */
+.ring{position:relative;width:5.6em;height:5.6em;flex:0 0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ring circle{fill:none;stroke-width:5.5}
+.ring .spur{stroke:rgba(255,255,255,.12)}
+.ring .lauf{stroke:var(--blau);stroke-linecap:round;transition:stroke-dashoffset .35s linear,stroke .4s;filter:drop-shadow(0 0 .25em rgba(73,166,233,.7))}
+.ring.knapp .lauf{stroke:var(--rot);filter:drop-shadow(0 0 .3em rgba(221,11,26,.8))}
+.ring .wert{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.85em;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.ring.knapp .wert{color:#FF7A82}
+
+/* Antwortkacheln Millionär */
+.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:.75em}
+.kachel{position:relative;display:flex;align-items:center;gap:.85em;padding:.95em 1.15em;border-radius:1.05em;border:0;font:inherit;
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.035));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
+  font-size:1.2em;font-weight:600;text-align:left;color:var(--t1);transition:background .45s var(--weich),box-shadow .45s var(--weich),opacity .45s,transform .2s var(--weich)}
+.kachel .bst{flex:0 0 auto;width:1.9em;height:1.9em;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(73,166,233,.16);color:var(--blau);font-weight:700;font-size:.82em;box-shadow:inset 0 0 0 1px rgba(73,166,233,.4)}
+.kachel .kt{flex:1;min-width:0;overflow-wrap:anywhere}
+.kachel .kz{flex:0 0 auto;font-size:.72em;color:var(--t2);font-weight:600}
+.kachel.gewaehlt{background:linear-gradient(180deg,rgba(73,166,233,.32),rgba(73,166,233,.16));box-shadow:inset 0 0 0 2px var(--blau),0 0 2.2em -.4em rgba(73,166,233,.65)}
+.kachel.gewaehlt .bst{background:var(--blau);color:var(--navy)}
+.kachel.richtig{background:linear-gradient(180deg,rgba(52,199,89,.42),rgba(52,199,89,.2));box-shadow:inset 0 0 0 2px rgba(52,199,89,.95),0 0 3em -.5em rgba(52,199,89,.85)}
+.kachel.richtig .bst{background:var(--gruen);color:#032A10;box-shadow:none}
+.kachel.falsch{background:linear-gradient(180deg,rgba(221,11,26,.36),rgba(221,11,26,.16));box-shadow:inset 0 0 0 2px rgba(221,11,26,.85)}
+.kachel.falsch .bst{background:var(--rot);color:#fff;box-shadow:none}
+.kachel.weg{opacity:.14;filter:grayscale(1)}
+.kachel.matt{opacity:.4}
+.kachel .balken{position:absolute;left:0;bottom:0;height:.22em;border-radius:0 0 0 1em;background:currentColor;opacity:.55}
+
+/* Leiter Millionär */
+.leiter{list-style:none;margin:0;padding:.5em;display:flex;flex-direction:column-reverse;gap:.12em}
+.leiter li{display:grid;grid-template-columns:2.2em 1fr auto;align-items:center;gap:.6em;padding:.38em .8em;border-radius:.7em;color:var(--t3);font-weight:600;transition:all .5s var(--weich)}
+.leiter .lnr{font-size:.8em}
+.leiter .lp{font-variant-numeric:tabular-nums;font-size:1.05em;text-align:right}
+.leiter .ls{font-size:.68em;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);opacity:.9}
+.leiter li.sicher{color:#FFD9A0}
+.leiter li.erreicht{color:var(--t2)}
+.leiter li.jetzt{background:linear-gradient(90deg,rgba(73,166,233,.38),rgba(73,166,233,.14));color:#fff;box-shadow:inset 0 0 0 1px rgba(73,166,233,.6),0 .8em 2em -1em rgba(73,166,233,.8)}
+.leiter li.jetzt .ls{color:#FFE2B5}
