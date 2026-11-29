@@ -8,6 +8,8 @@
 .fin-teile button{min-width:130px}
 tr.fin-sieg{background:#eaf7ee}
 .fin-gross{font-size:1.3em;font-weight:800}
+.fin-uhr-r{font-size:1.8em;font-weight:800;font-variant-numeric:tabular-nums;margin-left:8px}
+.fin-schritt{display:inline-block;width:26px;height:26px;border-radius:50%;background:var(--sc-navy);color:#fff;text-align:center;line-height:26px;font-weight:800;margin-right:6px;font-size:.9em}
 </style>
 <script>
 /* Reiter «Finale» in der Regie */
@@ -20,9 +22,12 @@ tr.fin-sieg{background:#eaf7ee}
 const FIN_TEILE=[['start','Finalteams'],['becher','Becher-Flip'],['publikum','Publikums-Tipp'],['preis','Preisschätzen'],['ende','Schluss']];
 const FIN_PUB_PH={bereit:'noch nicht offen',offen:'Abstimmung läuft',tipps:'Tipps aufgedeckt',resultat:'aufgelöst'};
 const FIN_PREIS_PH={bereit:'noch nicht offen',offen:'Teams tippen',aufgedeckt:'Tipps aufgedeckt',aufgeloest:'aufgelöst'};
+let finUhrR={el:null,t:0,laeuft:false};
 function fA(a,b){ return aktion('fin_'+a,b||{}); }
 function finChf(x){ return x==null?'–':'CHF '+Number(x).toLocaleString('de-CH',{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2}); }
+function finZeitR(s){ if(s==null) return '0:00.0'; s=Math.max(0,s); const m=Math.floor(s/60), r=s-m*60; return m+':'+(r<10?'0':'')+r.toFixed(1); }
 function finName(tid){ const r=(S.punkte||[]).find(x=>x.id===tid); return r?('Team '+r.nr+' · '+r.name):'?'; }
+function finAktiv(G,k){ return E.leinwand.modus==='finale'&&G.teil===k; }
 
 function finTeams(G){
   const rows=S.punkte||[];
@@ -31,35 +36,44 @@ function finTeams(G){
     h+=`<p class="muted">Vorschlag aus dem Gesamtstand (Top 4 zur Kontrolle). Platz 1 bekommt ${G.regeln.bonus[0]}, Platz 2 ${G.regeln.bonus[1]}, Platz 3 ${G.regeln.bonus[2]} Punkte Startbonus.</p>
       <table><tr><th>Rang</th><th>Team</th><th>Punkte</th></tr>${G.vorschlag.map(v=>`<tr><td>${v.rang}.</td><td class="name">Team ${v.nr} · <b>${esc(v.name)}</b></td><td>${fmt(v.total)}</td></tr>`).join('')}</table>
       ${G.gleichstand_platz3?`<div class="banner" style="margin-top:10px">⚠ <b>Gleichstand um Platz 3.</b> Entscheidet (z. B. Sandro) und wählt Platz 3 unten von Hand.</div>`:''}
-      <div style="margin-top:12px">${[0,1,2].map(i=>{ const cur=G.finalisten[i]||'';
+      <div style="margin-top:12px">${[0,1,2].map(i=>{ const cur=G.finalisten[i]?G.finalisten[i].team_id:'';
         return `<div class="fin-slot"><b>Platz ${i+1}</b><select onchange="if(this.value) fA('setzen',{platz:${i},team_id:this.value})"><option value="">– Team wählen –</option>${rows.map(r=>`<option value="${r.id}" ${r.id===cur?'selected':''}>Team ${r.nr} · ${esc(r.name)} (${fmt(r.total)} P.)</option>`).join('')}</select></div>`; }).join('')}</div>
       <div class="knopf"><button class="sek" onclick="fA('vorschlag')">Vorschlag übernehmen</button>
+      <button class="sek" onclick="fA('teil',{teil:'start'})">Leinwand: «Wer ist dabei?»</button>
       <button class="gross ok" ${G.finalisten.length===3?'':'disabled'} onclick="if(confirm('Diese drei Teams ins Finale schicken? Danach ist die Auswahl gesperrt.')) fA('bestaetigen')">Finalteams bestätigen</button></div>`;
   } else {
     h+=`<table><tr><th>Qualifikation</th><th>Team</th><th>Status</th><th>Startbonus</th></tr>${G.finalisten.map(f=>`<tr><td>${f.qual_platz}.</td><td class="name">Team ${f.nr} · <b>${esc(f.name)}</b></td><td>${onl(f.team_id)}</td><td><b>+${fmt(f.bonus)}</b></td></tr>`).join('')}</table>
-      <p class="muted" style="font-size:.9em">Die Leinwand zeigt die Finalteams nach Teamnummer. Wer welchen Startbonus hat, bleibt geheim.</p>`;
+      <p class="muted" style="font-size:.9em">Die Leinwand zeigt die Finalteams nach Teamnummer. Wer welchen Startbonus hat, bleibt geheim.</p>
+      <div class="knopf"><button class="${finAktiv(G,'start')?'':'sek'}" onclick="fA('teil',{teil:'start'})">Leinwand: Finalteams zeigen</button></div>`;
   }
   return h+'</div>';
 }
 function finTeileLeiste(G){
-  return `<div class="karte"><div class="zeile fin-teile"><b>Leinwand:</b>${FIN_TEILE.map(([k,n])=>`<button class="${E.leinwand.modus==='finale'&&G.teil===k?'':'sek'}" ${k!=='start'&&!G.bestaetigt?'disabled':''} onclick="fA('teil',{teil:'${k}'})">${n}</button>`).join('')}
-    <button class="sek" onclick="aktion('leinwand',{modus:'erklaerung',erklaerung:'finale'})">Erklärung Finale</button></div></div>`;
+  return `<div class="karte"><div class="zeile fin-teile"><b>Leinwand im Finale:</b>${FIN_TEILE.map(([k,n])=>`<button class="${finAktiv(G,k)?'':'sek'}" ${k!=='start'&&!G.bestaetigt?'disabled':''} onclick="fA('teil',{teil:'${k}'})">${n}</button>`).join('')}
+    <button class="sek" onclick="aktion('leinwand',{modus:'erklaerung',erklaerung:'finale'})">Erklärung Finale</button></div>
+    <div class="muted" style="margin-top:6px;font-size:.9em">Jeder Knopf schaltet die Leinwand auf diesen Teil des Finales. Vor der ersten Aktion einer Runde zeigt die Leinwand automatisch deren Regeln.</div></div>`;
 }
 function finBecher(G){
-  const im=G.becher.ziel.map(z=>z.team_id), R=G.regeln.becher;
+  const B=G.becher, im=B.ziel.map(z=>z.team_id), R=G.regeln.becher;
+  finUhrR={el:B.elapsed,t:Date.now(),laeuft:!!B.laeuft};
   let h=`<div class="karte"><h3 style="margin-top:0">2 · Becher-Flip <span class="muted" style="font-weight:400">· ${G.regeln.laeufer} Läufer pro Team</span></h3>
-    <p class="muted">Klicke die Teams in der Reihenfolge an, in der der letzte Läufer zurück ist. Die Leinwand zeigt jeden Platz sofort.</p><div class="knopf">`;
-  h+=G.finalisten.filter(f=>!im.includes(f.team_id)).map(f=>`<button class="gross" onclick="fA('becher_ziel',{team_id:'${f.team_id}'})">Team ${f.nr} · ${esc(f.name)} im Ziel</button>`).join('')||'<span class="muted">Alle Teams sind im Ziel.</span>';
-  h+=`</div><table><tr><th>Platz</th><th>Team</th><th>Punkte</th></tr>${G.becher.ziel.map((z,i)=>`<tr><td>${i+1}.</td><td class="name">Team ${z.nr} · <b>${esc(z.name)}</b></td><td><b>+${fmt(R[i]||0)}</b></td></tr>`).join('')||'<tr><td colspan="3" class="muted">Noch niemand im Ziel.</td></tr>'}</table>
+    <p class="muted"><span class="fin-schritt">1</span>Leinwand auf Becher-Flip – sie zeigt die Regeln. <span class="fin-schritt">2</span>Start – die Stoppuhr läuft auf der Leinwand. <span class="fin-schritt">3</span>Teams in der Reihenfolge anklicken, in der der letzte Läufer zurück ist.</p>
+    <div class="knopf"><button class="${finAktiv(G,'becher')?'':'sek'}" onclick="fA('teil',{teil:'becher'})">1 · Becher-Flip auf der Leinwand zeigen</button>`;
+  if(!B.gestartet) h+=`<button class="gross" onclick="fA('becher_start')">2 · ▶ Start – Stoppuhr läuft</button>`;
+  else h+=`<span>⏱<span class="fin-uhr-r" id="fin_r_uhr">${finZeitR(B.elapsed)}</span> ${B.laeuft?'<span class="badge on">läuft</span>':'<span class="badge">gestoppt</span>'}</span>`;
+  h+=`</div><div class="knopf">`;
+  h+=G.finalisten.filter(f=>!im.includes(f.team_id)).map(f=>`<button class="gross ${B.gestartet?'':'sek'}" onclick="${B.gestartet?'':"if(!confirm('Die Stoppuhr läuft noch nicht. Trotzdem eintragen (ohne Zeit)?')) return; "}fA('becher_ziel',{team_id:'${f.team_id}'})">3 · Team ${f.nr} · ${esc(f.name)} im Ziel</button>`).join('')||'<span class="muted">Alle Teams sind im Ziel.</span>';
+  h+=`</div><table><tr><th>Platz</th><th>Team</th><th>Zeit</th><th>Punkte</th></tr>${B.ziel.map((z,i)=>`<tr><td>${i+1}.</td><td class="name">Team ${z.nr} · <b>${esc(z.name)}</b></td><td>${z.zeit!=null?finZeitR(z.zeit):'–'}</td><td><b>+${fmt(R[i]||0)}</b></td></tr>`).join('')||'<tr><td colspan="4" class="muted">Noch niemand im Ziel.</td></tr>'}</table>
     <div class="knopf"><button class="sek" ${im.length?'':'disabled'} onclick="fA('becher_rueckgaengig')">Letzten Eintrag rückgängig</button>
-    <button class="sek" ${im.length?'':'disabled'} onclick="if(confirm('Becher-Flip neu starten?')) fA('becher_reset')">Becher-Flip neu</button></div></div>`;
+    <button class="sek" ${(im.length||B.gestartet)?'':'disabled'} onclick="if(confirm('Becher-Flip neu starten? Stoppuhr und Plätze werden gelöscht.')) fA('becher_reset')">Becher-Flip neu</button></div></div>`;
   return h;
 }
 function finPub(G){
   const P=G.pub, q=P.frage, r=P.resultat||{a:0,b:0,anzahl:0,pa:0,pb:0};
   let h=`<div class="karte"><h3 style="margin-top:0">3 · Publikums-Tipp</h3>`;
   if(!P.anzahl) return h+`<p>In <b>finale.json</b> gibt es keine Publikums-Fragen.</p></div>`;
-  h+=`<div class="chips">${P.alle.map((x,i)=>`<span class="chip ${i===P.index?'cur':P.aufgeloest.includes(i)?'done':''}" style="cursor:pointer" onclick="fA('pub_frage',{index:${i}})">${i+1}${P.aufgeloest.includes(i)?' ✓':''}</span>`).join('')}</div>
+  h+=`<div class="knopf"><button class="${finAktiv(G,'publikum')?'':'sek'}" onclick="fA('teil',{teil:'publikum'})">Publikums-Tipp auf der Leinwand zeigen</button><span class="muted">Vor Frage 1 zeigt die Leinwand die Regeln.</span></div>
+    <div class="chips">${P.alle.map((x,i)=>`<span class="chip ${i===P.index?'cur':P.aufgeloest.includes(i)?'done':''}" style="cursor:pointer" onclick="fA('pub_frage',{index:${i}})">${i+1}${P.aufgeloest.includes(i)?' ✓':''}</span>`).join('')}</div>
     <div class="muted" style="margin-top:10px">Frage ${P.index+1} von ${P.anzahl} · <b>${FIN_PUB_PH[P.phase]||P.phase}</b></div>
     <div class="fragegross">${esc(q?q.frage:'')}</div>`;
   let b='';
@@ -92,7 +106,8 @@ function finPreis(G){
   const P=G.preis, it=P.item;
   let h=`<div class="karte"><h3 style="margin-top:0">4 · Preisschätzen</h3>`;
   if(!P.anzahl) return h+`<p>In <b>finale.json</b> gibt es keine Gegenstände.</p></div>`;
-  h+=`<div class="chips">${P.alle.map((x,i)=>`<span class="chip ${i===P.index?'cur':P.aufgeloest.includes(i)?'done':''}" style="cursor:pointer" onclick="fA('preis_runde',{index:${i}})">${i+1}. ${esc(x.name)}${P.aufgeloest.includes(i)?' ✓':''}</span>`).join('')}</div>
+  h+=`<div class="knopf"><button class="${finAktiv(G,'preis')?'':'sek'}" onclick="fA('teil',{teil:'preis'})">Preisschätzen auf der Leinwand zeigen</button><span class="muted">Vor Runde 1 zeigt die Leinwand die Regeln.</span></div>
+    <div class="chips">${P.alle.map((x,i)=>`<span class="chip ${i===P.index?'cur':P.aufgeloest.includes(i)?'done':''}" style="cursor:pointer" onclick="fA('preis_runde',{index:${i}})">${i+1}. ${esc(x.name)}${P.aufgeloest.includes(i)?' ✓':''}</span>`).join('')}</div>
     <div class="muted" style="margin-top:10px">Runde ${P.index+1} von ${P.anzahl} · <b>${FIN_PREIS_PH[P.phase]||P.phase}</b> · ${P.getippt} von ${G.finalisten.length} haben getippt</div>
     <div class="fragegross">${esc(it?it.name:'')}</div>${it&&it.text?`<div>${esc(it.text)}</div>`:''}
     <div style="margin-top:6px">Echter Preis: <span class="lsg">${finChf(P.loesung&&P.loesung.preis)}</span> ${P.loesung&&P.loesung.quelle?`<span class="muted">· Quelle: ${esc(P.loesung.quelle)}</span>`:''}</div>`;
@@ -169,4 +184,6 @@ function tFin(){
     vorher(zwingend);
   };
 })();
+setInterval(()=>{ const u=document.getElementById('fin_r_uhr'); if(!u||finUhrR.el==null) return;
+  const s=finUhrR.laeuft?finUhrR.el+(Date.now()-finUhrR.t)/1000:finUhrR.el; const t=finZeitR(s); if(u.textContent!==t) u.textContent=t; },100);
 </script>

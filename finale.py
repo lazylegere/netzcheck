@@ -10,6 +10,9 @@ finale_regie.html, finale_leinwand.html, finale_team.html (Ansichten).
 
 Wichtig: Der Finalstand (Summe) erscheint nie auf der Leinwand und nie auf den Team-Laptops,
 nur in der Regie. Gezeigt werden nur die Resultate der einzelnen Runden.
+
+Becher-Flip: Die Regie startet die Stoppuhr (Leinwand), danach klickt sie die Teams in der
+Reihenfolge an, in der sie ins Ziel kommen. Die Zeit pro Team wird gespeichert.
 """
 
 import base64
@@ -82,9 +85,13 @@ def lade(basis):
 
 # ------------------------------------------------------------------ Zustand
 
+def neuer_becher():
+    return {"ziel": [], "start": None, "stop": None, "zeiten": {}}
+
+
 def neu(regeln=None):
     return {"finalisten": [], "qual": [], "bestaetigt": False, "teil": "start",
-            "becher": {"ziel": []},
+            "becher": neuer_becher(),
             "pub": {"index": 0, "phase": "bereit", "stimmen": {}, "tipps": {}, "manuell": {}, "aufgeloest": []},
             "preis": {"index": 0, "phase": "bereit", "tipps": {}, "aufgeloest": []},
             "regeln": dict(_kopie(STANDARD_REGELN), **(regeln or {}))}
@@ -103,6 +110,8 @@ def importieren(d):
     for k in ("becher", "pub", "preis"):
         if isinstance(d.get(k), dict):
             F[k].update(d[k])
+    if not isinstance(F["becher"].get("zeiten"), dict):
+        F["becher"]["zeiten"] = {}
     F["regeln"] = dict(_kopie(STANDARD_REGELN), **(d.get("regeln") or {}))
     return F
 
@@ -110,7 +119,11 @@ def importieren(d):
 def F():
     if "fin" not in M.S or not isinstance(M.S["fin"], dict):
         M.S["fin"] = neu()
-    return M.S["fin"]
+    G = M.S["fin"]
+    b = G.setdefault("becher", neuer_becher())
+    for k, v in neuer_becher().items():
+        b.setdefault(k, v)
+    return G
 
 
 def team(tid):
@@ -211,16 +224,35 @@ def endstand(G=None):
 
 # ------------------------------------------------------------------ Sichten
 
+def _becher_sicht(G):
+    B = G["becher"]
+    R = G["regeln"]["becher"]
+    start = B.get("start")
+    elapsed = round((B.get("stop") or time.time()) - start, 1) if start else None
+    ziel = [{"team_id": t, "nr": _nr(t), "name": _name(t), "platz": i + 1, "punkte": R[i] if i < len(R) else 0,
+             "zeit": (B.get("zeiten") or {}).get(t)} for i, t in enumerate(B["ziel"])]
+    return {"ziel": ziel, "gestartet": bool(start), "laeuft": bool(start and not B.get("stop")), "elapsed": elapsed}
+
+
+def _fortschritt(G):
+    n = len(G["finalisten"])
+    return {"becher": bool(n) and len(G["becher"]["ziel"]) >= n,
+            "pub": len(G["pub"]["aufgeloest"]), "pub_n": len(INHALT["publikum"]),
+            "preis": len(G["preis"]["aufgeloest"]), "preis_n": len(INHALT["preis"])}
+
+
 def _pub_basis(G, mit_resultat):
     P = G["pub"]
     i = P["index"]
     q = INHALT["publikum"][i] if 0 <= i < len(INHALT["publikum"]) else None
+    tipps_i = P["tipps"].get(str(i), {})
     out = {"index": i, "anzahl": len(INHALT["publikum"]), "phase": P["phase"], "frage": q,
            "stimmen": len(P["stimmen"].get(str(i), {})),
-           "getippt": sum(1 for tid in G["finalisten"] if tid in P["tipps"].get(str(i), {}))}
+           "getippt": sum(1 for tid in G["finalisten"] if tid in tipps_i),
+           "getippt_nr": [_nr(tid) for tid in G["finalisten"] if tid in tipps_i],
+           "aufgeloest_n": len(P["aufgeloest"])}
     if P["phase"] in ("tipps", "resultat"):
-        out["tipps"] = [{"nr": _nr(tid), "name": _name(tid), "wahl": P["tipps"].get(str(i), {}).get(tid)}
-                        for tid in G["finalisten"]]
+        out["tipps"] = [{"nr": _nr(tid), "name": _name(tid), "wahl": tipps_i.get(tid)} for tid in G["finalisten"]]
     if mit_resultat or P["phase"] == "resultat":
         r = pub_resultat(G, i)
         out["resultat"] = r
@@ -234,9 +266,12 @@ def _preis_basis(G, regie):
     P = G["preis"]
     r = P["index"]
     it = INHALT["preis"][r] if 0 <= r < len(INHALT["preis"]) else None
+    tipps_r = P["tipps"].get(str(r), {})
     out = {"index": r, "anzahl": len(INHALT["preis"]), "phase": P["phase"],
            "item": {"name": it["name"], "text": it["text"], "bild": it["bild"]} if it else None,
-           "getippt": sum(1 for tid in G["finalisten"] if tid in P["tipps"].get(str(r), {})),
+           "getippt": sum(1 for tid in G["finalisten"] if tid in tipps_r),
+           "getippt_nr": [_nr(tid) for tid in G["finalisten"] if tid in tipps_r],
+           "aufgeloest_n": len(P["aufgeloest"]),
            "einsatz_min": G["regeln"]["einsatz_min"], "einsatz_max": G["regeln"]["einsatz_max"]}
     if it and (regie or P["phase"] == "aufgeloest"):
         out["loesung"] = {"preis": it["preis"], "quelle": it["quelle"]}
@@ -257,13 +292,15 @@ def _finalisten(G):
 
 def sicht_leinwand():
     G = F()
-    out = {"teil": G["teil"], "bestaetigt": G["bestaetigt"], "finalisten": _finalisten(G) if G["bestaetigt"] else [],
+    fin = _finalisten(G) if G["bestaetigt"] else []
+    for f in fin:                      # Startbonus und Qualifikationsplatz bleiben auf der Leinwand geheim
+        f.pop("bonus", None)
+        f.pop("qual_platz", None)
+    out = {"teil": G["teil"], "bestaetigt": G["bestaetigt"], "finalisten": fin,
            "regeln": {k: G["regeln"][k] for k in ("becher", "pub_punkt", "einsatz_min", "einsatz_max", "laeufer")},
-           "qr": QR}
+           "qr": QR, "fortschritt": _fortschritt(G)}
     if G["teil"] == "becher":
-        R = G["regeln"]["becher"]
-        out["becher"] = {"ziel": [{"nr": _nr(t), "name": _name(t), "platz": i + 1,
-                                   "punkte": R[i] if i < len(R) else 0} for i, t in enumerate(G["becher"]["ziel"])]}
+        out["becher"] = _becher_sicht(G)
     elif G["teil"] == "publikum":
         out["pub"] = _pub_basis(G, False)
     elif G["teil"] == "preis":
@@ -308,7 +345,7 @@ def sicht_regie():
             "vorschlag": [{"team_id": r["id"], "nr": r["nr"], "name": r["name"], "total": r["total"], "rang": r["rang"]}
                           for r in rl[:4]],
             "gleichstand_platz3": gleich, "regeln": G["regeln"],
-            "becher": {"ziel": [{"team_id": x, "nr": _nr(x), "name": _name(x)} for x in G["becher"]["ziel"]]},
+            "becher": _becher_sicht(G),
             "pub": dict(_pub_basis(G, True), alle=INHALT["publikum"], aufgeloest=G["pub"]["aufgeloest"],
                         tipps_roh=G["pub"]["tipps"].get(str(G["pub"]["index"]), {}),
                         manuell=G["pub"]["manuell"].get(str(G["pub"]["index"]))),
@@ -449,27 +486,47 @@ def r_teil(b):
     _lw()
 
 
+def r_becher_start(b):
+    G = F()
+    if not G["bestaetigt"]:
+        raise FinFehler("Zuerst die Finalteams bestätigen.")
+    B = G["becher"]
+    if B["ziel"] or B.get("start"):
+        raise FinFehler("Der Becher-Flip wurde schon gestartet. Für einen neuen Versuch zuerst «Becher-Flip neu».")
+    B["start"], B["stop"], B["zeiten"] = time.time(), None, {}
+    G["teil"] = "becher"
+    _lw()
+
+
 def r_becher_ziel(b):
     G = F()
+    B = G["becher"]
     tid = b.get("team_id")
     if tid not in G["finalisten"]:
         raise FinFehler("Dieses Team ist nicht im Finale.")
-    if tid in G["becher"]["ziel"]:
+    if tid in B["ziel"]:
         raise FinFehler("Dieses Team ist schon im Ziel.")
-    G["becher"]["ziel"].append(tid)
+    jetzt = time.time()
+    B["ziel"].append(tid)
+    if B.get("start"):
+        B["zeiten"][tid] = round(jetzt - B["start"], 1)
+        if len(B["ziel"]) >= len(G["finalisten"]):
+            B["stop"] = jetzt
     G["teil"] = "becher"
     _lw()
 
 
 def r_becher_rueckgaengig(b):
-    G = F()
-    if not G["becher"]["ziel"]:
+    B = F()["becher"]
+    if not B["ziel"]:
         raise FinFehler("Noch kein Team im Ziel.")
-    G["becher"]["ziel"].pop()
+    tid = B["ziel"].pop()
+    B["zeiten"].pop(tid, None)
+    B["stop"] = None
 
 
 def r_becher_reset(b):
-    F()["becher"]["ziel"] = []
+    F()["becher"] = neuer_becher()
 
 
 def _pub_index_setzen(G, i):
@@ -686,6 +743,7 @@ def r_reset(b):
 
 TEAM = {"fin_tipp": t_tipp, "fin_preis": t_preis, "pub_stand": t_pub_stand, "pub_stimme": t_pub_stimme}
 REGIE = {"vorschlag": r_vorschlag, "setzen": r_setzen, "bestaetigen": r_bestaetigen, "teil": r_teil,
+         "becher_start": r_becher_start,
          "becher_ziel": r_becher_ziel, "becher_rueckgaengig": r_becher_rueckgaengig, "becher_reset": r_becher_reset,
          "pub_frage": r_pub_frage, "pub_oeffnen": r_pub_oeffnen, "pub_tipps": r_pub_tipps,
          "pub_aufloesen": r_pub_aufloesen, "pub_zuruecknehmen": r_pub_zuruecknehmen, "pub_naechste": r_pub_naechste,
