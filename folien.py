@@ -1,11 +1,13 @@
 """
 folien.py - Folien für den Nachmittag: Hinweise 1-6, Dinner-Ort raten und auflösen, Wege, Apéro, Abschluss.
 Dazu: Erinnerungs-Banner für die Hinweise (nur zwischen den Spielen), Ort-Tipp der Teams und Rundown in der Regie.
+Ausserdem: Schätz-Börse «Einloggen ist endgültig» – sobald alle angemeldeten Teams eingeloggt haben, schliesst die Frage.
 
 Wird von finale.py eingebunden (am Ende von finale.py). Inhalte stehen in folien.json.
 Ansichten: folien_regie.html (Folien-Leiste + Banner), folien_leinwand.html (Leinwand),
 folien_team.html (Knopf «Wir wissen, wo wir essen!» auf den Team-Laptops),
-rundown_regie.html (Rundown-Plan in der Regie).
+rundown_regie.html (Rundown-Plan in der Regie),
+schaetz_team.html (Schätz-Börse auf den Team-Laptops: Antwort einloggen statt ändern).
 
 Der Dinner-Ort steht nur in folien.json. Leinwand und Team-Laptops bekommen ihn erst,
 wenn eine Folie ab «Auflösung» gezeigt oder das Abendprogramm freigegeben wurde.
@@ -148,6 +150,44 @@ def t_ort_tipp(b, ip):
         raise M.Fehler("Bitte einen Ort eingeben.")
     G["tipps"][t["id"]] = {"text": text, "nach": G["hinweise"], "zeit": time.time(), "bewertung": None}
     return {"ok": True}, True
+
+
+# ------------------------------------------------------------------ Schätz-Börse: Einloggen ist endgültig
+
+def _team_angemeldet(t):
+    """Zählt ein Team mit? Nur Teams, die sich eingeloggt haben (vorbereitete, leere Tische zählen nicht)."""
+    for k in ("belegt", "angemeldet"):
+        if k in t:
+            return bool(t.get(k))
+    return bool(t.get("token"))
+
+
+def _schaetz_fid():
+    f = getattr(M, "aktuelle_fid", None)
+    if callable(f):
+        return f()
+    sp = M.S.get("spiel") or {}
+    plan = M.S.get("plan") or []
+    i = sp.get("index", 0)
+    return plan[i] if 0 <= i < len(plan) and sp.get("phase") != "ende" else None
+
+
+def _schaetz_alle_pruefen():
+    """Haben alle angemeldeten Teams eingeloggt, schliesst die Frage sofort."""
+    sp = M.S.get("spiel") or {}
+    if sp.get("phase") != "frage":
+        return False
+    fid = _schaetz_fid()
+    if not fid:
+        return False
+    teams = [t for t in (M.S.get("teams") or []) if _team_angemeldet(t)]
+    if not teams:
+        return False
+    antw = (M.S.get("antworten") or {}).get(fid) or {}
+    if all(t["id"] in antw for t in teams):
+        sp["phase"], sp["deadline"] = "zu", time.time()
+        return True
+    return False
 
 
 # ------------------------------------------------------------------ Banner: wann ist welcher Hinweis fällig?
@@ -353,6 +393,25 @@ def einbauen(modul):
                 M.S["folien"] = neu()
             M.REGIE_AKTIONEN[name] = neu_reset
 
+    # Schätz-Börse: eingeloggt ist endgültig, Frage schliesst, sobald alle eingeloggt haben
+    alt_antwort = M.TEAM_AKTIONEN.get("antwort")
+    if alt_antwort:
+        def t_antwort(b, ip):
+            t = M.eigenes_team(b)
+            fid = _schaetz_fid()
+            if fid and t["id"] in ((M.S.get("antworten") or {}).get(fid) or {}):
+                raise M.Fehler("Ihr habt schon eingeloggt – die Antwort ist endgültig.", 409)
+            res = alt_antwort(b, ip)
+            _schaetz_alle_pruefen()
+            return res
+        M.TEAM_AKTIONEN["antwort"] = t_antwort
+    alt_setzen = M.REGIE_AKTIONEN.get("antwort_setzen")
+    if alt_setzen:
+        def r_antwort_setzen(b):
+            alt_setzen(b)
+            _schaetz_alle_pruefen()
+        M.REGIE_AKTIONEN["antwort_setzen"] = r_antwort_setzen
+
     # Ort-Tipp-Punkte in den Gesamtstand (erst ab der Auflösung)
     if hasattr(M, "punkte_tabelle"):
         alt_pt = M.punkte_tabelle
@@ -434,6 +493,8 @@ def einbauen(modul):
     M.REGIE_AKTIONEN["folie_tipp_setzen"] = r_tipp_setzen
 
     teile = [d for u, d in (("/regie", "folien_regie.html"), ("/leinwand", "folien_leinwand.html"),
-                            ("/", "folien_team.html"), ("/regie", "rundown_regie.html")) if _anhaengen(u, d)]
+                            ("/", "folien_team.html"), ("/regie", "rundown_regie.html"),
+                            ("/", "schaetz_team.html")) if _anhaengen(u, d)]
     print("Folien: %d Hinweise, Ansichten: %s" % (len(INHALT.get("hinweise") or []), ", ".join(teile) or "noch keine"),
           flush=True)
+    print("Schätz-Börse: Einloggen endgültig, Frage schliesst, sobald alle eingeloggt haben.", flush=True)

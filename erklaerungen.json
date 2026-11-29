@@ -10,12 +10,12 @@
     "text": "Zu jeder Frage tippt ihr eine Zahl ein. Je näher an der Lösung, desto mehr Punkte – bis zu {punkte_max} pro Frage."
    },
    {
-    "titel": "{antwortzeit} Sekunden",
-    "text": "So lange habt ihr pro Frage. Bis die Zeit abläuft, könnt ihr eure Antwort noch ändern."
+    "titel": "Einloggen",
+    "text": "Ihr habt {antwortzeit} Sekunden. Eingeloggt ist endgültig – sobald alle Teams eingeloggt haben, geht es weiter."
    },
    {
     "titel": "{jetons} Jetons",
-    "text": "Setzt einen Jeton auf eine Frage, bei der ihr euch sicher seid: Ihre Punkte zählen ×{jeton_faktor}."
+    "text": "Setzt vor dem Einloggen einen Jeton auf eine Frage, bei der ihr euch sicher seid: Ihre Punkte zählen ×{jeton_faktor}."
    },
    {
     "titel": "Die Grenze",
