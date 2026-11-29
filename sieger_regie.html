@@ -1,0 +1,35 @@
+<style>
+.sg-stufen{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.sg-stufen .chip{cursor:pointer}
+tr.sg-auf{background:#eaf7ee}
+</style>
+<script>
+/* Siegerehrung in der Regie. Ersetzt den Kuvert-Druck. */
+FIN_TEILE.push(['sieger','Siegerehrung']);
+const SG_SCHRITTE=[[0,'Titel «Siegerehrung»'],[1,'Plätze 4 bis Ende'],[2,'Platz 3'],[3,'Platz 2'],[4,'🏆 Platz 1']];
+function sgSichtbar(platz,st){ return platz>=4?st>=1:st>=5-platz; }
+function finSieger(G){
+  const st=(G.sieger||{}).stufe||0, aktiv=finAktiv(G,'sieger'), es=G.endstand, alle=es.finale.concat(es.rest);
+  const naechst=aktiv?Math.min(4,st+1):st;
+  const lab={0:'Siegerehrung auf der Leinwand starten',1:'1 · Plätze 4 bis '+alle.length+' zeigen',2:'2 · Platz 3 zeigen',3:'3 · Platz 2 zeigen',4:'4 · 🏆 Platz 1 zeigen'};
+  let h=`<div class="karte"><h3 style="margin-top:0">5 · Siegerehrung</h3>`;
+  if(!G.fertig) h+=`<div class="banner">⚠ Das Finale ist noch nicht fertig gespielt. Die Siegerehrung zeigt den aktuellen Stand.</div>`;
+  h+=`<p class="muted">Ein Klick pro Schritt. Die Leinwand zeigt alles auf einmal, was bis zu diesem Schritt aufgedeckt ist. Die Team-Laptops zeigen den eigenen Platz, sobald er auf der Leinwand steht.</p>
+    <div class="knopf">${aktiv&&st>=4?'<span class="badge on">Alles aufgedeckt</span>':`<button class="gross ok" onclick="${naechst===4?"if(!confirm('Jetzt den Sieger zeigen?')) return; ":''}fA('sieger',{stufe:${naechst}})">${lab[naechst]}</button>`}
+    <button class="sek" ${aktiv&&st>0?'':'disabled'} onclick="fA('sieger',{stufe:${Math.max(0,st-1)}})">Schritt zurück</button></div>
+    <div class="sg-stufen">${SG_SCHRITTE.map(([s,n])=>`<span class="chip ${aktiv&&s===st?'cur':(aktiv&&s<st?'done':'')}" onclick="fA('sieger',{stufe:${s}})">${n}</span>`).join('')}</div>
+    <table><tr><th>Platz</th><th>Team</th><th>Punkte</th><th>Leinwand</th></tr>${alle.map(z=>{ const auf=aktiv&&sgSichtbar(z.platz,st);
+      return `<tr class="${auf?'sg-auf':''}"><td>${z.platz}.</td><td class="name">Team ${z.nr} · <b>${esc(z.name)}</b></td><td>${fmt(z.punkte)}${z.platz<=3?' <span class="muted">(Finale)</span>':''}</td><td>${auf?'✓ sichtbar':'<span class="muted">verdeckt</span>'}</td></tr>`; }).join('')}</table></div>`;
+  return h;
+}
+finStand=function(G){
+  const p=G.punkte, es=G.endstand;
+  let h=`<div class="karte" style="background:#fff3cd;border:1px solid #e0b84a"><h3 style="margin-top:0">🔒 Finalstand – nur hier in der Regie</h3>`;
+  if(!G.finalisten.length) return h+'<p class="muted">Noch keine Finalteams.</p></div>';
+  h+=`<table><tr><th>Platz</th><th>Team</th><th>Startbonus</th><th>Becher</th><th>Publikum</th><th>Preis</th><th>Total</th></tr>${es.finale.map(z=>{ const t=p[z.team_id]||{};
+    return `<tr><td>${z.platz}.</td><td class="name">Team ${z.nr} · <b>${esc(z.name)}</b></td><td>${fmt(t.bonus)}</td><td>${fmt(t.becher)}</td><td>${fmt(t.publikum)}</td><td>${fmt(t.preis)}</td><td class="fin-gross">${fmt(t.total)}</td></tr>`; }).join('')}</table>
+    <p class="muted" style="font-size:.9em">Gleichstand im Finale: das bessere Team aus der Qualifikation gewinnt. Ab Platz 4 gilt der Stand vor dem Finale. Auf der Leinwand erscheint der Stand erst bei der Siegerehrung.</p></div>`;
+  return h+finSieger(G);
+};
+finKuvert=function(){ toast('Der Kuvert-Druck ist ersetzt durch die Siegerehrung im Reiter Finale.'); };
+</script>
