@@ -1,0 +1,45 @@
+{
+ "_hinweis": "Inhalte fürs Finale. Das sind TESTINHALTE – vor dem Anlass ersetzen. publikum: 4 Entweder-oder-Fragen (a/b). preis: 3 Gegenstände mit geprüftem Preis in CHF und Quelle.",
+ "publikum": [
+  {
+   "frage": "Was passt besser zum Weihnachtsmarkt?",
+   "a": "Glühwein",
+   "b": "Punsch"
+  },
+  {
+   "frage": "Wann packt ihr Geschenke aus?",
+   "a": "Am 24. Dezember",
+   "b": "Am 25. Dezember"
+  },
+  {
+   "frage": "Der Christbaum ist …",
+   "a": "echt",
+   "b": "künstlich"
+  },
+  {
+   "frage": "Was gibt es bei euch an Weihnachten?",
+   "a": "Fondue chinoise",
+   "b": "Etwas anderes"
+  }
+ ],
+ "preis": [
+  {
+   "name": "Testprodukt 1",
+   "text": "Ein Adventskalender mit Schokolade",
+   "preis": 24.9,
+   "quelle": "Testpreis – ersetzen"
+  },
+  {
+   "name": "Testprodukt 2",
+   "text": "Eine Kiste Mandarinen, 5 kg",
+   "preis": 14.5,
+   "quelle": "Testpreis – ersetzen"
+  },
+  {
+   "name": "Testprodukt 3",
+   "text": "Ein Paar Skihandschuhe",
+   "preis": 59.0,
+   "quelle": "Testpreis – ersetzen"
+  }
+ ]
+}
