@@ -41,6 +41,7 @@ body{min-height:100vh}
 
 /* Anmeldung */
 .login{width:100%;max-width:30em;margin:0 auto}
+.login.weit{max-width:52em}
 .login .kicker{margin-bottom:.9em}
 .login .lead{margin:.6em 0 1.6em}
 .login .knopf{margin-top:1em}
@@ -52,6 +53,20 @@ body{min-height:100vh}
 .teamliste button:hover{background:var(--glas2)}
 .teamliste button.wahl{box-shadow:inset 0 0 0 2px var(--blau);background:rgba(73,166,233,.14)}
 .teamliste .pfeil{color:var(--t3);flex:0 0 auto}
+/* Teamnummer wählen */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14.5em,1fr));gap:.7em;margin-top:.4em}
+.tkachel{font:inherit;color:var(--t1);text-align:left;border:0;cursor:pointer;display:flex;align-items:center;gap:.9em;padding:.95em 1.1em;border-radius:1.05em;
+  background:var(--glas);box-shadow:inset 0 0 0 1px var(--linie);transition:background .3s,box-shadow .3s,transform .15s;-webkit-tap-highlight-color:transparent}
+.tkachel:hover{background:var(--glas2)}
+.tkachel:active{transform:scale(.98)}
+.tkachel .tn{flex:0 0 auto;width:2.3em;height:2.3em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.25em;background:var(--blau);color:var(--navy)}
+.tkachel .tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.15em}
+.tkachel .tt b{font-size:1.08em;font-weight:650}
+.tkachel .tt span{color:var(--t2);font-size:.88em}
+.tkachel .pfeil{color:var(--t3);font-size:.82em;text-align:right;flex:0 0 auto;max-width:9em}
+.tkachel.belegt .tn{background:rgba(52,199,89,.2);color:#A8F0BD;box-shadow:inset 0 0 0 1px rgba(52,199,89,.55)}
+.tkachel.wahl{box-shadow:inset 0 0 0 2px var(--blau);background:rgba(73,166,233,.14)}
+.tkachel.wahl .pfeil{color:var(--blau);font-weight:600}
 
 /* Karten */
 .karte{padding:1.5em 1.7em}
@@ -186,10 +201,9 @@ async function post(p,b){
   return j;
 }
 function kopf(){
-  const logo=S?S.logo:logoGesetzt;
   if(S && S.logo!==logoGesetzt){ logoGesetzt=S.logo; $('#logo').innerHTML=S.logo?'<span class="logo-chip"><img src="/logo" alt=""></span>':''; }
-  const tp=$('#teampille'), n=S&&S.team?S.team.name:'';
-  const h=n?`<span class="pille"><span class="punkt" style="color:var(--gruen)"></span><span class="name">${esc(n)}</span></span>`:'';
+  const tp=$('#teampille'), n=S&&S.team?S.team.name:'', nr=S&&S.team?S.team.nr:null;
+  const h=n?`<span class="pille"><span class="punkt" style="color:var(--gruen)"></span><span class="name">${nr?'Team '+nr+' · ':''}${esc(n)}</span></span>`:'';
   if(tp.innerHTML!==h) tp.innerHTML=h;
   const f=$('#fuss'), fh=n?'<button class="knopf leise" onclick="abmelden()">Anderes Team oder Gerät?</button>':'';
   if(f.innerHTML!==fh) f.innerHTML=fh;
@@ -203,7 +217,7 @@ function abmelden(){
 function zeigeCode(msg){
   ansicht='code'; $('#fuss').innerHTML='';
   zeichne(app,`<section class="login mitte">
-    <div class="kicker rein">Willkommen</div>
+    <div class="kicker rein">Willkommen, Team-Captain</div>
     <h1 class="h1 rein" style="--i:1">Spiel-Code eingeben.</h1>
     <p class="lead rein" style="--i:2">Ihr findet ihn gross auf der Leinwand.</p>
     <input id="code" class="feld code rein" style="--i:3" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="0000" value="${esc(code)}">
@@ -215,7 +229,55 @@ function zeigeCode(msg){
     catch(e){ $('#msg').textContent=e.message; $('#weiter').disabled=false; } };
   $('#weiter').onclick=go; $('#code').onkeydown=e=>{ if(e.key==='Enter') go(); }; $('#code').focus();
 }
+async function teamsNeuLaden(msg){
+  try{ const j=await post('/api/team/teams',{code}); zeigeWahl(j,msg); }
+  catch(e){ code=''; sessionStorage.removeItem('spielCode'); zeigeCode(e.message); }
+}
 function zeigeWahl(j,msg){
+  if(!j.vorbereitet) return zeigeWahlFrei(j,msg);
+  ansicht='wahl';
+  const teams=(j.teams||[]).slice().sort((a,b)=>a.nr-b.nr);
+  const kacheln=teams.map((t,i)=>`<button data-id="${esc(t.id)}" class="tkachel rein ${t.belegt?'belegt':''}" style="--i:${Math.min(i+3,12)}">
+      <span class="tn zahl">${t.nr}</span>
+      <span class="tt"><b class="name">${t.belegt?esc(t.name):'Team '+t.nr}</b><span class="name">${t.captain?'Captain: '+esc(t.captain):'&nbsp;'}</span></span>
+      <span class="pfeil">${t.belegt?'angemeldet':'›'}</span></button>`).join('');
+  zeichne(app,`<section class="login weit">
+    <div class="mitte"><div class="kicker rein">Euer Team</div><h1 class="h1 rein" style="--i:1">Welche Nummer hat euer Tisch?</h1>
+    <p class="lead rein" style="--i:2">Die Nummer steht auf der Karte auf eurem Tisch.</p></div>
+    <div class="tgrid">${kacheln||'<p class="lead">Noch keine Teams vorbereitet. Bitte bei der Moderation melden.</p>'}</div>
+    <p class="meldung" id="msg">${esc(msg||'')}</p>
+    <div class="mitte abstand"><button class="knopf leise" id="zurueck">← Anderer Spiel-Code</button></div></section>`,'wahl'+Date.now());
+  app.querySelectorAll('.tkachel').forEach(b=>b.onclick=async()=>{
+    const t=teams.find(x=>x.id===b.dataset.id); if(!t) return;
+    if(!t.belegt){ zeigeName(t); return; }
+    if(!b.classList.contains('wahl')){
+      app.querySelectorAll('.tkachel').forEach(x=>{ x.classList.remove('wahl'); const tt=teams.find(y=>y.id===x.dataset.id); x.querySelector('.pfeil').textContent=tt&&tt.belegt?'angemeldet':'›'; });
+      b.classList.add('wahl'); b.querySelector('.pfeil').textContent='Nochmals tippen: auf diesem Gerät weiterspielen'; return; }
+    try{ const r=await post('/api/team/uebernehmen',{code,team_id:t.id}); setToken(r.token); }catch(e){ $('#msg').textContent=e.message; } });
+  $('#zurueck').onclick=()=>{ code=''; sessionStorage.removeItem('spielCode'); zeigeCode(); };
+}
+function zeigeName(t,msg){
+  ansicht='name';
+  zeichne(app,`<section class="login">
+    <div class="mitte"><div class="kicker rein">Team ${t.nr}${t.captain?' · Captain '+esc(t.captain):''}</div>
+    <h1 class="h1 rein" style="--i:1">Wie heisst euer Team?</h1>
+    <p class="lead rein" style="--i:2">Der Name erscheint auf der Leinwand und in der Rangliste.</p></div>
+    <input id="name" class="feld rein" style="--i:3" placeholder="Euer Teamname" autocomplete="off">
+    <button class="knopf primaer breit rein" style="--i:4" id="neu">Team ${t.nr} anmelden</button>
+    <p class="meldung" id="msg">${esc(msg||'')}</p>
+    <div class="mitte abstand"><button class="knopf leise" id="zurueck">← Andere Nummer</button></div></section>`,'name'+t.id+Date.now());
+  const go=async()=>{ const n=$('#name').value.trim(); if(!n){ $('#msg').textContent='Bitte euren Teamnamen eingeben.'; return; }
+    $('#neu').disabled=true;
+    try{ const r=await post('/api/team/beitreten',{code,team_id:t.id,name:n}); setToken(r.token); }
+    catch(e){ $('#neu').disabled=false;
+      if(e.status===409 && /schon angemeldet/.test(e.message)) teamsNeuLaden(e.message);
+      else if(e.status===403) { code=''; sessionStorage.removeItem('spielCode'); zeigeCode(e.message); }
+      else $('#msg').textContent=e.message; } };
+  $('#neu').onclick=go; $('#name').onkeydown=e=>{ if(e.key==='Enter') go(); }; $('#name').focus();
+  $('#zurueck').onclick=()=>teamsNeuLaden();
+}
+/* Ohne vorbereiteten Tischplan (z. B. zum Testen): Teams melden sich frei an */
+function zeigeWahlFrei(j,msg){
   ansicht='wahl';
   const teams=j.teams||[];
   const neu=j.anmeldung_offen?`<input id="name" class="feld rein" style="--i:3" placeholder="Euer Teamname" autocomplete="off">
@@ -252,7 +314,7 @@ function zeigeVerloren(){
 
 /* ---------- Laden */
 async function laden(){
-  if(!token){ if(ansicht!=='code'&&ansicht!=='wahl') zeigeCode(); return; }
+  if(!token){ if(ansicht!=='code'&&ansicht!=='wahl'&&ansicht!=='name') zeigeCode(); return; }
   try{
     const r=await fetch('/api/team/state?token='+encodeURIComponent(token),{cache:'no-store'});
     if(r.status===401){ $('#netz').style.display='none'; S=null; kopf(); zeigeVerloren(); return; }
@@ -412,7 +474,7 @@ function aktionenHTML(m){
   }
   const st=m.stand; let s='';
   if(m.rolle==='aktiv'){
-    if(a&&a.aus) s=`<div class="status gold"><span class="si">✓</span><span class="st"><b>Ausgestiegen mit ${fmt(st.punkte)} Punkten.</b><span>${a&&a.wahl==null&&m.frage?'':''}</span></span></div>`;
+    if(a&&a.aus) s=`<div class="status gold"><span class="si">✓</span><span class="st"><b>Ausgestiegen mit ${fmt(st.punkte)} Punkten.</b></span></div>`;
     else if(st.status==='aktiv'||st.status==='gewonnen') s=`<div class="status gruen"><span class="si">✓</span><span class="st"><b>Richtig!</b><span>${st.status==='gewonnen'?'Alle Fragen geschafft – ':'Ihr habt jetzt '}${fmt(st.punkte)} Punkte.</span></span></div>`;
     else if(st.status==='raus') s=`<div class="status rot"><span class="si">✕</span><span class="st"><b>Leider falsch.</b><span>Ihr fallt auf ${fmt(st.punkte)} Punkte zurück.</span></span></div>`;
     else s=`<div class="status"><span class="si">–</span><span class="st"><b>Keine Antwort.</b><span>Ihr behaltet ${fmt(st.punkte)} Punkte.</span></span></div>`;

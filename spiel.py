@@ -15,6 +15,9 @@ Benötigte Dateien im selben Ordner:
 Optional:
   logo.svg oder logo.png (auch .jpg/.webp) - wird automatisch angezeigt
 
+Teams: Die Regie legt die Teams vorab an (Tischplan: Nummer, Captain, Personen).
+Der Captain wählt beim Login seine Teamnummer und gibt den Teamnamen ein.
+
 Start lokal:  python spiel.py            (Port 8080)
               python spiel.py 8081       (anderer Port)
 Cloud:        Port aus der Umgebungsvariable PORT (Render setzt sie selbst)
@@ -68,7 +71,7 @@ SPIEL_KEYS = [k for k, _ in SPIELE]
 # Spiele, die das System selbst zählt
 AUTO_SPIELE = [("schaetz", "Schätz-Börse"), ("millionaer", "Millionär")]
 
-LW_MODI = ("willkommen", "programm", "lobby", "erklaerung", "schaetz", "millionaer", "text")
+LW_MODI = ("tischplan", "willkommen", "programm", "lobby", "erklaerung", "schaetz", "millionaer", "text")
 
 STANDARD_REGELN = {
     "punkte_max": 3,          # Punkte bei (fast) genauem Treffer
@@ -195,13 +198,13 @@ def neues_spiel():
 
 
 def neue_leinwand():
-    return {"modus": "willkommen", "rangliste": False, "text": "", "erklaerung": "schaetz", "programm_jetzt": -1}
+    return {"modus": "tischplan", "rangliste": False, "text": "", "erklaerung": "schaetz", "programm_jetzt": -1}
 
 
 def neuer_zustand():
     plan, reserve = vorschlag_listen()
     return {
-        "version": 1, "frisch": True, "spielcode": code_aus_key(), "anmeldung_offen": True, "max_teams": 9,
+        "version": 1, "frisch": True, "spielcode": code_aus_key(), "anmeldung_offen": True, "max_teams": 8,
         "teams": [], "plan": plan, "reserve": reserve, "regeln": dict(STANDARD_REGELN),
         "spiel": neues_spiel(), "antworten": {}, "manuell": {}, "mio": MIO.neu(),
         "leinwand": neue_leinwand(),
@@ -219,6 +222,56 @@ def geaendert():
     S["version"] += 1
     S["frisch"] = False
     COND.notify_all()
+
+
+# ------------------------------------------------------------------ Teams
+
+def neues_team(nr, vorbereitet=True):
+    return {"id": "t" + secrets.token_hex(4), "nr": nr, "name": "Team %d" % nr, "name_gesetzt": False,
+            "token": secrets.token_urlsafe(18), "captain": "", "personen": [], "vorbereitet": vorbereitet}
+
+
+def team_normal(t, i):
+    """Ergänzt fehlende Felder (z. B. bei Sicherungen aus älteren Versionen)."""
+    t.setdefault("id", "t" + secrets.token_hex(4))
+    t.setdefault("token", secrets.token_urlsafe(18))
+    try:
+        t["nr"] = int(t.get("nr") or (i + 1))
+    except (TypeError, ValueError):
+        t["nr"] = i + 1
+    t.setdefault("captain", "")
+    if not isinstance(t.get("personen"), list):
+        t["personen"] = []
+    t.setdefault("vorbereitet", False)
+    t.setdefault("name_gesetzt", True)
+    if not t.get("name"):
+        t["name"], t["name_gesetzt"] = "Team %d" % t["nr"], False
+    return t
+
+
+def teams_ordnen():
+    for i, t in enumerate(S["teams"]):
+        team_normal(t, i)
+    S["teams"].sort(key=lambda t: t["nr"])
+
+
+def vorbereitet():
+    return any(t.get("vorbereitet") for t in S["teams"])
+
+
+def personen_liste(t):
+    """Personennummern für die Losziehung: Captain = 1, danach in der Reihenfolge des Tischplans."""
+    liste = []
+    if t.get("captain"):
+        liste.append({"nr": 1, "name": t["captain"], "captain": True})
+    for p in t.get("personen", []):
+        liste.append({"nr": len(liste) + 1, "name": p, "captain": False})
+    return liste
+
+
+def name_pruefen(name, selbst=None):
+    if any(x is not selbst and x["name"].casefold() == name.casefold() for x in S["teams"]):
+        raise Fehler("Diesen Teamnamen gibt es schon. Bitte einen anderen wählen.", 409)
 
 
 # ------------------------------------------------------------------ Hilfen
@@ -323,12 +376,13 @@ def zahl(v):
 def punkte_tabelle():
     mio = MIO.berechne(S["mio"], S["teams"])
     rows = []
-    for nr, t in enumerate(S["teams"], 1):
+    for i, t in enumerate(S["teams"], 1):
         man = S["manuell"].get(t["id"], {})
         teile = {"schaetz": schaetz_punkte(t["id"]), "millionaer": mio.get(t["id"], {}).get("total", 0)}
         for k in SPIEL_KEYS:
             teile[k] = man.get(k, 0) or 0
-        rows.append({"id": t["id"], "nr": nr, "name": t["name"], "teile": teile, "total": zahl(sum(teile.values()))})
+        rows.append({"id": t["id"], "nr": t.get("nr", i), "name": t["name"], "teile": teile,
+                     "total": zahl(sum(teile.values()))})
     return rows
 
 
@@ -439,7 +493,7 @@ def sicht_team(t):
     s = szene()
     if s not in ("schaetz", "millionaer", "erklaerung"):
         s = "willkommen"
-    out = {"team": {"id": t["id"], "name": t["name"]}, "szene": s, "logo": bool(LOGO)}
+    out = {"team": {"id": t["id"], "nr": t.get("nr"), "name": t["name"]}, "szene": s, "logo": bool(LOGO)}
     if s == "schaetz":
         out["schaetz"] = schaetz_team(t)
     elif s == "millionaer":
@@ -478,14 +532,23 @@ def schaetz_leinwand():
     return out
 
 
+def tischplan_sicht():
+    return {"teams": [{"id": t["id"], "nr": t["nr"], "name": t["name"], "belegt": bool(t.get("name_gesetzt")),
+                       "online": online(t["id"]), "personen": personen_liste(t)} for t in S["teams"]],
+            "spielcode": S["spielcode"] if S["anmeldung_offen"] else None}
+
+
 def sicht_leinwand():
     pruefe_zeit()
     lw = S["leinwand"]
     s = szene()
     if lw["rangliste"] and S["spiel"]["phase"] != "frage" and S["mio"]["phase"] != "frage":
         s = "rangliste"
-    out = {"szene": s, "logo": bool(LOGO), "teams": [{"id": t["id"], "name": t["name"]} for t in S["teams"]]}
-    if s == "lobby":
+    out = {"szene": s, "logo": bool(LOGO),
+           "teams": [{"id": t["id"], "nr": t.get("nr"), "name": t["name"]} for t in S["teams"]]}
+    if s == "tischplan":
+        out["tisch"] = tischplan_sicht()
+    elif s == "lobby":
         out["spielcode"] = S["spielcode"] if S["anmeldung_offen"] else None
         out["anmeldung_offen"] = S["anmeldung_offen"]
     elif s in ("willkommen", "programm"):
@@ -498,7 +561,7 @@ def sicht_leinwand():
     elif s == "millionaer":
         out["mio"] = MIO.sicht_leinwand(S["mio"], S["teams"])
     elif s == "rangliste":
-        out["rangliste"] = [{"rang": r["rang"], "name": r["name"], "total": r["total"]} for r in rangliste()]
+        out["rangliste"] = [{"rang": r["rang"], "nr": r["nr"], "name": r["name"], "total": r["total"]} for r in rangliste()]
     elif s == "text":
         out["text"] = lw["text"]
     return out
@@ -537,23 +600,36 @@ def pruefe_code(b, ip):
 
 def t_teams(b, ip):
     pruefe_code(b, ip)
-    return {"teams": [{"id": t["id"], "name": t["name"]} for t in S["teams"]],
-            "anmeldung_offen": S["anmeldung_offen"]}, False
+    return {"teams": [{"id": t["id"], "nr": t["nr"], "name": t["name"], "captain": t.get("captain", ""),
+                       "belegt": bool(t.get("name_gesetzt"))} for t in S["teams"]],
+            "anmeldung_offen": S["anmeldung_offen"], "vorbereitet": vorbereitet()}, False
 
 
 def t_beitreten(b, ip):
     pruefe_code(b, ip)
     name = saeubern(b.get("name"))
     if not name:
-        raise Fehler("Bitte einen Teamnamen eingeben.")
-    if any(t["name"].casefold() == name.casefold() for t in S["teams"]):
-        raise Fehler("Diesen Namen gibt es schon. Ist das euer Team? Dann unten bei «Unser Team ist schon "
-                     "angemeldet» auswählen. Sonst bitte einen anderen Namen wählen.", 409)
+        raise Fehler("Bitte euren Teamnamen eingeben.")
+    tid = b.get("team_id")
+    if tid:
+        t = team_by_id(tid)
+        if not t:
+            raise Fehler("Dieses Team gibt es nicht mehr.", 404)
+        if t.get("name_gesetzt"):
+            raise Fehler("Team %d ist schon angemeldet. Tippt in der Liste auf Team %d, um auf diesem Gerät "
+                         "weiterzuspielen." % (t["nr"], t["nr"]), 409)
+        name_pruefen(name, t)
+        t["name"], t["name_gesetzt"] = name, True
+        return {"token": t["token"], "name": name}, True
+    if vorbereitet():
+        raise Fehler("Bitte zuerst eure Teamnummer wählen.", 409)
+    name_pruefen(name)
     if not S["anmeldung_offen"]:
         raise Fehler("Die Anmeldung ist geschlossen. Bitte bei der Moderation melden.", 403)
     if len(S["teams"]) >= S["max_teams"]:
         raise Fehler("Es sind schon alle Plätze vergeben. Bitte bei der Moderation melden.", 403)
-    t = {"id": "t" + secrets.token_hex(4), "name": name, "token": secrets.token_urlsafe(18)}
+    t = neues_team(max([x["nr"] for x in S["teams"]] or [0]) + 1, vorbereitet=False)
+    t["name"], t["name_gesetzt"] = name, True
     S["teams"].append(t)
     return {"token": t["token"], "name": name}, True
 
@@ -563,6 +639,8 @@ def t_uebernehmen(b, ip):
     t = team_by_id(b.get("team_id"))
     if not t:
         raise Fehler("Dieses Team gibt es nicht mehr.", 404)
+    if not t.get("name_gesetzt"):
+        raise Fehler("Team %d ist noch nicht angemeldet. Tippt auf die Nummer und gebt euren Teamnamen ein." % t["nr"], 409)
     return {"token": t["token"], "name": t["name"]}, False
 
 
@@ -837,6 +915,65 @@ def r_leinwand(b):
         lw["programm_jetzt"] = max(-1, min(n, anzahl - 1))
 
 
+def r_tischplan(b):
+    """Text: eine Zeile pro Team (Zeile 1 = Team 1). Zuerst Captain, dann weitere Personen.
+    Trennzeichen: Komma, Semikolon oder Tab (aus Excel kopiert)."""
+    zeilen = str(b.get("text") or "").replace("\r", "").split("\n")
+    while zeilen and not zeilen[-1].strip():
+        zeilen.pop()
+    if not zeilen:
+        raise Fehler("Der Tischplan ist leer. Bitte pro Team eine Zeile eingeben.")
+    if len(zeilen) > 50:
+        raise Fehler("Höchstens 50 Teams.")
+    bestehend = {t["nr"]: t for t in S["teams"]}
+    neu = []
+    for i, z in enumerate(zeilen):
+        nr = i + 1
+        namen = [saeubern(x) for x in re.split(r"[;,\t]", z)]
+        namen = [x for x in namen if x]
+        t = bestehend.pop(nr, None) or neues_team(nr)
+        t["vorbereitet"] = True
+        t["captain"] = namen[0] if namen else ""
+        t["personen"] = namen[1:]
+        neu.append(t)
+    for t in bestehend.values():          # Teams mit höherer Nummer: nur behalten, wenn schon angemeldet
+        if t.get("name_gesetzt"):
+            neu.append(t)
+        else:
+            for antw in S["antworten"].values():
+                antw.pop(t["id"], None)
+            S["manuell"].pop(t["id"], None)
+            MIO.team_entfernen(S["mio"], t["id"])
+    S["teams"] = neu
+    S["max_teams"] = max(S["max_teams"], len(zeilen))
+    teams_ordnen()
+
+
+def r_teams_anlegen(b):
+    try:
+        n = int(b.get("anzahl", 8))
+    except (TypeError, ValueError):
+        raise Fehler("Ungültige Zahl.")
+    if not 1 <= n <= 50:
+        raise Fehler("Bitte eine Zahl zwischen 1 und 50.")
+    vorhanden = {t["nr"] for t in S["teams"]}
+    for nr in range(1, n + 1):
+        if nr not in vorhanden:
+            S["teams"].append(neues_team(nr))
+    for t in S["teams"]:
+        if t["nr"] <= n:
+            t["vorbereitet"] = True
+    S["max_teams"] = max(S["max_teams"], n)
+    teams_ordnen()
+
+
+def r_team_login_reset(b):
+    t = team_by_id(b.get("team_id"))
+    if not t:
+        raise Fehler("Unbekanntes Team.")
+    t.update(name="Team %d" % t["nr"], name_gesetzt=False, token=secrets.token_urlsafe(18))
+
+
 def r_team_umbenennen(b):
     t = team_by_id(b.get("team_id"))
     if not t:
@@ -844,9 +981,8 @@ def r_team_umbenennen(b):
     name = saeubern(b.get("name"))
     if not name:
         raise Fehler("Der Name darf nicht leer sein.")
-    if any(x is not t and x["name"].casefold() == name.casefold() for x in S["teams"]):
-        raise Fehler("Diesen Namen gibt es schon.")
-    t["name"] = name
+    name_pruefen(name, t)
+    t["name"], t["name_gesetzt"] = name, True
 
 
 def r_team_loeschen(b):
@@ -906,7 +1042,7 @@ def r_import(b):
     neu["spiel"] = dict(neues_spiel(), **(d.get("spiel") or {}))
     neu["leinwand"] = dict(neue_leinwand(), **(d.get("leinwand") or {}))
     if neu["leinwand"]["modus"] not in LW_MODI:
-        neu["leinwand"]["modus"] = "willkommen"
+        neu["leinwand"]["modus"] = "tischplan"
     neu["mio"] = MIO.importieren(d.get("mio"))
     neu["plan"] = [x for x in neu["plan"] if x in FMAP]
     neu["reserve"] = [x for x in neu["reserve"] if x in FMAP and x not in neu["plan"]]
@@ -916,6 +1052,7 @@ def r_import(b):
     neu["version"] = S["version"]
     S.clear()
     S.update(neu)
+    teams_ordnen()
 
 
 def r_reset_spiel(b):
@@ -925,6 +1062,17 @@ def r_reset_spiel(b):
 
 
 def r_reset_alles(b):
+    """Punkte und Logins löschen. Der Tischplan (Nummern, Captains, Personen) bleibt."""
+    r_reset_spiel(b)
+    bleiben = []
+    for t in S["teams"]:
+        if t.get("vorbereitet"):
+            t.update(name="Team %d" % t["nr"], name_gesetzt=False, token=secrets.token_urlsafe(18))
+            bleiben.append(t)
+    S["teams"], S["anmeldung_offen"] = bleiben, True
+
+
+def r_tischplan_loeschen(b):
     r_reset_spiel(b)
     S["teams"], S["anmeldung_offen"] = [], True
 
@@ -943,9 +1091,10 @@ REGIE_AKTIONEN = {
     "regeln": r_regeln, "frage_zeigen": r_frage_zeigen, "zeit_plus": r_zeit_plus, "schliessen": r_schliessen,
     "aufloesen": r_aufloesen, "naechste": r_naechste, "zurueck": r_zurueck, "abbrechen": r_abbrechen,
     "ersetzen": r_ersetzen, "antwort_setzen": r_antwort_setzen, "leinwand": r_leinwand,
+    "tischplan": r_tischplan, "teams_anlegen": r_teams_anlegen, "team_login_reset": r_team_login_reset,
     "team_umbenennen": r_team_umbenennen, "team_loeschen": r_team_loeschen, "anmeldung": r_anmeldung,
     "max_teams": r_max_teams, "neuer_code": r_neuer_code, "punkte": r_punkte, "import": r_import,
-    "reset_spiel": r_reset_spiel, "reset_alles": r_reset_alles,
+    "reset_spiel": r_reset_spiel, "reset_alles": r_reset_alles, "tischplan_loeschen": r_tischplan_loeschen,
 }
 for _n in MIO_AKTIONEN:
     REGIE_AKTIONEN["mio_" + _n] = r_mio(_n)
@@ -962,7 +1111,7 @@ def lw_ok(k):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Spiel/2"
+    server_version = "Spiel/3"
 
     def log_message(self, *args):
         pass
