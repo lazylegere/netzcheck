@@ -151,3 +151,53 @@ const _renderOhneTon=render;
 render=function(){ _renderOhneTon(); tonPruefen(); };
 tonHinweis();
 </script>
+<style>
+/* Tischplan: Titel links (zweizeilig), Captain-Hinweis rechts. Nichts wird abgeschnitten. */
+.tp-kopf{grid-template-columns:auto minmax(0,1fr)!important;gap:2.8em!important;align-items:center!important;margin-bottom:1.5em!important}
+.tp-kopf .hero{font-size:3.6em!important;line-height:1.02!important;white-space:nowrap}
+.tp-cap{justify-content:space-between;min-width:0;gap:2em!important;padding:1.1em 1.6em!important}
+.tp-cap .tpc-t{max-width:none!important;min-width:0;flex:1 1 auto}
+.tp-cap .tpc-t span{overflow-wrap:anywhere}
+.tp-cap .code-box{flex:0 0 auto}
+.tp-cap .ziffern span{font-size:2.3em!important}
+.tp-leer{color:var(--t2);font-size:1.05em}
+</style>
+<script>
+/* Tischplan neu: 8 Tische auch wenn noch kein Tischplan eingefügt ist, Titel ohne Abschneiden */
+SZENEN.tischplan=function(){
+  const T=((S.tisch||{}).teams)||[], code=(S.tisch||{}).spielcode;
+  const byNr={}; T.forEach(t=>byNr[t.nr]=t);
+  const n=T.length?Math.max(...T.map(t=>t.nr)):8;
+  const pro=Math.ceil(n/2);
+  const oben=Array.from({length:pro},(_,i)=>i+1);
+  const unten=Array.from({length:n-pro},(_,i)=>n-i);
+  const kachel=(nr,i)=>{ const t=byNr[nr];
+    if(!t) return `<div class="tisch glas rein" style="--i:${i+3}"><div class="tk"><span class="tn zahl">${nr}</span><span class="tname name offen">Team ${nr}</span></div></div>`;
+    const pers=(t.personen||[]).map(p=>`<li class="${p.captain?'cap':''}"><span class="pn">${p.nr}</span><span class="name">${esc(p.name)}</span>${p.captain?'<span class="cpille">Captain</span>':'<span></span>'}</li>`).join('');
+    return `<div class="tisch glas rein ${t.belegt?'ok':''}" style="--i:${i+3}" data-nr="${nr}"><div class="tk"><span class="tn zahl">${nr}</span>
+      <span class="tname name ${t.belegt?'':'offen'}">${t.belegt?esc(t.name):'Team '+nr}</span>${t.belegt?'<span class="tok">✓</span>':''}</div>
+      ${pers?`<ol class="pers">${pers}</ol>`:''}</div>`; };
+  const reihe=(liste,off)=>liste.map((nr,i)=>kachel(nr,off+i)).join('');
+  const angemeldet=T.filter(t=>t.belegt).length;
+  const cap= code ? `<div class="tp-cap glas rein" style="--i:1"><div class="tpc-t"><b>Team-Captains</b>
+      <span>Laptop mit dem Handy-Hotspot verbinden und hier einloggen:</span><span class="url">${esc(location.host)}</span></div>
+      <div class="code-box"><div class="kicker">Spiel-Code</div><div class="ziffern">${[...code].map((d,i)=>`<span class="pop" style="--i:${i+3}">${esc(d)}</span>`).join('')}</div></div></div>`
+    : `<div class="tp-cap glas rein" style="--i:1"><div class="tpc-t"><b>Alle Teams sind angemeldet.</b><span>Gleich geht es los.</span></div></div>`;
+  const fuss= T.length ? `<span class="pille ${angemeldet===T.length?'gruen':'blau'}"><span class="punkt"></span>${angemeldet} von ${T.length} Teams angemeldet</span>`
+    : `<span class="tp-leer">Der Tischplan ist noch leer – in der Regie unter «Teams & Tischplan» einfügen.</span>`;
+  return [`<div class="tp"><div class="tp-kopf"><div><div class="kicker rein">Herzlich willkommen</div><h1 class="hero rein" style="--i:1">Sucht euren<br>Platz.</h1></div>${cap}</div>
+    <div class="saal"><div class="lw-balken rein" style="--i:2"><span>Leinwand</span></div>
+      <div class="tische" style="grid-template-columns:repeat(${pro},minmax(0,1fr))">${reihe(oben,0)}${reihe(unten,pro)}</div></div>
+    <div class="tp-fuss rein" style="--i:12" id="tp_n" data-live>${fuss}</div></div>`,
+    'tp2'+JSON.stringify(T.map(t=>[t.nr,t.name,t.belegt,t.personen]))+(code||'-')];
+};
+
+/* Grösse zuverlässiger anpassen: auch nach dem Szenenwechsel und wenn Inhalte nachträglich erscheinen */
+(function(){
+  let tm=null; const nochmal=()=>{ clearTimeout(tm); tm=setTimeout(fit,40); };
+  new MutationObserver(nochmal).observe(app,{childList:true,subtree:true,characterData:true});
+  if(window.ResizeObserver) new ResizeObserver(nochmal).observe(document.getElementById('buehne'));
+  const vorher=render;
+  render=function(){ vorher(); setTimeout(fit,450); setTimeout(fit,1100); };
+})();
+</script>
