@@ -1,0 +1,57 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000B30"><title>Publikums-Tipp</title>
+<style>/*DESIGN*/
+html{font-size:clamp(16px,4.2vw,22px)}
+body{min-height:100vh}
+.pw{position:relative;z-index:2;max-width:30em;margin:0 auto;padding:1.6em 1.3em 2.4em;min-height:100vh;display:flex;flex-direction:column}
+.pw .kopf{display:flex;justify-content:space-between;align-items:center;margin-bottom:2em}
+.pw .kopf img{height:2.2em}
+.pw main{flex:1;display:flex;flex-direction:column;justify-content:center}
+.pk{font-size:.8em;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--blau)}
+.pt{font-size:2.1em;font-weight:700;letter-spacing:-.03em;line-height:1.12;margin:.35em 0 .3em}
+.pl{color:var(--t2);font-size:1.1em;line-height:1.45}
+.pb{display:grid;gap:.9em;margin-top:1.6em}
+.pb button{font:inherit;font-size:1.3em;font-weight:700;color:var(--t1);text-align:left;border:0;border-radius:.9em;padding:1.05em 1.1em;cursor:pointer;
+  background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);display:flex;gap:.8em;align-items:center;transition:box-shadow .25s,background .25s}
+.pb button .bu{width:1.8em;height:1.8em;border-radius:.45em;display:flex;align-items:center;justify-content:center;background:var(--blau);color:var(--navy);flex:0 0 auto;font-size:.85em}
+.pb button.an{background:rgba(73,166,233,.22);box-shadow:inset 0 0 0 2px var(--blau),0 0 0 .3em rgba(73,166,233,.2)}
+.pok{margin-top:1.2em;color:var(--t2);text-align:center;min-height:1.4em}
+.pok b{color:var(--t1)}
+.pfehler{color:#ff8a8a;text-align:center;margin-top:.8em;min-height:1.2em}
+</style></head><body><div class="bg"><i></i></div>
+<div class="pw"><div class="kopf"><img src="/logo.png" alt="" onerror="this.style.display='none'"><span class="pk">Publikums-Tipp</span></div>
+<main id="p_app"><div class="pl">Lade …</div></main><div class="pfehler" id="p_err"></div></div>
+<script>
+(function(){
+  function pe(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  let voter=localStorage.getItem('pubVoter');
+  if(!voter||!/^[A-Za-z0-9_-]{8,40}$/.test(voter)){ const z='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; voter=''; const a=new Uint32Array(20); (window.crypto||{getRandomValues:x=>x.map(()=>Math.random()*1e9)}).getRandomValues(a); a.forEach(n=>voter+=z[n%z.length]); localStorage.setItem('pubVoter',voter); }
+  let D=null, key='', fehler=0, sendet=false;
+  const app=document.getElementById('p_app'), err=document.getElementById('p_err');
+  async function api(a,b){ const r=await fetch('/api/team/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({voter},b||{}))});
+    let j={}; try{ j=await r.json(); }catch(e){} if(!r.ok) throw new Error(j.fehler||('Fehler '+r.status)); return j; }
+  function zeichnen(){
+    const k=JSON.stringify([D.aktiv,D.index,D.phase,D.meine]); if(k===key) return; key=k;
+    if(!D.aktiv){
+      app.innerHTML= D.phase==='tipps'||D.phase==='resultat'
+        ? `<div class="pk">Frage ${D.index+1} von ${D.anzahl}</div><div class="pt">Abstimmung geschlossen.</div><div class="pl">Schaut auf die Leinwand – gleich kommt das Resultat.</div>`
+        : `<div class="pk">Finale</div><div class="pt">Gleich geht es los.</div><div class="pl">Lasst diese Seite offen. Sobald die nächste Frage kommt, erscheint sie hier.</div>`;
+      return;
+    }
+    const q=D.frage, b=w=>`<button class="${D.meine===w?'an':''}" data-w="${w}"><span class="bu">${w.toUpperCase()}</span><span>${pe(q[w])}</span></button>`;
+    app.innerHTML=`<div class="pk">Frage ${D.index+1} von ${D.anzahl}</div><div class="pt">${pe(q.frage)}</div><div class="pl">Was meint ihr? Stimmt ab.</div>
+      <div class="pb">${b('a')}${b('b')}</div><div class="pok">${D.meine?'✓ <b>Deine Stimme: '+D.meine.toUpperCase()+'</b> – bis zum Schluss änderbar.':''}</div>`;
+    app.querySelectorAll('.pb button').forEach(x=>x.onclick=()=>stimme(x.dataset.w));
+  }
+  async function stimme(w){
+    if(sendet) return; sendet=true; err.textContent='';
+    try{ await api('pub_stimme',{wahl:w}); await laden(); }catch(e){ err.textContent=e.message; } finally{ sendet=false; }
+  }
+  async function laden(){
+    try{ D=await api('pub_stand'); fehler=0; err.textContent=''; zeichnen(); }
+    catch(e){ fehler++; if(fehler>=3) err.textContent='Keine Verbindung – versuche erneut …'; }
+  }
+  laden(); setInterval(laden,1500);
+})();
+</script></body></html>

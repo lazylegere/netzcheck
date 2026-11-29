@@ -1,0 +1,172 @@
+<style>
+.fin-slot{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;margin:6px 0}
+.fin-slot select{width:100%}
+.fin-balken{height:26px;border-radius:6px;background:#e3e8f0;overflow:hidden;margin:4px 0 10px}
+.fin-balken div{height:100%;background:var(--sc-navy);color:#fff;font-weight:700;font-size:.85em;display:flex;align-items:center;padding-left:8px;white-space:nowrap}
+.fin-balken.b div{background:var(--sc-blau);color:var(--sc-navy)}
+.fin-qr{width:150px;height:150px;image-rendering:pixelated;border:1px solid #e3e8f0;border-radius:8px;background:#fff}
+.fin-teile button{min-width:130px}
+tr.fin-sieg{background:#eaf7ee}
+.fin-gross{font-size:1.3em;font-weight:800}
+</style>
+<script>
+/* Reiter «Finale» in der Regie */
+(function(){
+  const i=TABS.findIndex(t=>t[0]==='bau');
+  TABS.splice(i<0?TABS.length:i+1,0,['fin','Finale']);
+  SZENEN.finale='Finale';
+  if(localStorage.getItem('regieTab')==='fin') tab='fin';
+})();
+const FIN_TEILE=[['start','Finalteams'],['becher','Becher-Flip'],['publikum','Publikums-Tipp'],['preis','Preisschätzen'],['ende','Schluss']];
+const FIN_PUB_PH={bereit:'noch nicht offen',offen:'Abstimmung läuft',tipps:'Tipps aufgedeckt',resultat:'aufgelöst'};
+const FIN_PREIS_PH={bereit:'noch nicht offen',offen:'Teams tippen',aufgedeckt:'Tipps aufgedeckt',aufgeloest:'aufgelöst'};
+function fA(a,b){ return aktion('fin_'+a,b||{}); }
+function finChf(x){ return x==null?'–':'CHF '+Number(x).toLocaleString('de-CH',{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2}); }
+function finName(tid){ const r=(S.punkte||[]).find(x=>x.id===tid); return r?('Team '+r.nr+' · '+r.name):'?'; }
+
+function finTeams(G){
+  const rows=S.punkte||[];
+  let h=`<div class="karte"><h3 style="margin-top:0">1 · Finalteams</h3>`;
+  if(!G.bestaetigt){
+    h+=`<p class="muted">Vorschlag aus dem Gesamtstand (Top 4 zur Kontrolle). Platz 1 bekommt ${G.regeln.bonus[0]}, Platz 2 ${G.regeln.bonus[1]}, Platz 3 ${G.regeln.bonus[2]} Punkte Startbonus.</p>
+      <table><tr><th>Rang</th><th>Team</th><th>Punkte</th></tr>${G.vorschlag.map(v=>`<tr><td>${v.rang}.</td><td class="name">Team ${v.nr} · <b>${esc(v.name)}</b></td><td>${fmt(v.total)}</td></tr>`).join('')}</table>
+      ${G.gleichstand_platz3?`<div class="banner" style="margin-top:10px">⚠ <b>Gleichstand um Platz 3.</b> Entscheidet (z. B. Sandro) und wählt Platz 3 unten von Hand.</div>`:''}
+      <div style="margin-top:12px">${[0,1,2].map(i=>{ const cur=G.finalisten[i]||'';
+        return `<div class="fin-slot"><b>Platz ${i+1}</b><select onchange="if(this.value) fA('setzen',{platz:${i},team_id:this.value})"><option value="">– Team wählen –</option>${rows.map(r=>`<option value="${r.id}" ${r.id===cur?'selected':''}>Team ${r.nr} · ${esc(r.name)} (${fmt(r.total)} P.)</option>`).join('')}</select></div>`; }).join('')}</div>
+      <div class="knopf"><button class="sek" onclick="fA('vorschlag')">Vorschlag übernehmen</button>
+      <button class="gross ok" ${G.finalisten.length===3?'':'disabled'} onclick="if(confirm('Diese drei Teams ins Finale schicken? Danach ist die Auswahl gesperrt.')) fA('bestaetigen')">Finalteams bestätigen</button></div>`;
+  } else {
+    h+=`<table><tr><th>Qualifikation</th><th>Team</th><th>Status</th><th>Startbonus</th></tr>${G.finalisten.map(f=>`<tr><td>${f.qual_platz}.</td><td class="name">Team ${f.nr} · <b>${esc(f.name)}</b></td><td>${onl(f.team_id)}</td><td><b>+${fmt(f.bonus)}</b></td></tr>`).join('')}</table>
+      <p class="muted" style="font-size:.9em">Die Leinwand zeigt die Finalteams nach Teamnummer. Wer welchen Startbonus hat, bleibt geheim.</p>`;
+  }
+  return h+'</div>';
+}
+function finTeileLeiste(G){
+  return `<div class="karte"><div class="zeile fin-teile"><b>Leinwand:</b>${FIN_TEILE.map(([k,n])=>`<button class="${E.leinwand.modus==='finale'&&G.teil===k?'':'sek'}" ${k!=='start'&&!G.bestaetigt?'disabled':''} onclick="fA('teil',{teil:'${k}'})">${n}</button>`).join('')}
+    <button class="sek" onclick="aktion('leinwand',{modus:'erklaerung',erklaerung:'finale'})">Erklärung Finale</button></div></div>`;
+}
+function finBecher(G){
+  const im=G.becher.ziel.map(z=>z.team_id), R=G.regeln.becher;
+  let h=`<div class="karte"><h3 style="margin-top:0">2 · Becher-Flip <span class="muted" style="font-weight:400">· ${G.regeln.laeufer} Läufer pro Team</span></h3>
+    <p class="muted">Klicke die Teams in der Reihenfolge an, in der der letzte Läufer zurück ist. Die Leinwand zeigt jeden Platz sofort.</p><div class="knopf">`;
+  h+=G.finalisten.filter(f=>!im.includes(f.team_id)).map(f=>`<button class="gross" onclick="fA('becher_ziel',{team_id:'${f.team_id}'})">Team ${f.nr} · ${esc(f.name)} im Ziel</button>`).join('')||'<span class="muted">Alle Teams sind im Ziel.</span>';
+  h+=`</div><table><tr><th>Platz</th><th>Team</th><th>Punkte</th></tr>${G.becher.ziel.map((z,i)=>`<tr><td>${i+1}.</td><td class="name">Team ${z.nr} · <b>${esc(z.name)}</b></td><td><b>+${fmt(R[i]||0)}</b></td></tr>`).join('')||'<tr><td colspan="3" class="muted">Noch niemand im Ziel.</td></tr>'}</table>
+    <div class="knopf"><button class="sek" ${im.length?'':'disabled'} onclick="fA('becher_rueckgaengig')">Letzten Eintrag rückgängig</button>
+    <button class="sek" ${im.length?'':'disabled'} onclick="if(confirm('Becher-Flip neu starten?')) fA('becher_reset')">Becher-Flip neu</button></div></div>`;
+  return h;
+}
+function finPub(G){
+  const P=G.pub, q=P.frage, r=P.resultat||{a:0,b:0,anzahl:0,pa:0,pb:0};
+  let h=`<div class="karte"><h3 style="margin-top:0">3 · Publikums-Tipp</h3>`;
+  if(!P.anzahl) return h+`<p>In <b>finale.json</b> gibt es keine Publikums-Fragen.</p></div>`;
+  h+=`<div class="chips">${P.alle.map((x,i)=>`<span class="chip ${i===P.index?'cur':P.aufgeloest.includes(i)?'done':''}" style="cursor:pointer" onclick="fA('pub_frage',{index:${i}})">${i+1}${P.aufgeloest.includes(i)?' ✓':''}</span>`).join('')}</div>
+    <div class="muted" style="margin-top:10px">Frage ${P.index+1} von ${P.anzahl} · <b>${FIN_PUB_PH[P.phase]||P.phase}</b></div>
+    <div class="fragegross">${esc(q?q.frage:'')}</div>`;
+  let b='';
+  if(P.phase==='bereit') b=`<button class="gross" ${G.bestaetigt?'':'disabled'} onclick="fA('pub_oeffnen')">▶ Abstimmung öffnen</button>`;
+  if(P.phase==='offen') b=`<button class="gross" onclick="fA('pub_tipps')">Abstimmung schliessen und Tipps zeigen</button>`;
+  if(P.phase==='tipps') b=`<button class="gross ok" onclick="fA('pub_aufloesen')">Resultat zeigen</button>`;
+  if(P.phase==='resultat') b=(P.index<P.anzahl-1?`<button class="gross" onclick="fA('pub_naechste')">▶ Nächste Frage</button>`:`<button class="gross ok" onclick="fA('teil',{teil:'preis'})">Weiter zum Preisschätzen</button>`)
+    +`<button class="sek" onclick="fA('pub_zuruecknehmen')">Auflösung zurücknehmen</button>`;
+  h+=`<div class="knopf">${b}</div>`;
+  h+=`<div style="display:grid;grid-template-columns:1fr 170px;gap:16px;align-items:start;margin-top:6px"><div>
+    <b>Publikum: ${r.anzahl} Stimmen</b> <span class="muted">(nur du siehst das live)</span>
+    <div class="muted">A · ${esc(q?q.a:'')}</div><div class="fin-balken"><div style="width:${Math.max(r.pa,8)}%">${r.a} · ${r.pa} %</div></div>
+    <div class="muted">B · ${esc(q?q.b:'')}</div><div class="fin-balken b"><div style="width:${Math.max(r.pb,8)}%">${r.b} · ${r.pb} %</div></div>
+    <div class="zeile"><b>Rückfallebene (Handzeichen):</b>
+      ${[['a','A gewinnt'],['b','B gewinnt'],['gleich','Gleichstand'],['auto','automatisch']].map(([w,n])=>`<button class="${(P.manuell||'auto')===w?'':'sek'}" onclick="fA('pub_manuell',{wahl:'${w}'})">${n}</button>`).join('')}</div>
+    ${r.manuell?'<div class="warnung">Das Resultat ist von Hand gesetzt.</div>':''}</div>
+    <div>${G.qr?`<img class="fin-qr" src="${G.qr}" alt="QR-Code"><div class="muted" style="font-size:.85em">${esc(location.host)}/publikum</div>`:'<span class="muted">qr_publikum.png fehlt</span>'}</div></div>`;
+  h+=`<table style="margin-top:10px"><tr><th>Finalteam</th><th>Tipp</th><th>Von Hand setzen</th></tr>${G.finalisten.map(f=>{ const w=(P.tipps_roh||{})[f.team_id];
+    return `<tr><td class="name">Team ${f.nr} · <b>${esc(f.name)}</b> ${onl(f.team_id)}</td><td><b>${w?w.toUpperCase():'–'}</b></td>
+      <td><button class="sek" onclick="fA('pub_tipp_setzen',{team_id:'${f.team_id}',wahl:'a'})">A</button> <button class="sek" onclick="fA('pub_tipp_setzen',{team_id:'${f.team_id}',wahl:'b'})">B</button> <button class="sek" onclick="fA('pub_tipp_setzen',{team_id:'${f.team_id}',wahl:''})">–</button></td></tr>`; }).join('')}</table></div>`;
+  return h;
+}
+function finPreisEingeben(tid){
+  const p=prompt('Preis-Tipp in CHF für «'+finName(tid)+'»:\n(leer = Tipp löschen)',''); if(p===null) return;
+  if(!p.trim()){ fA('preis_setzen',{team_id:tid,preis:''}); return; }
+  const e=prompt('Einsatz ('+S.fin.regeln.einsatz_min+' bis '+S.fin.regeln.einsatz_max+' Punkte):','1'); if(e===null) return;
+  fA('preis_setzen',{team_id:tid,preis:p,einsatz:e});
+}
+function finPreis(G){
+  const P=G.preis, it=P.item;
+  let h=`<div class="karte"><h3 style="margin-top:0">4 · Preisschätzen</h3>`;
+  if(!P.anzahl) return h+`<p>In <b>finale.json</b> gibt es keine Gegenstände.</p></div>`;
+  h+=`<div class="chips">${P.alle.map((x,i)=>`<span class="chip ${i===P.index?'cur':P.aufgeloest.includes(i)?'done':''}" style="cursor:pointer" onclick="fA('preis_runde',{index:${i}})">${i+1}. ${esc(x.name)}${P.aufgeloest.includes(i)?' ✓':''}</span>`).join('')}</div>
+    <div class="muted" style="margin-top:10px">Runde ${P.index+1} von ${P.anzahl} · <b>${FIN_PREIS_PH[P.phase]||P.phase}</b> · ${P.getippt} von ${G.finalisten.length} haben getippt</div>
+    <div class="fragegross">${esc(it?it.name:'')}</div>${it&&it.text?`<div>${esc(it.text)}</div>`:''}
+    <div style="margin-top:6px">Echter Preis: <span class="lsg">${finChf(P.loesung&&P.loesung.preis)}</span> ${P.loesung&&P.loesung.quelle?`<span class="muted">· Quelle: ${esc(P.loesung.quelle)}</span>`:''}</div>`;
+  let b='';
+  if(P.phase==='bereit') b=`<button class="gross" ${G.bestaetigt?'':'disabled'} onclick="fA('preis_oeffnen')">▶ Tippen öffnen</button>`;
+  if(P.phase==='offen') b=`<button class="gross" onclick="fA('preis_aufdecken')">Einsätze und Tipps aufdecken</button>`;
+  if(P.phase==='aufgedeckt') b=`<button class="gross ok" onclick="fA('preis_aufloesen')">Echten Preis zeigen</button>`;
+  if(P.phase==='aufgeloest') b=(P.index<P.anzahl-1?`<button class="gross" onclick="fA('preis_naechste')">▶ Nächste Runde</button>`:`<button class="gross ok" onclick="fA('teil',{teil:'ende'})">Finale abschliessen</button>`)
+    +`<button class="sek" onclick="fA('preis_zuruecknehmen')">Auflösung zurücknehmen</button>`;
+  h+=`<div class="knopf">${b}</div>`;
+  const auf=P.phase==='aufgeloest';
+  h+=`<table><tr><th>Team</th><th>Preis-Tipp</th><th>Einsatz</th><th>Daneben</th><th>Platz</th><th>Punkte${auf?'':' (vorläufig)'}</th><th></th></tr>${(P.tipps||[]).map(z=>`<tr class="${auf&&z.rang===1?'fin-sieg':''}">
+    <td class="name">Team ${z.nr} · <b>${esc(z.name)}</b> ${onl(z.team_id)}</td><td>${finChf(z.preis)}${z.von_regie?' <span class="badge">Regie</span>':''}</td><td>${z.preis==null?'–':z.einsatz}</td>
+    <td>${z.diff==null?'–':finChf(z.diff)}</td><td>${z.rang?z.rang+'.':'–'}</td><td><b>${z.preis==null?'–':(z.punkte>0?'+':'')+fmt(z.punkte)}</b></td>
+    <td><button class="sek" onclick="finPreisEingeben('${z.team_id}')">Eingeben</button></td></tr>`).join('')}</table></div>`;
+  return h;
+}
+function finStand(G){
+  const p=G.punkte, es=G.endstand;
+  let h=`<div class="karte" style="background:#fff3cd;border:1px solid #e0b84a"><h3 style="margin-top:0">🔒 Finalstand – nur hier in der Regie</h3>`;
+  if(!G.finalisten.length) return h+'<p class="muted">Noch keine Finalteams.</p></div>';
+  h+=`<table><tr><th>Platz</th><th>Team</th><th>Startbonus</th><th>Becher</th><th>Publikum</th><th>Preis</th><th>Total</th></tr>${es.finale.map(z=>{ const t=p[z.team_id]||{};
+    return `<tr><td>${z.platz}.</td><td class="name">Team ${z.nr} · <b>${esc(z.name)}</b></td><td>${fmt(t.bonus)}</td><td>${fmt(t.becher)}</td><td>${fmt(t.publikum)}</td><td>${fmt(t.preis)}</td><td class="fin-gross">${fmt(t.total)}</td></tr>`; }).join('')}</table>
+    <p class="muted" style="font-size:.9em">Gleichstand im Finale: das bessere Team aus der Qualifikation gewinnt. Ab Platz 4 gilt der Stand vor dem Finale.</p>
+    <div class="knopf"><button class="ok" onclick="finKuvert()">🖨 Endstand fürs Kuvert drucken</button></div></div>`;
+  return h;
+}
+function finKuvert(){
+  const es=S.fin.endstand, alle=es.finale.concat(es.rest);
+  const zeilen=alle.map(z=>`<tr class="${z.platz<=3?'top':''}"><td class="p">${z.platz}.</td><td>Team ${z.nr} · ${esc(z.name)}</td><td class="r">${z.platz<=3?fmt(z.punkte)+' P. (Finale)':fmt(z.punkte)+' P.'}</td></tr>`).join('');
+  const w=window.open('','_blank'); if(!w){ toast('Bitte Pop-ups für diese Seite erlauben.',true); return; }
+  w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Endstand</title><style>
+    body{font-family:"TheSans Swisscom",system-ui,sans-serif;color:#001155;margin:40px}
+    h1{font-size:34px;margin:0 0 4px} .sub{color:#555;margin-bottom:28px}
+    table{width:100%;border-collapse:collapse;font-size:20px} td{padding:12px 8px;border-bottom:1px solid #ccd}
+    tr.top td{font-size:26px;font-weight:700} td.p{width:70px} td.r{text-align:right;white-space:nowrap}
+    .fuss{margin-top:30px;color:#777;font-size:13px}</style></head><body>
+    <h1>Endstand Weihnachts-Gala</h1><div class="sub">Streng geheim – erst bei der Siegerehrung öffnen.</div>
+    <table>${zeilen}</table><div class="fuss">Erstellt ${new Date().toLocaleString('de-CH')}</div>
+    <script>setTimeout(()=>print(),300)<\/script></body></html>`);
+  w.document.close();
+}
+async function finRegelnSpeichern(){
+  const r={bonus:$('#fr_bonus').value,becher:$('#fr_becher').value,pub_punkt:$('#fr_pub').value,einsatz_min:$('#fr_emin').value,einsatz_max:$('#fr_emax').value,laeufer:$('#fr_lauf').value};
+  if(await fA('regeln',{regeln:r})) toast('Einstellungen gespeichert.');
+}
+function finRegeln(G){
+  const R=G.regeln;
+  return `<div class="karte"><h3 style="margin-top:0">Einstellungen Finale</h3><div class="formgrid">
+    <label for="fr_bonus">Startbonus Platz 1, 2, 3</label><input id="fr_bonus" value="${esc(R.bonus.join(', '))}"><span class="muted">mit Komma getrennt</span>
+    <label for="fr_becher">Becher-Flip Platz 1, 2, 3</label><input id="fr_becher" value="${esc(R.becher.join(', '))}"><span class="muted">mit Komma getrennt</span>
+    <label for="fr_pub">Publikums-Tipp: Punkte pro richtigem Tipp</label><input type="number" id="fr_pub" value="${R.pub_punkt}"><span></span>
+    <label for="fr_emin">Preisschätzen: kleinster Einsatz</label><input type="number" id="fr_emin" value="${R.einsatz_min}"><span></span>
+    <label for="fr_emax">Preisschätzen: grösster Einsatz</label><input type="number" id="fr_emax" value="${R.einsatz_max}"><span></span>
+    <label for="fr_lauf">Becher-Flip: Läufer pro Team</label><input type="number" id="fr_lauf" value="${R.laeufer}"><span class="muted">nur für die Anzeige</span></div>
+    <div class="knopf"><button onclick="finRegelnSpeichern()">Speichern</button>
+    <button class="warn" onclick="if(confirm('Finale komplett zurücksetzen? Finalteams, Tipps, Stimmen und Punkte des Finales werden gelöscht.')) fA('reset')">Finale zurücksetzen</button></div></div>`;
+}
+function tFin(){
+  const G=S.fin;
+  if(!G){ $('#inhalt').innerHTML='<div class="karte">Keine Daten – fehlt finale.py auf GitHub oder ist der Block in spiel.py nicht eingefügt?</div>'; return; }
+  let h=finTeileLeiste(G)+finTeams(G);
+  if(G.bestaetigt){
+    const reihe={start:['becher','publikum','preis'],becher:['becher','publikum','preis'],publikum:['publikum','preis','becher'],preis:['preis','publikum','becher'],ende:['preis','publikum','becher']}[G.teil]||['becher','publikum','preis'];
+    h+=finStand(G);
+    h+=reihe.map(k=>k==='becher'?finBecher(G):k==='publikum'?finPub(G):finPreis(G)).join('');
+  }
+  $('#inhalt').innerHTML=h+finRegeln(G);
+}
+(function(){
+  const vorher=render;
+  render=function(zwingend){
+    if(tab==='fin'){ if(!S) return; if(!zwingend&&fokusDrin()){ dirty=true; return; } tFin(); if(typeof tick==='function') tick(); return; }
+    vorher(zwingend);
+  };
+})();
+</script>
