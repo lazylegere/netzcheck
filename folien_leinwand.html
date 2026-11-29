@@ -1,0 +1,104 @@
+<style>
+/* ---------- Folien: Hinweise, Dinner-Ort, Wer wusste es?, Wege, Apéro, Abschluss ---------- */
+.fo{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.fo-hn{display:flex;gap:.55em;justify-content:center;margin:1.4em 0 1.8em}
+.fo-hn span{width:2.3em;height:2.3em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--glas2);color:var(--t3);box-shadow:inset 0 0 0 1px var(--linie)}
+.fo-hn span.an{background:rgba(73,166,233,.18);color:#CBE7FB;box-shadow:inset 0 0 0 1px rgba(73,166,233,.5)}
+.fo-hn span.jetzt{background:var(--blau);color:var(--navy);box-shadow:0 0 1.6em rgba(73,166,233,.8)}
+.fo-zitat{font-size:3.3em;font-weight:700;letter-spacing:-.032em;line-height:1.14;max-width:19em;margin:0}
+.fo-getippt{margin-top:1.8em}
+.fo-getippt .pille{font-size:1.1em}
+.fo-liste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em 1.2em;width:100%;max-width:66em;margin-top:2.2em;text-align:left}
+.fo-h{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:.9em;align-items:start;padding:1em 1.2em;border-radius:1.1em;font-size:1.1em;line-height:1.38}
+.fo-h b{width:2em;height:2em;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--blau);color:var(--navy);font-size:.9em}
+.fo-h span{color:var(--t2)}
+.fo-ort .kicker{font-size:1em;margin-bottom:1.2em}
+.fo-ort .hero{font-size:8em}
+.fo-unter{font-size:2.2em;font-weight:650;color:var(--blau);letter-spacing:-.02em;margin-top:.15em}
+.fo-tipps{display:grid;gap:.55em;width:100%;max-width:60em;margin-top:2em;text-align:left}
+.fo-tz{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto auto;gap:1em;align-items:center;padding:.7em 1.2em;border-radius:1em;font-size:1.2em}
+.fo-tz .nr{width:2.1em;height:2.1em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:rgba(255,255,255,.14);color:#fff;font-size:.9em}
+.fo-tz .tn b{display:block;font-weight:700;letter-spacing:-.015em}
+.fo-tz .tn span{color:var(--t2);font-size:.85em}
+.fo-tz .wann{color:var(--t3);font-weight:600;font-size:.85em;white-space:nowrap}
+.fo-tz .p{font-weight:800;font-size:1.15em;min-width:2.6em;text-align:right}
+.fo-tz.ok{box-shadow:inset 0 0 0 2px rgba(52,199,89,.75)}
+.fo-tz.ok .nr{background:var(--gruen);color:var(--navy)}
+.fo-tz.ok .p{color:var(--gruen)}
+.fo-tz.nein{opacity:.55}
+.fo-wege{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2em;width:100%;max-width:68em;margin-top:2.2em;text-align:left}
+.fo-weg{padding:1.5em 1.5em 1.6em;border-radius:1.3em}
+.fo-weg .i{font-size:2.3em;line-height:1;margin-bottom:.55em}
+.fo-weg b{display:block;font-size:1.4em;letter-spacing:-.02em;margin-bottom:.45em}
+.fo-weg span{color:var(--t2);line-height:1.45;font-size:1.02em;white-space:pre-line}
+.fo-fuss{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap;margin-top:1.8em}
+.fo-fuss .pille{font-size:1.05em}
+.fo-ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:4em;align-items:center;width:100%;text-align:left}
+.fo-ab .kicker{margin-bottom:1em}
+.fo-ab .lead{margin-top:.9em;max-width:20em}
+.fo-plan{list-style:none;margin:0;padding:.6em}
+.fo-plan li{display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:1em;align-items:center;padding:.7em 1em}
+.fo-plan li+li{box-shadow:inset 0 1px 0 var(--linie)}
+.fo-plan li:first-child{background:linear-gradient(90deg,rgba(73,166,233,.26),rgba(73,166,233,.08));border-radius:.9em;box-shadow:inset 0 0 0 1px rgba(73,166,233,.55)}
+.fo-plan li:first-child+li{box-shadow:none}
+.fo-plan .z{color:var(--blau);font-weight:700;font-variant-numeric:tabular-nums}
+.fo-plan .t{font-size:1.3em;font-weight:600;letter-spacing:-.02em}
+.fo-plan .x{color:var(--t2);font-size:.75em;display:block;font-weight:400;letter-spacing:0;margin-top:.1em}
+</style>
+<script>
+/* Folien auf der Leinwand. Steuerung: Folien-Leiste in der Regie (unten links). */
+KONTEXT.folie='';
+function foGetippt(n){ if(!n) return ''; return `<div class="fo-getippt rein" style="--i:4"><span class="pille">📍 ${n} Team${n===1?' hat':'s haben'} schon getippt</span></div>`; }
+function foSzene(){
+  const f=S.folie||{}, t=f.typ;
+  if(t==='hinweis'){
+    const n=f.nr||1, a=f.anzahl||6;
+    return [`<div class="fo"><div class="kicker rein">Wo essen wir heute?</div>
+      <div class="fo-hn rein" style="--i:1">${Array.from({length:a},(_,i)=>`<span class="zahl ${i+1===n?'jetzt':i+1<n?'an':''}">${i+1}</span>`).join('')}</div>
+      <div class="kicker rein" style="--i:2;margin-bottom:.8em">Hinweis ${n}</div>
+      <h1 class="fo-zitat rein" style="--i:3">«${esc(f.text)}»</h1>${foGetippt(f.getippt)}</div>`,'fh'+n+f.text+'|'+(f.getippt||0)];
+  }
+  if(t==='raten'){
+    const h=f.hinweise||[];
+    return [`<div class="fo"><div class="kicker rein">${esc(f.kicker||'Die Auflösung')}</div><h1 class="hero rein" style="--i:1">${esc(f.titel||'Wo essen wir heute?')}</h1>
+      ${f.text?`<p class="lead rein" style="--i:2;margin-top:.6em">${esc(f.text)}</p>`:''}
+      <div class="fo-liste">${h.map((x,i)=>`<div class="fo-h glas rein" style="--i:${i+3}"><b class="zahl">${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>`,'fr'+JSON.stringify(h)];
+  }
+  if(t==='tipps'){
+    const T=f.tipps||[], ok=T.filter(x=>x.richtig);
+    const zeilen=T.map((x,i)=>`<div class="fo-tz glas rein ${x.richtig?'ok':'nein'}" style="--i:${Math.min(i+2,12)}"><span class="nr zahl">${x.nr!=null?x.nr:'?'}</span>
+      <span class="tn"><b class="name">${esc(x.name)}</b><span>«${esc(x.text)}»</span></span>
+      <span class="wann">nach Hinweis ${x.nach}</span><span class="p zahl">${x.richtig?'+'+x.punkte:'0'}</span></div>`).join('');
+    const titel=ok.length?(ok.length===1?'Ein Team wusste es.':ok.length+' Teams wussten es.'):(T.length?'Niemand lag richtig.':'Niemand hat getippt.');
+    return [`<div class="fo"><div class="kicker rein">Ort-Tipp</div><h1 class="hero rein" style="--i:1">${esc(titel)}</h1>
+      ${ok.length?`<p class="lead rein" style="--i:2;margin-top:.5em">Je früher richtig, desto mehr Punkte.</p>`:''}
+      ${T.length?`<div class="fo-tipps">${zeilen}</div>`:''}</div>`,'ft'+JSON.stringify(T)];
+  }
+  if(t==='ort'){
+    return [`<div class="fo fo-ort"><div class="kicker rein">${esc(f.kicker||'')}</div><h1 class="hero pop" style="--i:2">${esc(f.titel||'')}</h1>
+      ${f.untertitel?`<div class="fo-unter rein" style="--i:5">${esc(f.untertitel)}</div>`:''}
+      ${f.text?`<p class="lead rein" style="--i:7;margin-top:1em">${esc(f.text)}</p>`:''}</div>`,'fo'+f.titel];
+  }
+  if(t==='wege'){
+    const o=f.optionen||[];
+    return [`<div class="fo"><div class="kicker rein">${esc(f.kicker||'')}</div><h1 class="hero rein" style="--i:1">${esc(f.titel||'')}</h1>
+      <div class="fo-wege">${o.map((x,i)=>`<div class="fo-weg glas rein" style="--i:${i+2}"><div class="i">${esc(x.icon||'')}</div><b>${esc(x.titel||'')}</b><span>${esc(x.text||'')}</span></div>`).join('')}</div>
+      ${(f.fuss||[]).length?`<div class="fo-fuss rein" style="--i:6">${f.fuss.map(x=>`<span class="pille blau">${esc(x)}</span>`).join('')}</div>`:''}</div>`,'fw'+JSON.stringify(f)];
+  }
+  if(t==='apero'){
+    return [`<div class="fo"><div class="kicker rein">${esc(f.kicker||'')}</div><h1 class="hero rein" style="--i:1">${esc(f.titel||'')}</h1>
+      ${f.text?`<p class="lead rein" style="--i:2;margin-top:.7em;font-size:1.6em;max-width:26em">${esc(f.text)}</p>`:''}</div>`,'fa'+f.titel];
+  }
+  if(t==='abschluss'){
+    const p=f.punkte||[];
+    return [`<div class="fo-ab"><div><div class="kicker rein">${esc(f.kicker||'')}</div><h1 class="hero rein" style="--i:1">${esc(f.titel||'')}</h1>
+      ${f.text?`<p class="lead rein" style="--i:2">${esc(f.text)}</p>`:''}</div>
+      <ol class="fo-plan glas rein" style="--i:2">${p.map(x=>`<li><span class="z">${esc(x.zeit||'')}</span><span class="t">${esc(x.titel||'')}${x.text?`<span class="x">${esc(x.text)}</span>`:''}</span></li>`).join('')}</ol></div>`,'fz'+JSON.stringify(f)];
+  }
+  return [`<div class="fo"><h1 class="hero rein">Gleich geht es weiter.</h1></div>`,'f0'];
+}
+SZENEN.folie=function(){
+  try{ return foSzene(); }
+  catch(e){ console.error(e); return [`<div class="fo"><h1 class="h1">Folie</h1><p class="lead">Anzeigefehler: ${esc(e.message)}</p></div>`,'foerr'+e.message]; }
+};
+</script>

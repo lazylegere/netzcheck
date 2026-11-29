@@ -1,15 +1,17 @@
 """
-finale.py - Das Finale: Startbonus, Becher-Flip, Publikums-Tipp, Preisschätzen und Endstand fürs Kuvert.
+finale.py - Das Finale: Startbonus, Becher-Flip, Publikums-Tipp, Preisschätzen und Siegerehrung.
 
 Wird ganz am Ende des Regie-Teils von spiel.py eingebunden:
     import finale
     finale.einbauen(sys.modules[__name__])
 und hängt sich dort in Zustand, Sichten und Aktionen ein. Inhalte stehen in finale.json.
 Optional: qr_publikum.png (QR-Code zur Abstimmungsseite), seite_publikum.html,
-finale_regie.html, finale_leinwand.html, finale_team.html (Ansichten).
+finale_regie.html, finale_leinwand.html, finale_team.html (Ansichten),
+sieger_regie.html, sieger_leinwand.html, sieger_team.html (Siegerehrung).
 
 Wichtig: Der Finalstand (Summe) erscheint nie auf der Leinwand und nie auf den Team-Laptops,
-nur in der Regie. Gezeigt werden nur die Resultate der einzelnen Runden.
+nur in der Regie - bis zur Siegerehrung. Dort deckt die Regie in 4 Schritten auf:
+  1 = Plätze 4 bis Ende, 2 = Platz 3, 3 = Platz 2, 4 = Platz 1.
 
 Becher-Flip: Die Regie startet die Stoppuhr (Leinwand), danach klickt sie die Teams in der
 Reihenfolge an, in der sie ins Ziel kommen. Die Zeit pro Team wird gespeichert.
@@ -21,7 +23,7 @@ import os
 import re
 import time
 
-TEILE = ("start", "becher", "publikum", "preis", "ende")
+TEILE = ("start", "becher", "publikum", "preis", "ende", "sieger")
 STANDARD_REGELN = {"bonus": [2, 1, 0], "becher": [3, 1, 0], "pub_punkt": 1,
                    "einsatz_min": 1, "einsatz_max": 5, "laeufer": 9}
 INHALT = {"publikum": [], "preis": []}
@@ -94,6 +96,7 @@ def neu(regeln=None):
             "becher": neuer_becher(),
             "pub": {"index": 0, "phase": "bereit", "stimmen": {}, "tipps": {}, "manuell": {}, "aufgeloest": []},
             "preis": {"index": 0, "phase": "bereit", "tipps": {}, "aufgeloest": []},
+            "sieger": {"stufe": 0},
             "regeln": dict(_kopie(STANDARD_REGELN), **(regeln or {}))}
 
 
@@ -107,7 +110,7 @@ def importieren(d):
     F["bestaetigt"] = bool(d.get("bestaetigt"))
     if d.get("teil") in TEILE:
         F["teil"] = d["teil"]
-    for k in ("becher", "pub", "preis"):
+    for k in ("becher", "pub", "preis", "sieger"):
         if isinstance(d.get(k), dict):
             F[k].update(d[k])
     if not isinstance(F["becher"].get("zeiten"), dict):
@@ -123,6 +126,9 @@ def F():
     b = G.setdefault("becher", neuer_becher())
     for k, v in neuer_becher().items():
         b.setdefault(k, v)
+    s = G.setdefault("sieger", {"stufe": 0})
+    if not isinstance(s, dict):
+        G["sieger"] = {"stufe": 0}
     return G
 
 
@@ -222,6 +228,56 @@ def endstand(G=None):
     return {"finale": fin, "rest": rest}
 
 
+# ------------------------------------------------------------------ Siegerehrung
+
+def _stufe(G):
+    try:
+        return max(0, min(4, int((G.get("sieger") or {}).get("stufe", 0))))
+    except (TypeError, ValueError):
+        return 0
+
+
+def sichtbar(platz, stufe):
+    """Ab welcher Stufe ein Platz aufgedeckt ist: Plätze 4+ bei 1, Platz 3 bei 2, Platz 2 bei 3, Platz 1 bei 4."""
+    if platz is None:
+        return False
+    if platz >= 4:
+        return stufe >= 1
+    return stufe >= 5 - platz
+
+
+def _personen(tid):
+    t = team(tid)
+    if not t:
+        return []
+    try:
+        return [p["name"] for p in M.personen_liste(t) if p.get("name")]
+    except Exception:
+        return [x for x in [t.get("captain")] + list(t.get("personen") or []) if x]
+
+
+def sieger_sicht(G=None):
+    G = G or F()
+    es = endstand(G)
+    stufe = _stufe(G)
+    alle = es["finale"] + es["rest"]
+    plaetze = []
+    for z in alle:
+        if sichtbar(z["platz"], stufe):
+            plaetze.append({"platz": z["platz"], "nr": z["nr"], "name": z["name"], "punkte": z["punkte"],
+                            "finale": z["platz"] <= len(es["finale"]),
+                            "personen": _personen(z["team_id"]) if z["platz"] <= 3 else []})
+    return {"stufe": stufe, "anzahl": len(alle), "rest_n": len(es["rest"]), "plaetze": plaetze}
+
+
+def mein_platz(G, tid):
+    es = endstand(G)
+    for z in es["finale"] + es["rest"]:
+        if z["team_id"] == tid:
+            return z
+    return None
+
+
 # ------------------------------------------------------------------ Sichten
 
 def _becher_sicht(G):
@@ -305,6 +361,8 @@ def sicht_leinwand():
         out["pub"] = _pub_basis(G, False)
     elif G["teil"] == "preis":
         out["preis"] = _preis_basis(G, False)
+    elif G["teil"] == "sieger" and G["bestaetigt"]:
+        out["sieger"] = sieger_sicht(G)
     return out
 
 
@@ -313,6 +371,14 @@ def sicht_team(t):
     ist = G["bestaetigt"] and t["id"] in G["finalisten"]
     out = {"teil": G["teil"], "bestaetigt": G["bestaetigt"], "finalist": ist, "qr": QR,
            "finalisten": _finalisten(G) if G["bestaetigt"] else []}
+    if G["teil"] == "sieger" and G["bestaetigt"]:       # Siegerehrung: für alle Teams, nicht nur Finalteams
+        stufe = _stufe(G)
+        z = mein_platz(G, t["id"])
+        auf = bool(z) and sichtbar(z["platz"], stufe)
+        out["sieger"] = {"stufe": stufe, "anzahl": len(G["qual"]) or len(M.S["teams"]),
+                         "mein_platz": z["platz"] if auf else None, "punkte": z["punkte"] if auf else None,
+                         "finale": ist}
+        return out
     if not ist:
         return out
     if G["teil"] == "publikum":
@@ -341,6 +407,7 @@ def sicht_regie():
     rl = M.rangliste()
     vorschlag = [r["id"] for r in rl[:3]]
     gleich = len(rl) > 3 and rl[2]["total"] == rl[3]["total"]
+    fp = _fortschritt(G)
     return {"teil": G["teil"], "bestaetigt": G["bestaetigt"], "finalisten": _finalisten(G),
             "vorschlag": [{"team_id": r["id"], "nr": r["nr"], "name": r["name"], "total": r["total"], "rang": r["rang"]}
                           for r in rl[:4]],
@@ -350,7 +417,9 @@ def sicht_regie():
                         tipps_roh=G["pub"]["tipps"].get(str(G["pub"]["index"]), {}),
                         manuell=G["pub"]["manuell"].get(str(G["pub"]["index"]))),
             "preis": dict(_preis_basis(G, True), alle=INHALT["preis"], aufgeloest=G["preis"]["aufgeloest"]),
-            "punkte": punkte(G), "endstand": endstand(G), "qr": QR, "hat_vorschlag": vorschlag}
+            "punkte": punkte(G), "endstand": endstand(G), "qr": QR, "hat_vorschlag": vorschlag,
+            "sieger": {"stufe": _stufe(G)},
+            "fertig": bool(fp["becher"]) and fp["pub"] >= fp["pub_n"] and fp["preis"] >= fp["preis_n"]}
 
 
 # ------------------------------------------------------------------ Team-Aktionen
@@ -472,6 +541,7 @@ def r_bestaetigen(b):
     G["bestaetigt"] = True
     G["qual"] = [{"team_id": r["id"], "total": r["total"], "rang": r["rang"]} for r in M.rangliste()]
     G["teil"] = "start"
+    G["sieger"] = {"stufe": 0}
     _lw()
 
 
@@ -483,6 +553,22 @@ def r_teil(b):
     if teil != "start" and not G["bestaetigt"]:
         raise FinFehler("Zuerst die Finalteams bestätigen.")
     G["teil"] = teil
+    _lw()
+
+
+def r_sieger(b):
+    """Siegerehrung: Stufe 0 = Titel, 1 = Plätze 4+, 2 = Platz 3, 3 = Platz 2, 4 = Platz 1."""
+    G = F()
+    if not G["bestaetigt"]:
+        raise FinFehler("Zuerst die Finalteams bestätigen.")
+    try:
+        s = int(b.get("stufe"))
+    except (TypeError, ValueError):
+        raise FinFehler("Ungültiger Schritt.")
+    if not 0 <= s <= 4:
+        raise FinFehler("Schritt 0 bis 4.")
+    G["sieger"] = {"stufe": s}
+    G["teil"] = "sieger"
     _lw()
 
 
@@ -743,7 +829,7 @@ def r_reset(b):
 
 TEAM = {"fin_tipp": t_tipp, "fin_preis": t_preis, "pub_stand": t_pub_stand, "pub_stimme": t_pub_stimme}
 REGIE = {"vorschlag": r_vorschlag, "setzen": r_setzen, "bestaetigen": r_bestaetigen, "teil": r_teil,
-         "becher_start": r_becher_start,
+         "sieger": r_sieger, "becher_start": r_becher_start,
          "becher_ziel": r_becher_ziel, "becher_rueckgaengig": r_becher_rueckgaengig, "becher_reset": r_becher_reset,
          "pub_frage": r_pub_frage, "pub_oeffnen": r_pub_oeffnen, "pub_tipps": r_pub_tipps,
          "pub_aufloesen": r_pub_aufloesen, "pub_zuruecknehmen": r_pub_zuruecknehmen, "pub_naechste": r_pub_naechste,
@@ -829,7 +915,7 @@ def einbauen(modul):
         out = alt_lw()
         if out.get("szene") == "finale":
             out["fin"] = sicht_leinwand_f()
-        if out.get("rangliste_key") == "finale":      # Finalstand nie auf der Leinwand
+        if out.get("rangliste_key") == "finale":      # Finalstand nie auf der Leinwand (nur Siegerehrung)
             out["rangliste_verdeckt"], out["rangliste"] = True, []
         return out
     M.sicht_leinwand = sicht_leinwand
@@ -847,7 +933,8 @@ def einbauen(modul):
         M.REGIE_AKTIONEN["fin_" + k] = _fehler_um(fn)
 
     teile = [d for u, d in (("/regie", "finale_regie.html"), ("/leinwand", "finale_leinwand.html"),
-                             ("/", "finale_team.html")) if _anhaengen(u, d)]
+                             ("/", "finale_team.html"), ("/regie", "sieger_regie.html"),
+                             ("/leinwand", "sieger_leinwand.html"), ("/", "sieger_team.html")) if _anhaengen(u, d)]
     if os.path.isfile(os.path.join(M.BASIS, "seite_publikum.html")):
         M.SEITEN["/publikum"] = M.seite("seite_publikum.html")
         teile.append("seite_publikum.html")
@@ -857,3 +944,13 @@ def einbauen(modul):
 
 
 sicht_team_f, sicht_leinwand_f, sicht_regie_f = sicht_team, sicht_leinwand, sicht_regie
+
+_einbauen_ohne_folien = einbauen
+def einbauen(modul):
+    _einbauen_ohne_folien(modul)
+    try:
+        import folien
+        folien.einbauen(modul)
+    except Exception as e:
+        print("FEHLER: folien.py konnte nicht geladen werden (%s)." % e, flush=True)
+

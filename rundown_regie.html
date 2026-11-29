@@ -1,0 +1,175 @@
+<style>
+#rd-knopf{position:fixed;right:14px;bottom:14px;z-index:41;padding:10px 16px;border-radius:999px;background:var(--sc-navy);color:#fff;font-weight:700;
+  box-shadow:0 8px 24px rgba(0,17,85,.3)}
+#rd-panel{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);z-index:48;background:#fff;box-shadow:-12px 0 40px rgba(0,17,85,.25);
+  transform:translateX(105%);transition:transform .3s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;font-size:14px}
+#rd-panel.offen{transform:none}
+#rd-panel .rd-kopf{display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--sc-navy);color:#fff}
+#rd-panel .rd-kopf b{flex:1;font-size:1.1em}
+#rd-panel .rd-kopf button{background:rgba(255,255,255,.14);color:#fff;padding:6px 10px}
+#rd-panel .rd-tabs{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid #e6e9ef;flex-wrap:wrap}
+#rd-panel .rd-tabs button{padding:6px 10px;background:#e3e8f0;color:#1d2433}
+#rd-panel .rd-tabs button.akt{background:var(--sc-navy);color:#fff}
+#rd-panel .rd-inhalt{flex:1;overflow:auto;padding:12px 16px 30px}
+.rd-block{border:1px solid #e6e9ef;border-radius:12px;margin-bottom:10px;overflow:hidden}
+.rd-block.jetzt{border-color:var(--sc-blau);box-shadow:0 0 0 3px rgba(73,166,233,.25)}
+.rd-block.fertig{opacity:.55}
+.rd-bk{display:flex;gap:10px;align-items:center;padding:9px 12px;background:#f4f6fa}
+.rd-block.jetzt .rd-bk{background:#e7f3fc}
+.rd-bk .z{font-weight:800;font-variant-numeric:tabular-nums;min-width:54px;color:var(--sc-navy)}
+.rd-bk .t{flex:1;font-weight:700}
+.rd-bk .w{color:#6b7385;font-size:.88em;white-space:nowrap}
+.rd-bk .j{background:var(--sc-blau);color:var(--sc-navy);font-weight:800;font-size:.72em;letter-spacing:.08em;padding:2px 7px;border-radius:99px;text-transform:uppercase}
+.rd-sch{list-style:none;margin:0;padding:6px 12px 10px}
+.rd-sch li{display:flex;gap:9px;align-items:flex-start;padding:4px 0;line-height:1.38}
+.rd-sch li input{margin-top:2px;width:17px;height:17px;flex:0 0 auto;cursor:pointer}
+.rd-sch li.ok span{color:#8a909c;text-decoration:line-through}
+.rd-sch li .hn{display:inline-block;background:#fff3cd;border:1px solid #e0b84a;border-radius:6px;padding:0 5px;font-weight:700;font-size:.9em}
+.rd-sch li .wg{display:inline-block;background:#fbe0e2;color:var(--sc-dunkelrot);border-radius:6px;padding:0 5px;font-weight:700;font-size:.9em}
+.rd-sch li .sa{color:#5b6577;font-style:italic}
+.rd-tab{width:100%;border-collapse:collapse;margin:4px 0 14px}
+.rd-tab td,.rd-tab th{padding:7px 8px;border-bottom:1px solid #e6e9ef;vertical-align:top;text-align:left;line-height:1.38}
+.rd-tab th{font-size:.82em;color:#5b6577}
+.rd-h{font-size:1em;margin:14px 0 6px}
+.rd-fuss{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rd-fuss button{background:#e3e8f0;color:#1d2433}
+</style>
+<script>
+/* Rundown-Plan in der Regie: Knopf unten rechts. Häkchen werden in diesem Browser gespeichert. */
+(function(){
+  const H=(t)=>`<span class="hn">${t}</span>`, W=(t)=>`<span class="wg">${t}</span>`, SA=(t)=>`<span class="sa">${t}</span>`;
+  const BLOECKE=[
+    {id:'vorher',z:'Vorher',t:'Vor dem Anlass',w:'OK',s:[
+      'Fragenauswahl Schätz-Börse (Reiter «Vorbereitung») und Millionär-Set festlegen',
+      'finale.json: Testfragen Publikums-Tipp und Testpreise durch echte Inhalte ersetzen',
+      'folien.json: '+W('Parkhaus-Info')+' für Autofahrer und Fussweg ('+W('[BITTE PRÜFEN]')+') eintragen',
+      'Tischkarten drucken: grosse Teamnummer + Team-Adresse',
+      'Regie-Passwort (REGIE_KEY) bei Render ändern – danach Leinwand-Link neu aus «Teams & Links» kopieren',
+      'Letzter Upload auf GitHub spätestens vor dem Technik-Check']},
+    {id:'t1430',z:'14:30',t:'Technik-Check',w:'Lars',s:[
+      'Render: Service ist <b>Live</b>. '+W('Ab jetzt nichts mehr hochladen'),
+      'Sicherung → «Alles zurücksetzen» (Testdaten weg), dann Tischplan unter «Teams & Tischplan» einfügen',
+      'Leinwand-Link auf dem Beamer-Laptop öffnen, <b>einmal auf die Leinwand klicken</b>, in der Regie «🔊 Ton testen»',
+      'Regeln prüfen: Millionär nur 50:50, Bedenkzeit 20 · 20 · 40 · 40 · 40 · 60 · 60 · 60',
+      'Hotspot für Regie- und Leinwand-Laptop läuft · Anmeldung ist offen']},
+    {id:'t1500',z:'15:00',t:'Einlass',w:'Lars',s:[
+      'Leinwand: Tischplan (Willkommen / Anmeldung)',
+      'Captains verbinden Laptop mit Handy-Hotspot und loggen ein – in «Teams & Tischplan» zählen: <b>x von 8 angemeldet</b>',
+      'Falsche Nummer erwischt → bei dem Team «Login zurücksetzen»']},
+    {id:'t1515',z:'15:15',t:'Begrüssung',w:'Elena',s:[
+      'Programm zeigen, im Programm «Jetzt» klicken',
+      'Wenn alle 8 Teams drin sind: <b>Anmeldung schliessen</b>',
+      'Banner '+H('Hinweis 1')+' → Jetzt zeigen',
+      SA('Elena: «Wer glaubt zu wissen, wo wir essen: ein Tipp pro Team auf dem Laptop. Wer zuerst richtig liegt, bekommt am meisten – 6, 5, 4 Punkte …»')]},
+    {id:'t1525',z:'15:25',t:'Spiel 1 · Schätz-Börse',w:'Elena / Lars',s:[
+      'Reiter Schätz-Börse: «Erklärung Schätz-Börse zeigen»',
+      'Pro Frage: ▶ Frage zeigen → Zeit läuft → Auflösen → Nächste Frage',
+      'Am Ende: Rangliste Schätz-Börse zeigen',
+      'Banner '+H('Hinweis 2')+' → Jetzt zeigen']},
+    {id:'t1543',z:'15:43',t:'Spiel 2 · Perfekte Minute',w:'Elena / Lars / Schiedsrichter',s:[
+      'Erklärung Perfekte Minute zeigen',
+      'Pro Challenge: zeigen → 🎲 Nummern ziehen → ▶ Timer → Schiedsrichter tragen auf dem Laptop des geprüften Teams ein → Auswerten',
+      '«60 Sekunden schätzen»: Person geht zum Nachbartisch, Augen zu · ▶ Start (Ton) · der Tisch tippt «hat sich gesetzt»',
+      'Danach: Rangliste <b>Gesamt</b> zeigen (letztes Mal öffentlich)',
+      'Banner '+H('Hinweis 3')+' → Jetzt zeigen',
+      'Reiter Rangliste: Schalter <b>«Stand ab jetzt verdecken»</b> einschalten']},
+    {id:'t1600',z:'16:00',t:'Pause',w:'',s:['Leinwand: Programm oder «Text …» (z. B. «Gleich geht’s weiter»)']},
+    {id:'t1606',z:'16:06',t:'Spiel 3 · Millionär',w:'Elena / Lars',s:[
+      'Erklärung Millionär zeigen → Banner '+H('Hinweis 4')+' → Jetzt zeigen',
+      'Pro Frage: Frage zeigen («Es geht um … Punkte») → Auflösen → Weiter · nur 50:50-Joker',
+      'Fällt ein Laptop aus: Antwort für das Team in der Regie eintragen',
+      'Am Ende: Banner '+H('Hinweis 5')+' → Jetzt zeigen']},
+    {id:'t1621',z:'16:21',t:'Spiel 4 · Bau-Challenge',w:'Elena / Sandro / Lars',s:[
+      'Erklärung zeigen → Start: 1 Min. Planung, danach 10 Min. Bauen (startet von selbst)',
+      'Halbzeit-Signal auf der Leinwand → Elena: «Noch 5 Minuten!»',
+      'Sandro misst, Lars trägt die Höhe in cm ein (eingestürzt = 0)',
+      'Auswerten = Enthüllung der Top 3',
+      'Banner '+H('Hinweis 6')+' → Jetzt zeigen']},
+    {id:'t1645',z:'~16:45',t:'Umbau',w:'Team Umbau',s:[
+      'Leinwand: «Text …» (z. B. «Umbau – gleich geht’s weiter»)',
+      'Reiter Finale: Vorschlag Top 3 prüfen (Warnung bei Gleichstand um Platz 3)',
+      'Folien-Leiste: <b>Ort-Tipps prüfen</b> und falls nötig mit ✓ / ✗ korrigieren – Punkte nach Reihenfolge der richtigen Tipps']},
+    {id:'t1658',z:'16:58',t:'Auflösung Dinner-Ort',w:'Elena / Lars',s:[
+      'Folien: «Wo essen wir?» (Publikum rät)',
+      '🎉 Auflösung (schliesst die Ort-Tipps)',
+      '«Wer wusste es?» → «Wege» → «Apéro offen»']},
+    {id:'t1703',z:'17:03',t:'Finale',w:'Elena / Sandro / Lars',s:[
+      'Finalteams bestätigen (Startbonus 2 / 1 / 0 wird automatisch vergeben)',
+      'Becher-Flip: zeigen → ▶ Start → «Team X im Ziel» in Reihenfolge · bei Gleichstand entscheidet Sandro',
+      'Publikums-Tipp (4 Fragen): Abstimmung öffnen (QR-Code) → Tipps zeigen → Resultat zeigen',
+      'Preisschätzen (3 Runden): Tippen öffnen → Einsätze und Tipps aufdecken → Preis zeigen',
+      W('Stand bleibt geheim')+' – nicht auf die Leinwand']},
+    {id:'t1725',z:'~17:25',t:'Abschluss',w:'Elena',s:['Folie «Abschluss» zeigen',SA('Elena: «Wer gewonnen hat, erfahrt ihr heute Abend beim Dinner.»')]},
+    {id:'t1730',z:'17:30',t:'Apéro',w:'',s:['Falls früher fertig: Apéro ab 17:15',
+      'Regie-Laptop: <b>gleicher Browser, Regie offen lassen</b> · '+W('nichts hochladen')]},
+    {id:'t1800',z:'18:00',t:'Aufbruch',w:'Lars',s:['Regie-Laptop mitnehmen (gleicher Browser) · Leinwand-Link griffbereit']},
+    {id:'dinner',z:'Dinner',t:'Siegerehrung (zwischen Hauptgang und Dessert)',w:'Head ofs / Lars',s:[
+      'Sky Lounge: Beamer-Laptop mit Internet (WLAN oder Hotspot), Leinwand-Link öffnen',
+      'Regie → Finale → Siegerehrung: Schritte 0 bis 4 (4 bis 8 · Platz 3 · Platz 2 · 🏆 Platz 1)']}
+  ];
+  const PUNKTE=[['Schätz-Börse','automatisch – Teams antworten auf dem Laptop'],['Perfekte Minute','automatisch – Schiedsrichter tragen auf dem Laptop ein'],
+    ['Millionär','automatisch – Teams loggen ein'],['Bau-Challenge','Lars trägt die cm ein, Rangpunkte rechnet das System'],
+    ['Ort-Tipp','automatisch ab der Auflösung (6, 5, 4 … nach Reihenfolge der richtigen Tipps)'],
+    ['Finale','Lars klickt Becher-Flip, Publikums-Tipp und Preisschätzen in der Regie an'],
+    ['Von Hand','nur <b>Punkte → Korrektur</b> (z. B. Strafpunkte). Spalte «Finale» nur, wenn das digitale Finale ausfällt – sonst doppelt!']];
+  const NOT=[['Team-Laptop fällt aus','Antwort in der Regie für das Team eintragen – oder Captain meldet sich mit dem Handy (Mobilnetz) an: Nummer wählen, zweimal tippen'],
+    ['Kein Ton bei «60 Sekunden»','Elena ruft «Start» – die Zeit läuft trotzdem'],
+    ['Server neu gestartet','Oben in der Regie «Jetzt wiederherstellen»'],
+    ['Banner kommt nicht','Hinweis in der Folien-Leiste (unten links) anklicken'],
+    ['Folie geht nicht','«Text …» auf der Leinwand zeigen'],
+    ['Finale geht nicht','Punkte unter Punkte → Finale von Hand eintragen und notieren'],
+    ['Team-Laptop zeigt alten Stand','Seite neu laden – das Team bleibt angemeldet']];
+
+  let haken={}; try{ haken=JSON.parse(localStorage.getItem('rundownHaken')||'{}')||{}; }catch(e){}
+  let ansicht=localStorage.getItem('rundownAnsicht')||'ablauf';
+  const knopf=document.createElement('button'); knopf.id='rd-knopf'; knopf.textContent='📋 Rundown'; document.body.appendChild(knopf);
+  const panel=document.createElement('div'); panel.id='rd-panel'; document.body.appendChild(panel);
+  knopf.onclick=()=>{ panel.classList.toggle('offen'); zeichne(); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') panel.classList.remove('offen'); });
+
+  function minuten(z){ const m=/(\d{1,2}):(\d{2})/.exec(z||''); return m?(+m[1])*60+(+m[2]):null; }
+  function jetztId(){
+    const d=new Date(), n=d.getHours()*60+d.getMinutes(); let id=null;
+    for(const b of BLOECKE){ const m=minuten(b.z); if(m!=null&&m<=n) id=b.id; }
+    const l=minuten('18:30'); if(n>l||n<minuten('14:00')) return null;
+    return id;
+  }
+  function ablaufHTML(druck){
+    const jid=druck?null:jetztId();
+    return BLOECKE.map(b=>{
+      const alle=b.s.length&&b.s.every((_,i)=>haken[b.id+'_'+i]);
+      return `<div class="rd-block ${b.id===jid?'jetzt':''} ${alle&&!druck?'fertig':''}"><div class="rd-bk"><span class="z">${b.z}</span><span class="t">${b.t}</span>${b.id===jid?'<span class="j">Jetzt</span>':''}<span class="w">${b.w}</span></div>
+        <ul class="rd-sch">${b.s.map((s,i)=>{ const k=b.id+'_'+i, ok=!!haken[k];
+          return `<li class="${ok&&!druck?'ok':''}">${druck?'<span style="width:14px;height:14px;border:1.5px solid #888;border-radius:3px;display:inline-block;flex:0 0 auto;margin-top:2px"></span>':`<input type="checkbox" data-k="${k}" ${ok?'checked':''}>`}<span>${s}</span></li>`; }).join('')}</ul></div>`; }).join('');
+  }
+  function tabHTML(rows,k1,k2){ return `<table class="rd-tab"><tr><th>${k1}</th><th>${k2}</th></tr>${rows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table>`; }
+  function zeichne(){
+    if(!panel.classList.contains('offen')) return;
+    let inhalt='';
+    if(ansicht==='ablauf') inhalt=ablaufHTML(false)+`<div class="rd-fuss"><button id="rd-reset">Häkchen zurücksetzen</button></div>`;
+    else if(ansicht==='punkte') inhalt=`<h3 class="rd-h">Welche Punkte zählen wie?</h3>`+tabHTML(PUNKTE,'Spiel','So wird gezählt');
+    else inhalt=`<h3 class="rd-h">Wenn etwas schiefgeht</h3>`+tabHTML(NOT,'Problem','Lösung');
+    const scroll=panel.querySelector('.rd-inhalt'), y=scroll?scroll.scrollTop:0;
+    panel.innerHTML=`<div class="rd-kopf"><b>📋 Rundown · 10.12.</b><button id="rd-druck">🖨 Drucken</button><button id="rd-zu">✕</button></div>
+      <div class="rd-tabs">${[['ablauf','Ablauf'],['punkte','Punkte'],['not','Notfälle']].map(([k,n])=>`<button class="${k===ansicht?'akt':''}" data-a="${k}">${n}</button>`).join('')}</div>
+      <div class="rd-inhalt">${inhalt}</div>`;
+    panel.querySelector('.rd-inhalt').scrollTop=y;
+    panel.querySelector('#rd-zu').onclick=()=>panel.classList.remove('offen');
+    panel.querySelector('#rd-druck').onclick=drucken;
+    panel.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ ansicht=b.dataset.a; localStorage.setItem('rundownAnsicht',ansicht); zeichne(); });
+    panel.querySelectorAll('input[data-k]').forEach(c=>c.onchange=()=>{ if(c.checked) haken[c.dataset.k]=1; else delete haken[c.dataset.k];
+      localStorage.setItem('rundownHaken',JSON.stringify(haken)); zeichne(); });
+    const r=panel.querySelector('#rd-reset'); if(r) r.onclick=()=>{ if(!confirm('Alle Häkchen im Rundown zurücksetzen?')) return; haken={}; localStorage.setItem('rundownHaken','{}'); zeichne(); };
+  }
+  function drucken(){
+    const css=document.querySelector('style') ? Array.from(document.querySelectorAll('style')).map(s=>s.textContent).join('\n') : '';
+    const w=window.open('','_blank'); if(!w){ alert('Bitte Pop-ups für diese Seite erlauben.'); return; }
+    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Rundown 10.12.</title><style>${css}
+      body{background:#fff;padding:18px;font-size:12px} .rd-block{break-inside:avoid} h1{font-size:18px;margin:0 0 10px}</style></head><body>
+      <h1>Rundown Weihnachts-Gala · 10.12.</h1>${ablaufHTML(true)}<h3 class="rd-h">Punkte</h3>${tabHTML(PUNKTE,'Spiel','So wird gezählt')}
+      <h3 class="rd-h">Notfälle</h3>${tabHTML(NOT,'Problem','Lösung')}</body></html>`);
+    w.document.close(); setTimeout(()=>{ w.focus(); w.print(); },300);
+  }
+  setInterval(()=>{ if(panel.classList.contains('offen')&&ansicht==='ablauf') zeichne(); },30000);
+})();
+</script>

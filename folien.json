@@ -1,0 +1,72 @@
+{
+ "_hinweis": "Folien für den Nachmittag. Frei bearbeitbar. Der Dinner-Ort steht nur hier und wird erst nach der Auflösung an Leinwand und Teams geschickt. Stellen mit [BITTE PRÜFEN] oder [INFO FOLGT] vor dem Anlass ersetzen.",
+ "hinweise": [
+  "Unser Dinner-Ort hat seinen Namen einmal hergegeben und vor ein paar Jahren zurückgeholt.",
+  "Der Ort wurde neu gebaut, ohne seinen Platz zu verlassen.",
+  "Man erreicht ihn mit dem Zug. Die Haltestelle trägt seinen Namen.",
+  "Dort wird manchmal gesungen, gefeiert und geweint – alles am selben Abend.",
+  "1954 geschah dort ein Wunder – zumindest aus deutscher Sicht.",
+  "Ein Mann aus La Réunion ist dort eine Legende. Ein paar von euch sind ihm sogar schon begegnet."
+ ],
+ "raten": {
+  "kicker": "Die Auflösung",
+  "titel": "Wo essen wir heute?",
+  "text": "Sechs Hinweise. Was meint ihr?"
+ },
+ "ort": {
+  "kicker": "Heute Abend essen wir in der",
+  "titel": "Sky Lounge.",
+  "untertitel": "Stadion Wankdorf, Bern",
+  "text": "Ab 18:30 sind wir für euch da."
+ },
+ "wege": {
+  "kicker": "So kommt ihr hin",
+  "titel": "Auf zum Wankdorf.",
+  "optionen": [
+   {
+    "icon": "🚌",
+    "titel": "Mit dem Bus",
+    "text": "5 Min. zu Fuss zur Haltestelle «Ittigen, Pulverstutz». Bus 40 Richtung Allmendingen bis «Wankdorfplatz» (3 Min., 4 Haltestellen). Dann 2 Min. zu Fuss zum Stadion. Total ca. 10 Minuten."
+   },
+   {
+    "icon": "🚶",
+    "titel": "Zu Fuss",
+    "text": "[BITTE PRÜFEN] ca. 2,5 km, rund 30 Minuten."
+   },
+   {
+    "icon": "🚗",
+    "titel": "Mit dem Auto",
+    "text": "[INFO FOLGT] Parkhaus und Weg zur Sky Lounge."
+   }
+  ],
+  "fuss": [
+   "Aufbruch hier ca. 18:00",
+   "Eintreffen ab 18:30"
+  ]
+ },
+ "apero": {
+  "kicker": "Zwischendurch",
+  "titel": "Der Apéro ist offen.",
+  "text": "Wer nicht im Finale ist: Bedient euch – und feuert trotzdem laut an."
+ },
+ "abschluss": {
+  "kicker": "Danke!",
+  "titel": "Das war der Nachmittag.",
+  "text": "Wer gewonnen hat, erfahrt ihr heute Abend beim Dinner. Jetzt: Apéro geniessen.",
+  "punkte": [
+   {"zeit": "Jetzt", "titel": "Apéro", "text": "Anstossen und geniessen"},
+   {"zeit": "18:00", "titel": "Aufbruch", "text": "Zur Sky Lounge im Stadion Wankdorf"},
+   {"zeit": "18:30", "titel": "Eintreffen", "text": "Sky Lounge"},
+   {"zeit": "19:00", "titel": "Dinner", "text": "Mit Rangverkündigung zwischen Hauptgang und Dessert"},
+   {"zeit": "22:00", "titel": "Feier", "text": "Letzte Runde um 22:30"},
+   {"zeit": "23:00", "titel": "Ende", "text": "Gute Heimkehr!"}
+  ]
+ },
+ "abendprogramm": [
+  {"zeit": "18:00", "titel": "Aufbruch", "text": "Zur Sky Lounge im Stadion Wankdorf"},
+  {"zeit": "18:30", "titel": "Eintreffen", "text": "Sky Lounge"},
+  {"zeit": "19:00", "titel": "Dinner", "text": "Mit Rangverkündigung"},
+  {"zeit": "22:00", "titel": "Feier", "text": "Letzte Runde um 22:30"},
+  {"zeit": "23:00", "titel": "Ende", "text": ""}
+ ]
+}

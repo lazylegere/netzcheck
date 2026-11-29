@@ -1,0 +1,28 @@
+<style>
+.sg-t-pokal{font-size:5em;line-height:1;margin-bottom:.2em}
+.sg-t-platz{font-size:5.2em;font-weight:800;letter-spacing:-.045em;line-height:1;margin:.15em 0 .1em}
+.sg-t-platz.gold{color:#FFD60A}
+</style>
+<script>
+/* Siegerehrung in der Team-Ansicht. Erweitert SZENEN.finale aus finale_team.html. */
+(function(){
+  const vorher=SZENEN.finale;
+  SZENEN.finale=function(){
+    const G=S.fin;
+    if(G&&G.teil==='sieger'&&G.sieger){
+      const s=G.sieger, p=s.mein_platz, key='sgt'+s.stufe+p+s.punkte;
+      if(p==null) return [`<section class="mitte"><div class="kicker rein">Siegerehrung</div><h1 class="hero rein" style="--i:1;margin-top:.3em">Gleich wissen wir es.</h1>
+        <p class="lead rein" style="--i:2;margin-top:.5em">Schaut auf die Leinwand.</p></section>`,key];
+      const pkt=s.finale?fmt(s.punkte)+' Punkte im Finale':fmt(s.punkte)+' Punkte';
+      if(p===1) return [`<section class="mitte"><div class="sg-t-pokal pop">🏆</div><div class="kicker rein">Siegerehrung</div>
+        <div class="sg-t-platz gold zahl pop">Platz 1</div><h1 class="hero rein" style="--i:2">Ihr habt gewonnen!</h1><p class="lead rein" style="--i:3;margin-top:.5em">${pkt}</p></section>`,key];
+      const satz=p<=3?'Stark gespielt – ihr seid auf dem Podest!':'Danke fürs Mitspielen!';
+      return [`<section class="mitte"><div class="kicker rein">Siegerehrung</div><div class="sg-t-platz zahl pop">Platz ${p}</div>
+        <h1 class="h1 rein" style="--i:2;margin-top:.2em">${satz}</h1><p class="lead rein" style="--i:3;margin-top:.5em">${pkt}</p></section>`,key];
+    }
+    const r=vorher.apply(this,arguments);
+    if(r&&r[0]) r[0]=r[0].split('Wer gewonnen hat, steht im Kuvert.').join('Wer gewonnen hat, erfahrt ihr gleich bei der Siegerehrung.');
+    return r;
+  };
+})();
+</script>

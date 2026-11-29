@@ -1,0 +1,117 @@
+<style>
+#ot-knopf{position:fixed;right:1.1rem;bottom:1.1rem;z-index:30;font:inherit;font-size:.95rem;font-weight:650;border:0;border-radius:999px;cursor:pointer;
+  padding:.75em 1.2em;color:var(--navy);background:var(--blau);box-shadow:0 .6em 1.8em -.5em rgba(73,166,233,.9);display:none;max-width:calc(100vw - 2.2rem);text-align:left;line-height:1.25}
+#ot-knopf small{display:block;font-weight:600;opacity:.75;font-size:.8em}
+#ot-knopf.info{background:rgba(255,255,255,.1);color:var(--t1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);cursor:default;backdrop-filter:blur(12px)}
+#ot-knopf.info.ok{box-shadow:inset 0 0 0 2px rgba(52,199,89,.8)}
+#ot-modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(0,6,28,.72);backdrop-filter:blur(8px);padding:1.2rem}
+#ot-modal .ot-box{width:min(34rem,100%);border-radius:1.4rem;padding:1.6rem 1.6rem 1.4rem;background:linear-gradient(180deg,#0B2E92,#001155);box-shadow:0 2rem 5rem -2rem rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,255,255,.12)}
+#ot-modal h2{margin:.2em 0 .35em;font-size:1.7rem;letter-spacing:-.025em;line-height:1.15}
+#ot-modal p{color:var(--t2);margin:.2em 0 1em;line-height:1.45}
+#ot-modal input{width:100%;font:inherit;font-size:1.25rem;font-weight:600;color:var(--t1);background:rgba(255,255,255,.07);border:0;border-radius:.7em;padding:.75em .9em;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);outline:none}
+#ot-modal input:focus{box-shadow:inset 0 0 0 2px var(--blau),0 0 0 .3em rgba(73,166,233,.2)}
+#ot-modal .ot-z{display:flex;gap:.7rem;margin-top:1.1rem}
+#ot-modal button{font:inherit;font-weight:650;font-size:1rem;border:0;border-radius:999px;padding:.8em 1.3em;cursor:pointer}
+#ot-modal .ot-los{flex:1;background:var(--blau);color:var(--navy)}
+#ot-modal .ot-los.sicher{background:var(--rot);color:#fff}
+#ot-modal .ot-ab{background:rgba(255,255,255,.1);color:var(--t1)}
+#ot-modal .ot-msg{color:#ff8a8a;font-weight:600;min-height:1.2em;margin:.7em 0 0}
+#ot-modal .ot-pk{display:inline-block;background:rgba(73,166,233,.2);color:#CBE7FB;border-radius:999px;padding:.2em .7em;font-weight:700;font-size:.85em;margin-bottom:.3em}
+</style>
+<div id="ot-modal"><div class="ot-box">
+  <span class="ot-pk" id="ot-pk"></span>
+  <h2>Wo essen wir heute?</h2>
+  <p>Ihr habt <b>einen</b> Versuch pro Team. Es zählt, <b>wer zuerst richtig liegt</b>: Der erste richtige Tipp bringt 6 Punkte, der zweite 5, der dritte 4 … Falsch: 0 Punkte, und der Versuch ist weg. Aufgelöst wird später.</p>
+  <input id="ot-text" maxlength="120" autocomplete="off" placeholder="Euer Tipp, z. B. ein Ort oder Gebäude">
+  <div class="ot-z"><button class="ot-ab" onclick="otZu()">Abbrechen</button><button class="ot-los" id="ot-los" onclick="otSenden()">Tipp abgeben</button></div>
+  <p class="ot-msg" id="ot-msg"></p>
+</div></div>
+<button id="ot-knopf" onclick="otAuf()"></button>
+<script>
+/* Ort-Tipp auf dem Team-Laptop: Knopf unten rechts. Ein Versuch pro Team, ab Hinweis 1 bis zur Auflösung.
+   Punkte nach Reihenfolge der richtigen Tipps. */
+(function(){
+  const knopf=document.getElementById('ot-knopf'), modal=document.getElementById('ot-modal');
+  let sig='', sicher=false, sendet=false;
+  function st(){ try{ return (typeof S==='object'&&S&&S.team&&S.ort_tipp)||null; }catch(e){ return null; } }
+  function zeichne(){
+    const O=st();
+    const s=JSON.stringify(O);
+    if(s===sig) return; sig=s;
+    if(!O){ knopf.style.display='none'; return; }
+    const m=O.mein;
+    if(O.frei){
+      if(!m){ knopf.style.display='none'; return; }
+      const p=m.punkte||0;
+      knopf.className='info'+(p>0?' ok':''); knopf.onclick=null;
+      knopf.innerHTML=`📍 «${esc(m.text)}» · ${p>0?'+'+p+' Punkte':'leider daneben'}<small>Ort-Tipp${m.rang?' · als '+m.rang+'. Team abgegeben':''}</small>`;
+      knopf.style.display='block'; otZu(); return;
+    }
+    if(m){
+      knopf.className='info'; knopf.onclick=null;
+      knopf.innerHTML=`📍 Euer Tipp: «${esc(m.text)}»<small>${m.rang?'Als '+m.rang+'. Team abgegeben':'Abgegeben'} – aufgelöst wird später</small>`;
+      knopf.style.display='block'; otZu(); return;
+    }
+    if(!O.offen){ knopf.style.display='none'; otZu(); return; }
+    knopf.className=''; knopf.onclick=otAuf;
+    const schon=O.getippt?(O.getippt===1?' · 1 Team hat schon getippt':' · '+O.getippt+' Teams haben schon getippt'):'';
+    knopf.innerHTML=`📍 Wir wissen, wo wir essen!<small>Erster richtiger Tipp: +${O.moeglich} Punkte${schon}</small>`;
+    knopf.style.display='block';
+    const pk=document.getElementById('ot-pk'); if(pk) pk.textContent=O.getippt?(O.getippt===1?'1 Team hat schon getippt':O.getippt+' Teams haben schon getippt'):'Noch hat kein Team getippt';
+  }
+  window.otAuf=function(){
+    const O=st(); if(!O||!O.offen||O.mein) return;
+    sicher=false; const b=document.getElementById('ot-los'); b.textContent='Tipp abgeben'; b.classList.remove('sicher');
+    document.getElementById('ot-msg').textContent='';
+    modal.style.display='flex'; setTimeout(()=>document.getElementById('ot-text').focus(),50);
+  };
+  window.otZu=function(){ modal.style.display='none'; sicher=false; };
+  window.otSenden=async function(){
+    const inp=document.getElementById('ot-text'), msg=document.getElementById('ot-msg'), b=document.getElementById('ot-los');
+    const text=(inp.value||'').trim();
+    if(text.length<2){ msg.textContent='Bitte einen Ort eingeben.'; return; }
+    if(!sicher){ sicher=true; b.textContent='Sicher? Endgültig abgeben'; b.classList.add('sicher'); msg.textContent=''; return; }
+    if(sendet) return; sendet=true;
+    try{ await post('/api/team/ort_tipp',{token,text}); inp.value=''; otZu(); if(typeof laden==='function') await laden(); sig=''; zeichne(); }
+    catch(e){ msg.textContent=e.message||'Fehler'; sicher=false; b.textContent='Tipp abgeben'; b.classList.remove('sicher'); }
+    finally{ sendet=false; }
+  };
+  document.getElementById('ot-text').addEventListener('keydown',e=>{ if(e.key==='Enter') otSenden(); if(e.key==='Escape') otZu(); });
+  modal.addEventListener('click',e=>{ if(e.target===modal) otZu(); });
+
+  /* Nach jedem Zeichnen der Team-Seite auch den Knopf prüfen */
+  try{
+    const altRender=window.render;
+    if(typeof altRender==='function'&&!altRender._mitOrt){
+      const neuR=function(){ const r=altRender.apply(this,arguments); try{ zeichne(); }catch(e){} return r; };
+      neuR._mitOrt=true; window.render=neuR;
+    }
+  }catch(e){}
+
+  /* Sicherheitsnetz: Stand regelmässig frisch holen, auch wenn keine Änderung gemeldet wurde
+     (z. B. wenn nur ein Hinweis auf der Leinwand erscheint oder das Fenster im Hintergrund war). */
+  function frisch(){
+    try{
+      if(!token||typeof laden!=='function'||document.hidden) return;
+      if(typeof t0!=='number'||Date.now()-t0>4000) laden();
+    }catch(e){}
+  }
+  setInterval(frisch,1500);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ try{ if(token&&typeof laden==='function') laden(); }catch(e){} } });
+  window.addEventListener('focus',()=>{ try{ if(token&&typeof laden==='function') laden(); }catch(e){} });
+
+  setInterval(zeichne,500); zeichne();
+
+  /* Finale auf dem Team-Laptop: Kuvert-Text ersetzen (die Siegerehrung ist beim Dinner). */
+  try{
+    if(typeof SZENEN==='object'&&SZENEN&&typeof SZENEN.finale==='function'&&!SZENEN.finale._ohneKuvert){
+      const alt=SZENEN.finale;
+      const neu=function(){ const r=alt.apply(this,arguments);
+        if(r&&typeof r[0]==='string') r[0]=r[0].replace(/Wer gewonnen hat, steht im Kuvert\./g,'Wer gewonnen hat, erfahrt ihr heute Abend beim Dinner.');
+        return r; };
+      neu._ohneKuvert=true; SZENEN.finale=neu;
+    }
+  }catch(e){}
+})();
+</script>
