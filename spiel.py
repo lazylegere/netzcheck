@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-spiel.py - Quiz-Server für den Abend: Schätz-Börse, Wer wird Millionär und Punkte für weitere Spiele.
+spiel.py - Quiz-Server für den Abend: Schätz-Börse, Perfekte Minute, Wer wird Millionär, Bau-Challenge
+und Punkte für weitere Spiele.
 Nur Python-Standardbibliothek (Python 3.7+).
 
 Benötigte Dateien im selben Ordner:
   millionaer.py        Logik «Wer wird Millionär»
+  challenges.py        Logik «Perfekte Minute» und «Bau-Challenge»
   fragen.json          Fragen Schätz-Börse
   millionaer.json      Fragen-Sets Millionär
   erklaerungen.json    Spielerklärungen (Leinwand und Teams)
@@ -12,6 +14,7 @@ Benötigte Dateien im selben Ordner:
   basis.css, basis.js  gemeinsame Grundlagen aller Seiten
   design.css           Erscheinungsbild Leinwand und Team-Ansicht
   seite_team.html, seite_regie.html, seite_leinwand.html, seite_punkte.html
+  zusatz_team.html, zusatz_regie.html, zusatz_leinwand.html   Ansichten Perfekte Minute und Bau-Challenge
 Optional:
   logo.svg oder logo.png (auch .jpg/.webp) - wird automatisch angezeigt
 
@@ -52,6 +55,11 @@ try:
 except ImportError as e:
     print("FEHLER: millionaer.py nicht gefunden oder fehlerhaft (%s). Die Datei muss neben spiel.py liegen." % e, flush=True)
     sys.exit(1)
+try:
+    from challenges import Challenges, ChFehler, RUNDEN as CH_RUNDEN, REGIE_AKTIONEN as CH_AKTIONEN
+except ImportError as e:
+    print("FEHLER: challenges.py nicht gefunden oder fehlerhaft (%s). Die Datei muss neben spiel.py liegen." % e, flush=True)
+    sys.exit(1)
 
 if os.environ.get("PORT"):
     PORT = int(os.environ["PORT"])
@@ -66,12 +74,13 @@ BOOT = uuid.uuid4().hex[:8]
 ONLINE_SEK = 8.0
 
 # Spiele, deren Punkte die Moderation von Hand einträgt
-SPIELE = [("minute", "Perfekte Minute"), ("bau", "Bau-Challenge"), ("finale", "Finale"), ("korrektur", "Korrektur")]
+SPIELE = [("finale", "Finale"), ("korrektur", "Korrektur")]
 SPIEL_KEYS = [k for k, _ in SPIELE]
 # Spiele, die das System selbst zählt
-AUTO_SPIELE = [("schaetz", "Schätz-Börse"), ("millionaer", "Millionär")]
+AUTO_SPIELE = [("schaetz", "Schätz-Börse"), ("minute", "Perfekte Minute"), ("millionaer", "Millionär"),
+               ("bau", "Bau-Challenge")]
 
-LW_MODI = ("tischplan", "willkommen", "programm", "lobby", "erklaerung", "schaetz", "millionaer", "text")
+LW_MODI = ("tischplan", "willkommen", "programm", "lobby", "erklaerung", "schaetz", "millionaer", "minute", "bau", "text")
 
 STANDARD_REGELN = {
     "punkte_max": 3,          # Punkte bei (fast) genauem Treffer
@@ -161,6 +170,7 @@ FRAGEN = lade_fragen()
 FMAP = {f["id"]: f for f in FRAGEN}
 MIO_SETS, MIO_FMAP = lade_sets(BASIS)
 MIO = Millionaer(MIO_SETS, MIO_FMAP)
+CH = Challenges()
 ERKL = {k: v for k, v in lies_json("erklaerungen.json", {}).items() if isinstance(v, dict)}
 ABEND = lies_json("abend.json", {})
 if not isinstance(ABEND, dict):
@@ -172,12 +182,17 @@ DESIGN_CSS = lies_text("design.css")
 BASIS_JS = lies_text("basis.js")
 
 
-def seite(name):
-    return lies_text(name).replace("/*CSS*/", BASIS_CSS).replace("/*DESIGN*/", DESIGN_CSS).replace("/*HELP*/", BASIS_JS)
+def seite(name, zusatz=None):
+    html = lies_text(name).replace("/*CSS*/", BASIS_CSS).replace("/*DESIGN*/", DESIGN_CSS).replace("/*HELP*/", BASIS_JS)
+    if zusatz:
+        i = html.rfind("</body>")
+        extra = lies_text(zusatz)
+        html = html[:i] + extra + html[i:] if i >= 0 else html + extra
+    return html
 
 
-SEITEN = {"/": seite("seite_team.html"), "/regie": seite("seite_regie.html"),
-          "/punkte": seite("seite_punkte.html"), "/leinwand": seite("seite_leinwand.html")}
+SEITEN = {"/": seite("seite_team.html", "zusatz_team.html"), "/regie": seite("seite_regie.html", "zusatz_regie.html"),
+          "/punkte": seite("seite_punkte.html"), "/leinwand": seite("seite_leinwand.html", "zusatz_leinwand.html")}
 
 
 # ------------------------------------------------------------------ Zustand
@@ -206,7 +221,7 @@ def neuer_zustand():
     return {
         "version": 1, "frisch": True, "spielcode": code_aus_key(), "anmeldung_offen": True, "max_teams": 8,
         "teams": [], "plan": plan, "reserve": reserve, "regeln": dict(STANDARD_REGELN),
-        "spiel": neues_spiel(), "antworten": {}, "manuell": {}, "mio": MIO.neu(),
+        "spiel": neues_spiel(), "antworten": {}, "manuell": {}, "mio": MIO.neu(), "ch": CH.neu(),
         "leinwand": neue_leinwand(),
     }
 
@@ -303,6 +318,8 @@ def pruefe_zeit():
         geaendert()
     if MIO.pruefe_zeit(S["mio"], S["teams"]):
         geaendert()
+    if CH.pruefe_zeit(S["ch"]):
+        geaendert()
 
 
 def team_by_token(token):
@@ -375,10 +392,13 @@ def zahl(v):
 
 def punkte_tabelle():
     mio = MIO.berechne(S["mio"], S["teams"])
+    ch = CH.punkte(S["ch"], S["teams"])
     rows = []
     for i, t in enumerate(S["teams"], 1):
         man = S["manuell"].get(t["id"], {})
-        teile = {"schaetz": schaetz_punkte(t["id"]), "millionaer": mio.get(t["id"], {}).get("total", 0)}
+        c = ch.get(t["id"], {})
+        teile = {"schaetz": schaetz_punkte(t["id"]), "minute": c.get("minute", 0),
+                 "millionaer": mio.get(t["id"], {}).get("total", 0), "bau": c.get("bau", 0)}
         for k in SPIEL_KEYS:
             teile[k] = man.get(k, 0) or 0
         rows.append({"id": t["id"], "nr": t.get("nr", i), "name": t["name"], "teile": teile,
@@ -418,6 +438,7 @@ def platzhalter():
     sicher = [L[s - 1] for s in M["sicher"] if 1 <= s <= len(L)]
     joker = [JOKER_NAME[a] for a in JOKER if M.get("joker_" + a)]
     zeiten = sorted(set(M["zeiten"]))
+    MP, BR = S["ch"]["minute"]["regeln"], S["ch"]["bau"]["regeln"]
     return {
         "punkte_max": R["punkte_max"], "jetons": R["jetons"], "jeton_faktor": R["jeton_faktor"],
         "antwortzeit": R["antwortzeit"], "anzahl": len(S["plan"]),
@@ -428,6 +449,10 @@ def platzhalter():
         "joker_text": ("die Joker " + _liste_text(joker)) if joker else "keine Joker",
         "joker_anzahl": len(joker), "telefon_s": M["telefon_s"], "schatten_bonus": M["schatten_bonus"],
         "zeit_text": ("%d Sekunden" % zeiten[0]) if len(zeiten) == 1 else ("%d bis %d Sekunden" % (zeiten[0], zeiten[-1])),
+        "mp_anzahl": len(CH_RUNDEN["minute"]), "mp_sek": MP["sekunden"],
+        "mp_max": MP["punkte"][0] if MP["punkte"] else 0, "mp_punkte_text": " · ".join(str(x) for x in MP["punkte"]),
+        "bau_planung": BR["planung"], "bau_min": zahl(round(BR["bauzeit"] / 60.0, 1)),
+        "bau_max": BR["punkte"][0] if BR["punkte"] else 0, "bau_punkte_text": " · ".join(str(x) for x in BR["punkte"]),
     }
 
 
@@ -448,12 +473,21 @@ def erklaerung(key):
 
 # ------------------------------------------------------------------ Sichten
 
+def laeuft_etwas():
+    return (S["spiel"]["phase"] == "frage" or S["mio"]["phase"] == "frage"
+            or S["ch"]["minute"]["phase"] == "laeuft" or S["ch"]["bau"]["phase"] == "laeuft")
+
+
 def szene():
-    """Was gerade läuft. Eine laufende Frage hat immer Vorrang."""
+    """Was gerade läuft. Eine laufende Frage oder ein laufender Timer hat immer Vorrang."""
     if S["mio"]["phase"] == "frage":
         return "millionaer"
     if S["spiel"]["phase"] == "frage":
         return "schaetz"
+    if S["ch"]["bau"]["phase"] == "laeuft":
+        return "bau"
+    if S["ch"]["minute"]["phase"] == "laeuft":
+        return "minute"
     return S["leinwand"]["modus"]
 
 
@@ -491,13 +525,15 @@ def sicht_team(t):
     pruefe_zeit()
     lw = S["leinwand"]
     s = szene()
-    if s not in ("schaetz", "millionaer", "erklaerung"):
+    if s not in ("schaetz", "millionaer", "erklaerung", "minute", "bau"):
         s = "willkommen"
     out = {"team": {"id": t["id"], "nr": t.get("nr"), "name": t["name"]}, "szene": s, "logo": bool(LOGO)}
     if s == "schaetz":
         out["schaetz"] = schaetz_team(t)
     elif s == "millionaer":
         out["mio"] = MIO.sicht_team(S["mio"], S["teams"], t)
+    elif s in ("minute", "bau"):
+        out["ch"] = CH.sicht_team(s, S["ch"], S["teams"], t)
     elif s == "erklaerung":
         out["erklaerung"] = erklaerung(lw["erklaerung"])
     else:
@@ -542,7 +578,7 @@ def sicht_leinwand():
     pruefe_zeit()
     lw = S["leinwand"]
     s = szene()
-    if lw["rangliste"] and S["spiel"]["phase"] != "frage" and S["mio"]["phase"] != "frage":
+    if lw["rangliste"] and not laeuft_etwas():
         s = "rangliste"
     out = {"szene": s, "logo": bool(LOGO),
            "teams": [{"id": t["id"], "nr": t.get("nr"), "name": t["name"]} for t in S["teams"]]}
@@ -560,6 +596,8 @@ def sicht_leinwand():
         out["schaetz"] = schaetz_leinwand()
     elif s == "millionaer":
         out["mio"] = MIO.sicht_leinwand(S["mio"], S["teams"])
+    elif s in ("minute", "bau"):
+        out["ch"] = CH.sicht_leinwand(s, S["ch"], S["teams"])
     elif s == "rangliste":
         out["rangliste"] = [{"rang": r["rang"], "nr": r["nr"], "name": r["name"], "total": r["total"]} for r in rangliste()]
     elif s == "text":
@@ -580,8 +618,8 @@ def sicht_regie():
             "punkte": punkte_tabelle(), "rangliste": rangliste(), "antworten_aktuell": antw,
             "lw_key": LW_KEY, "spiele": SPIELE, "auto_spiele": AUTO_SPIELE, "ohne_passwort": not REGIE_KEY,
             "standard_regeln": STANDARD_REGELN, "szene": szene(),
-            "mio": MIO.sicht_regie(S["mio"], S["teams"], online), "abend": ABEND,
-            "erklaerungen": [[k, v.get("titel", k)] for k, v in ERKL.items()],
+            "mio": MIO.sicht_regie(S["mio"], S["teams"], online), "ch": CH.sicht_regie(S["ch"], S["teams"]),
+            "abend": ABEND, "erklaerungen": [[k, v.get("titel", k)] for k, v in ERKL.items()],
             "logo": LOGO["name"] if LOGO else None}
 
 
@@ -681,9 +719,16 @@ def t_mio(name):
     return aktion
 
 
+def t_ch_wert(b, ip):
+    t = eigenes_team(b)
+    pruefe_zeit()
+    CH.t_wert(S["ch"], S["teams"], t, b)
+    return {"ok": True}, True
+
+
 TEAM_AKTIONEN = {"teams": t_teams, "beitreten": t_beitreten, "uebernehmen": t_uebernehmen, "antwort": t_antwort,
                  "mio_einloggen": t_mio("einloggen"), "mio_aussteigen": t_mio("aussteigen"),
-                 "mio_joker": t_mio("joker"), "mio_abgenommen": t_mio("abgenommen")}
+                 "mio_joker": t_mio("joker"), "mio_abgenommen": t_mio("abgenommen"), "ch_wert": t_ch_wert}
 
 
 # ------------------------------------------------------------------ Regie-Aktionen
@@ -915,6 +960,14 @@ def r_leinwand(b):
         lw["programm_jetzt"] = max(-1, min(n, anzahl - 1))
 
 
+def team_daten_loeschen(tid):
+    for antw in S["antworten"].values():
+        antw.pop(tid, None)
+    S["manuell"].pop(tid, None)
+    MIO.team_entfernen(S["mio"], tid)
+    CH.team_entfernen(S["ch"], tid)
+
+
 def r_tischplan(b):
     """Text: eine Zeile pro Team (Zeile 1 = Team 1). Zuerst Captain, dann weitere Personen.
     Trennzeichen: Komma, Semikolon oder Tab (aus Excel kopiert)."""
@@ -940,10 +993,7 @@ def r_tischplan(b):
         if t.get("name_gesetzt"):
             neu.append(t)
         else:
-            for antw in S["antworten"].values():
-                antw.pop(t["id"], None)
-            S["manuell"].pop(t["id"], None)
-            MIO.team_entfernen(S["mio"], t["id"])
+            team_daten_loeschen(t["id"])
     S["teams"] = neu
     S["max_teams"] = max(S["max_teams"], len(zeilen))
     teams_ordnen()
@@ -990,10 +1040,7 @@ def r_team_loeschen(b):
     if not t:
         raise Fehler("Unbekanntes Team.")
     S["teams"].remove(t)
-    for antw in S["antworten"].values():
-        antw.pop(t["id"], None)
-    S["manuell"].pop(t["id"], None)
-    MIO.team_entfernen(S["mio"], t["id"])
+    team_daten_loeschen(t["id"])
 
 
 def r_anmeldung(b):
@@ -1044,6 +1091,7 @@ def r_import(b):
     if neu["leinwand"]["modus"] not in LW_MODI:
         neu["leinwand"]["modus"] = "tischplan"
     neu["mio"] = MIO.importieren(d.get("mio"))
+    neu["ch"] = CH.importieren(d.get("ch"))
     neu["plan"] = [x for x in neu["plan"] if x in FMAP]
     neu["reserve"] = [x for x in neu["reserve"] if x in FMAP and x not in neu["plan"]]
     sp = neu["spiel"]
@@ -1058,6 +1106,7 @@ def r_import(b):
 def r_reset_spiel(b):
     S["antworten"], S["manuell"], S["spiel"] = {}, {}, neues_spiel()
     S["mio"] = MIO.zuruecksetzen(S["mio"])
+    S["ch"] = CH.zuruecksetzen(S["ch"])
     S["leinwand"] = neue_leinwand()
 
 
@@ -1086,6 +1135,22 @@ def r_mio(name):
     return aktion
 
 
+CH_LEINWAND = ("zeigen", "ziehen", "start", "auswerten", "aufdecken", "naechste", "zurueck", "runde", "zur_eingabe")
+
+
+def r_ch(name):
+    def aktion(b):
+        pruefe_zeit()
+        k = b.get("spiel")
+        if k not in S["ch"]:
+            raise Fehler("Unbekanntes Spiel.")
+        if name != "zeigen":
+            CH.regie(name, S["ch"], S["teams"], b)
+        if name in CH_LEINWAND:
+            S["leinwand"].update(modus=k, rangliste=False)
+    return aktion
+
+
 REGIE_AKTIONEN = {
     "auswahl": r_auswahl, "verschieben": r_verschieben, "vorschlag": r_vorschlag, "leeren": r_leeren,
     "regeln": r_regeln, "frage_zeigen": r_frage_zeigen, "zeit_plus": r_zeit_plus, "schliessen": r_schliessen,
@@ -1098,6 +1163,8 @@ REGIE_AKTIONEN = {
 }
 for _n in MIO_AKTIONEN:
     REGIE_AKTIONEN["mio_" + _n] = r_mio(_n)
+for _n in tuple(CH_AKTIONEN) + ("zeigen",):
+    REGIE_AKTIONEN["ch_" + _n] = r_ch(_n)
 
 
 # ------------------------------------------------------------------ HTTP
@@ -1111,7 +1178,7 @@ def lw_ok(k):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Spiel/3"
+    server_version = "Spiel/4"
 
     def log_message(self, *args):
         pass
@@ -1208,7 +1275,7 @@ class Handler(BaseHTTPRequestHandler):
                         REGIE_AKTIONEN[aktion](b)
                         geaendert()
                     return self.senden(200, {"ok": True})
-            except (Fehler, MioFehler) as e:
+            except (Fehler, MioFehler, ChFehler) as e:
                 return self.senden(e.status, {"fehler": e.text})
             return self.senden(404, {"fehler": "Unbekannte Aktion."})
         except (BrokenPipeError, ConnectionResetError):
@@ -1246,7 +1313,8 @@ def main():
     threading.Thread(target=ticker, daemon=True).start()
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     srv.daemon_threads = True
-    print("Spiel laeuft auf Port %d - %d Schaetzfragen, %d Millionaer-Sets geladen." % (PORT, len(FRAGEN), len(MIO_SETS)), flush=True)
+    print("Spiel laeuft auf Port %d - %d Schaetzfragen, %d Millionaer-Sets, Perfekte Minute und Bau-Challenge geladen."
+          % (PORT, len(FRAGEN), len(MIO_SETS)), flush=True)
     print("Logo: %s" % (LOGO["name"] if LOGO else "keines gefunden"), flush=True)
     if not REGIE_KEY:
         print("WARNUNG: Kein REGIE_KEY gesetzt - Regie ohne Passwort erreichbar.", flush=True)
