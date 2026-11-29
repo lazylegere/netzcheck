@@ -1310,6 +1310,12 @@ for _n in MIO_AKTIONEN:
 for _n in tuple(CH_AKTIONEN) + ("zeigen",):
     REGIE_AKTIONEN["ch_" + _n] = r_ch(_n)
 
+try:
+    import finale
+    finale.einbauen(sys.modules[__name__])
+except Exception as e:
+    print("FEHLER: finale.py konnte nicht geladen werden (%s). Das Spiel läuft ohne Finale." % e, flush=True)
+
 
 # ------------------------------------------------------------------ HTTP
 
