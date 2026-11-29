@@ -1,15 +1,15 @@
 <style>
-/* ---------- Finale auf der Leinwand ---------- */
+/* ---------- Finale und Siegerehrung auf der Leinwand ---------- */
 .fin-root{width:100%;display:flex;flex-direction:column;align-items:center}
-.fin-leiste{display:flex;justify-content:space-between;align-items:center;gap:2em;width:100%;max-width:70em;margin-bottom:2.2em}
-.fin-teams{display:flex;gap:.8em;flex-wrap:wrap}
-.fin-chip{display:flex;align-items:center;gap:.6em;padding:.45em 1.1em .45em .45em;border-radius:999px;background:var(--glas);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-weight:650;font-size:1.05em;max-width:16em}
-.fin-chip .fc-n{width:1.9em;height:1.9em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy);flex:0 0 auto}
-.fin-chip .fc-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-leiste{display:flex;justify-content:space-between;align-items:center;gap:1.6em;width:100%;max-width:72em;margin-bottom:2.2em;font-size:.82em}
+.fin-teams{display:flex;gap:.6em;flex-wrap:nowrap;min-width:0}
+.fin-chip{display:flex;align-items:center;gap:.55em;padding:.4em 1em .4em .4em;border-radius:999px;background:var(--glas);min-width:0;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-weight:650;font-size:1.05em;max-width:14em}
+.fin-chip .fc-n{width:1.8em;height:1.8em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy);flex:0 0 auto}
+.fin-chip .fc-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .fin-chip.ok{box-shadow:inset 0 0 0 2px rgba(52,199,89,.85)}
-.fin-schritte{display:flex;gap:.4em;align-items:center;font-size:.95em;color:var(--t3);font-weight:600;white-space:nowrap}
-.fin-schritte .s{padding:.4em .9em;border-radius:999px}
+.fin-schritte{display:flex;gap:.3em;align-items:center;font-size:.95em;color:var(--t3);font-weight:600;white-space:nowrap;flex:0 0 auto}
+.fin-schritte .s{padding:.38em .85em;border-radius:999px}
 .fin-schritte .s.jetzt{background:var(--blau);color:var(--navy)}
 .fin-schritte .s.fertig{color:var(--t2)}
 .fin-schritte .s.fertig::before{content:"✓ ";color:var(--gruen)}
@@ -23,7 +23,7 @@
 .fin-uhr{font-size:7.5em;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1;margin:.15em 0 .25em}
 .fin-uhr.stop{color:var(--blau)}
 .fin-bahnen{display:grid;gap:.9em;width:100%;max-width:62em}
-.fin-bahn{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:1.2em;align-items:center;padding:1em 1.4em;border-radius:1.2em;font-size:1.35em}
+.fin-bahn{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:1.2em;align-items:center;padding:1em 1.4em;border-radius:1.2em;font-size:1.35em;text-align:left}
 .fin-bahn .bn{width:2.2em;height:2.2em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy)}
 .fin-bahn .bt{font-weight:700;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fin-bahn .bs{color:var(--t2);font-weight:600;text-align:right;white-space:nowrap}
@@ -35,7 +35,7 @@
 .fin-bahn .lauf i:nth-child(2){animation-delay:.2s}.fin-bahn .lauf i:nth-child(3){animation-delay:.4s}
 @keyframes finPuls{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
 .fin-ab{display:grid;grid-template-columns:1fr 1fr;gap:1.6em;width:100%;max-width:58em;margin-top:1.8em}
-.fin-ab .opt{padding:1.3em 1.4em;border-radius:1.3em;display:flex;align-items:center;gap:.8em;font-size:1.9em;font-weight:700;letter-spacing:-.02em}
+.fin-ab .opt{padding:1.3em 1.4em;border-radius:1.3em;display:flex;align-items:center;gap:.8em;font-size:1.9em;font-weight:700;letter-spacing:-.02em;text-align:left}
 .fin-ab .opt .buchst{width:1.6em;height:1.6em;border-radius:.4em;display:flex;align-items:center;justify-content:center;background:var(--blau);color:var(--navy);font-size:.85em;flex:0 0 auto}
 .fin-ab .opt.b .buchst{background:#fff}
 .fin-ab .opt.sieg{box-shadow:inset 0 0 0 3px var(--gruen),0 1.2em 3em -1.4em rgba(52,199,89,.9)}
@@ -66,7 +66,7 @@
 .fin-item-bild{max-height:30vh;max-width:60%;border-radius:1em;margin:1em 0;box-shadow:0 1.5em 3em -1.5em rgba(0,0,0,.7)}
 .fin-strahl{width:100%;max-width:64em;height:auto;margin:.6em 0 .2em;display:block}
 .fin-rk{display:grid;gap:.55em;width:100%;max-width:58em;margin-top:1em}
-.fin-rk .z{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto auto 5em;gap:1.1em;align-items:center;padding:.7em 1.2em;border-radius:1em;background:var(--glas);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-size:1.3em}
+.fin-rk .z{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto auto 5em;gap:1.1em;align-items:center;padding:.7em 1.2em;border-radius:1em;background:var(--glas);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-size:1.3em;text-align:left}
 .fin-rk .z .w{font-weight:700}
 .fin-rk .z .e{color:var(--t2);font-weight:600}
 .fin-rk .z .p{text-align:right;font-weight:800;font-size:1.15em}
@@ -76,9 +76,38 @@
 .fin-trio .fk{padding:1.6em 1.2em;border-radius:1.4em;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.6em}
 .fin-trio .fn{width:2.6em;height:2.6em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.6em;color:var(--navy)}
 .fin-trio .fname{font-size:1.6em;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+
+/* Siegerehrung */
+.sg-root{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.sg-hero{font-size:6em}
+.sg-podest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4em;width:100%;max-width:66em;align-items:stretch;margin-top:1.8em}
+.sg-p{border-radius:1.5em;padding:1.5em 1.3em 1.6em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;min-height:14em;text-align:center}
+.sg-p.pl2,.sg-p.pl3{margin-top:2.4em}
+.sg-p .sg-platz{font-size:3.4em;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.sg-p .sg-fra{font-size:5em;font-weight:800;line-height:1;color:var(--t3)}
+.sg-p .sg-zu{color:var(--t3);font-weight:600;font-size:1.1em}
+.sg-p .sg-nr{width:2.3em;height:2.3em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.25em;background:var(--blau);color:var(--navy)}
+.sg-p .sg-name{font-size:1.75em;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+.sg-p .sg-pkt{color:var(--t2);font-weight:600;font-size:1.05em}
+.sg-p .sg-pers{color:var(--t3);font-size:.85em;line-height:1.35;max-width:22em}
+.sg-p.auf{box-shadow:inset 0 0 0 2px rgba(73,166,233,.6),0 1.6em 3.4em -1.8em rgba(73,166,233,.9)}
+.sg-p.auf.pl1{background:linear-gradient(180deg,rgba(255,214,10,.28),rgba(255,214,10,.06));box-shadow:inset 0 0 0 3px rgba(255,214,10,.85),0 2em 5em -2em rgba(255,214,10,.9)}
+.sg-p.auf.pl1 .sg-platz{color:#FFD60A}
+.sg-p.auf.pl1 .sg-nr{background:#FFD60A}
+.sg-pokal{font-size:3.2em;line-height:1}
+.sg-rest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em 1.4em;width:100%;max-width:66em;margin-top:2em}
+.sg-rest.eins{grid-template-columns:minmax(0,1fr);max-width:40em}
+.sg-r{display:grid;grid-template-columns:2.6em 2.2em minmax(0,1fr) auto;gap:.8em;align-items:center;padding:.55em 1.1em;border-radius:.9em;background:var(--glas);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-size:1.15em;text-align:left}
+.sg-r .p{font-weight:800;color:var(--t2);font-variant-numeric:tabular-nums}
+.sg-r .n{width:1.9em;height:1.9em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85em;background:rgba(255,255,255,.16)}
+.sg-r .t{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.sg-r .k{color:var(--t2);font-weight:600;white-space:nowrap;text-align:right}
+.sg-konfetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.sg-konfetti i{position:absolute;top:-6vh;width:1.1vh;height:1.9vh;border-radius:.2vh;opacity:.95;animation:sgFall linear infinite}
+@keyframes sgFall{0%{transform:translate3d(0,0,0) rotate(0)}100%{transform:translate3d(var(--dx),115vh,0) rotate(var(--rot))}}
 </style>
 <script>
-/* Finale auf der Leinwand. Der Finalstand (Summe) und der Startbonus erscheinen hier nie. */
+/* Finale und Siegerehrung auf der Leinwand. Der Finalstand erscheint erst bei der Siegerehrung (beim Dinner). */
 KONTEXT.finale='Finale';
 const FIN_FARBEN=['#49A6E9','#FF6B78','#F5F7FF'];
 let finKey='', finUhr={el:null,t:0,laeuft:false};
@@ -129,7 +158,7 @@ function finSzene(){
     const f=finSortiert(G);
     return [`<div class="zentriert fin-root"><div class="kicker rein">Finale</div><h1 class="hero fin-hero rein" style="--i:1">Die Finalteams.</h1>
       <div class="fin-trio">${f.map((x,i)=>`<div class="fk glas rein" style="--i:${i+3}"><span class="fn zahl" style="background:${finFarbe(G,x.nr)}">${x.nr}</span><span class="fname name">${esc(x.name)}</span></div>`).join('')}</div>
-      <p class="lead rein" style="--i:7;margin-top:1.6em">Drei Runden: Becher-Flip, Publikums-Tipp, Preisschätzen.<br>Der Stand bleibt geheim – bis zum Kuvert.</p></div>`,'fs1'+JSON.stringify(f)];
+      <p class="lead rein" style="--i:7;margin-top:1.6em">Drei Runden: Becher-Flip, Publikums-Tipp, Preisschätzen.<br>Der Stand bleibt geheim – bis zum Dinner.</p></div>`,'fs1'+JSON.stringify(f)];
   }
   if(teil==='becher'){
     const B=G.becher||{ziel:[]}, z=B.ziel||[], byNr={}; z.forEach(x=>byNr[x.nr]=x);
@@ -149,7 +178,7 @@ function finSzene(){
       <div class="fin-uhr zahl ${alle?'stop':''} rein" style="--i:1" id="fin_uhr">${finZeit(B.elapsed)}</div>
       <div class="fin-bahnen">${bahnen}</div>
       <p class="lead rein" style="--i:7;margin-top:1.2em">${alle?'Alle im Ziel.':(B.gestartet?'Los, los, los!':'Gleich geht es los.')}</p>`, z.map(x=>x.nr)),
-      'fb1'+JSON.stringify(z)+B.gestartet+alle];
+      'fb1'+JSON.stringify(z.map(x=>[x.nr,x.platz,x.zeit]))+B.gestartet+alle];
   }
   if(teil==='publikum'){
     const P=G.pub||{}, q=P.frage;
@@ -179,7 +208,7 @@ function finSzene(){
     }
     const ok=P.phase==='resultat'?(P.tipps||[]).filter(t=>t.punkt).map(t=>t.nr):null;
     return [wrap(`<div class="kicker rein">${kick}</div><h1 class="h1 rein" style="--i:1;max-width:22em">${esc(q.frage)}</h1>
-      <div class="fin-ab">${opt('a',q.a)}${opt('b',q.b)}</div>${unten}`,ok),'fp'+P.index+P.phase+JSON.stringify(P.tipps||null)+JSON.stringify(r||null)];
+      <div class="fin-ab">${opt('a',q.a)}${opt('b',q.b)}</div>${unten}`,ok),'fp'+P.index+P.phase+JSON.stringify(P.tipps||null)+JSON.stringify(r?[r.pa,r.pb,r.sieger,r.anzahl]:null)];
   }
   if(teil==='preis'){
     const P=G.preis||{}, it=P.item;
@@ -208,22 +237,63 @@ function finSzene(){
       'fq'+P.index+P.phase+JSON.stringify(P.tipps||null)];
   }
   return [wrap(`<div class="kicker rein">Finale</div><h1 class="hero fin-hero rein" style="--i:1">Das war's.</h1>
-    <p class="lead rein" style="--i:2;margin-top:.6em">Wer gewonnen hat, steht im Kuvert. Die Auflösung gibt es gleich.</p>`),'fe'];
+    <p class="lead rein" style="--i:2;margin-top:.6em">Wer gewonnen hat, erfahrt ihr heute Abend beim Dinner.</p>`),'fe'];
 }
+
+/* ---------- Siegerehrung (beim Dinner) */
+let sgKonfetti='';
+function sgKonfettiHTML(){
+  if(sgKonfetti) return sgKonfetti;
+  const farben=['#FFD60A','#49A6E9','#DD0B1A','#F5F7FF','#34C759']; let h='<div class="sg-konfetti">';
+  for(let i=0;i<70;i++){
+    const l=(Math.random()*100).toFixed(1), d=(Math.random()*4).toFixed(2), t=(3.5+Math.random()*3.5).toFixed(2);
+    const dx=((Math.random()-.5)*30).toFixed(1), rot=Math.round(360+Math.random()*720);
+    h+=`<i style="left:${l}%;background:${farben[i%farben.length]};animation-duration:${t}s;animation-delay:-${d}s;--dx:${dx}vw;--rot:${rot}deg"></i>`;
+  }
+  return sgKonfetti=h+'</div>';
+}
+function sgPodest(Sg){
+  const by={}; (Sg.plaetze||[]).forEach(p=>by[p.platz]=p);
+  return `<div class="sg-podest">${[2,1,3].map((pl,i)=>{ const p=by[pl];
+    if(!p) return `<div class="sg-p glas pl${pl} rein" style="--i:${i+2}"><span class="sg-fra">?</span><span class="sg-zu">Platz ${pl}</span></div>`;
+    return `<div class="sg-p glas auf pl${pl} ${pl===1?'pop':'rein'}" style="--i:${i+2}">${pl===1?'<span class="sg-pokal">🏆</span>':''}
+      <span class="sg-platz zahl">${pl}.</span><span class="sg-nr zahl">${p.nr}</span><span class="sg-name name">${esc(p.name)}</span>
+      <span class="sg-pkt">${fmt(p.punkte)} Punkte im Finale</span>
+      ${(p.personen||[]).length?`<span class="sg-pers">${p.personen.map(esc).join(' · ')}</span>`:''}</div>`; }).join('')}</div>`;
+}
+function sgRest(Sg){
+  const r=(Sg.plaetze||[]).filter(p=>p.platz>=4).sort((a,b)=>a.platz-b.platz);
+  if(!r.length) return '';
+  return `<div class="sg-rest ${r.length<=3?'eins':''}">${r.map((p,i)=>`<div class="sg-r rein" style="--i:${i+5}"><span class="p">${p.platz}.</span><span class="n zahl">${p.nr}</span><span class="t name">${esc(p.name)}</span><span class="k">${fmt(p.punkte)} P.</span></div>`).join('')}</div>`;
+}
+function siegerSzene(){
+  const Sg=S.fin.sieger||{stufe:0,plaetze:[],anzahl:0,rest_n:0}, st=Sg.stufe||0;
+  const key='sg'+st+JSON.stringify((Sg.plaetze||[]).map(p=>[p.platz,p.nr,p.name,p.punkte]));
+  if(st===0) return [`<div class="sg-root"><div class="kicker rein">Weihnachts-Gala</div><h1 class="hero sg-hero rein" style="--i:1">Siegerehrung.</h1>
+    <p class="lead rein" style="--i:2;margin-top:.6em">Wer holt sich den Titel?</p></div>`,key];
+  const titel={1:Sg.rest_n?`Plätze 4 bis ${Sg.anzahl}.`:'Die Top 3.',2:'Platz 3.',3:'Platz 2.',4:'Die Sieger.'}[st];
+  return [`<div class="sg-root"><div class="kicker rein">Siegerehrung</div><h1 class="h1 rein" style="--i:1">${titel}</h1>
+    ${sgPodest(Sg)}${sgRest(Sg)}</div>${st===4?sgKonfettiHTML():''}`,key];
+}
+
 SZENEN.finale=function(){
-  try{ const r=finSzene(); finKey=r[1]; return r; }
-  catch(e){ console.error(e); return [`<div class="zentriert fin-root"><h1 class="h1">Finale</h1><p class="lead">Anzeigefehler: ${esc(e.message)}</p></div>`,'ferr'+e.message]; }
+  try{
+    const r=(S&&S.fin&&S.fin.teil==='sieger'&&S.fin.bestaetigt)?siegerSzene():finSzene();
+    finKey=r[1]; return r;
+  }catch(e){ console.error(e); return [`<div class="zentriert fin-root"><h1 class="h1">Finale</h1><p class="lead">Anzeigefehler: ${esc(e.message)}</p></div>`,'ferr'+e.message]; }
 };
-/* Sicherheitsnetz: Falls die Grundseite das Finale nicht selbst zeichnet, übernimmt es dieser Teil. */
+/* Sicherheitsnetz: nur falls die Grundseite das Finale gar nicht gezeichnet hat. Zeichnet über zeichne(),
+   damit nichts bei jeder Abfrage neu aufgebaut wird (das war das Flackern). */
 (function(){
   const vorher=render;
   render=function(){
     vorher.apply(this,arguments);
     try{
       if(!S||S.szene!=='finale') return;
-      const el=document.getElementById('app'); if(!el) return;
-      const alt=finKey, r=SZENEN.finale();
-      if(!el.querySelector('.fin-root')||r[1]!==alt){ el.innerHTML=r[0]; if(typeof fit==='function'){ setTimeout(fit,30); setTimeout(fit,500); } }
+      const el=document.getElementById('app'); if(!el||el.querySelector('.fin-root,.sg-root')) return;
+      const r=SZENEN.finale();
+      if(typeof zeichne==='function') zeichne(el,r[0],'finale|'+r[1]); else el.innerHTML=r[0];
+      if(typeof fit==='function'){ fit(); setTimeout(fit,500); }
     }catch(e){ console.error(e); }
   };
 })();

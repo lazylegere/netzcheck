@@ -1,0 +1,60 @@
+<style>
+#fo-dock{position:fixed;left:14px;bottom:14px;z-index:40;width:380px;max-width:calc(100vw - 28px);background:#fff;border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,17,85,.25),0 0 0 1px rgba(0,17,85,.08);font-size:14px;overflow:hidden}
+#fo-dock .fo-kopf{display:flex;align-items:center;gap:8px;background:var(--sc-navy);color:#fff;padding:9px 12px;cursor:pointer;user-select:none}
+#fo-dock .fo-kopf b{flex:1}
+#fo-dock .fo-kopf .fo-akt{font-size:.85em;background:rgba(255,255,255,.16);padding:2px 8px;border-radius:99px;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+#fo-dock .fo-inhalt{padding:10px 12px 12px}
+#fo-dock .fo-zeile{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+#fo-dock .fo-titel{font-size:.78em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b7385;margin-top:4px}
+#fo-dock button{padding:7px 10px;font-size:.92em;background:#e3e8f0;color:#1d2433}
+#fo-dock button.hn{width:40px;padding:7px 0;font-weight:800}
+#fo-dock button.gezeigt{background:#d4e7f8;color:var(--sc-navy)}
+#fo-dock button.an{background:var(--sc-navy);color:#fff}
+#fo-dock button.ort{background:var(--sc-rot);color:#fff}
+#fo-dock button.ort.an{background:var(--sc-dunkelrot)}
+#fo-dock .fo-frei{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #e6e9ef;margin-top:2px}
+#fo-dock .fo-frei span{flex:1;color:#5b6577;font-size:.9em}
+#fo-dock .fo-tip{color:#6b7385;font-size:.82em;margin:-4px 0 8px;line-height:1.35}
+</style>
+<script>
+/* Folien-Leiste in der Regie (unten links): Hinweise, Dinner-Ort, Wege, Apéro, Abschluss. */
+(function(){
+  if(typeof SZENEN==='object'&&SZENEN) SZENEN.folie='Folie';
+  const ORT=['ort','wege','apero','abschluss'];
+  const dock=document.createElement('div'); dock.id='fo-dock'; document.body.appendChild(dock);
+  let sig='', zu=localStorage.getItem('foDockZu')==='1';
+  function stand(){ try{ return (typeof S==='object'&&S&&S.folien)||null; }catch(e){ return null; } }
+  function name(F,id){ if(!id) return ''; if(id.startsWith('hinweis')) return 'Hinweis '+id.slice(-1); return (F.titel||{})[id]||id; }
+  function zeichneDock(){
+    const F=stand();
+    const s=JSON.stringify([F,zu]);
+    if(s===sig) return; sig=s;
+    if(!F){ dock.innerHTML='<div class="fo-kopf"><b>Folien</b><span class="fo-akt">nicht verfügbar</span></div><div class="fo-inhalt fo-tip">folien.py fehlt oder ist noch nicht geladen.</div>'; return; }
+    const akt=F.aktiv;
+    const b=(id,txt,extra)=>`<button class="${extra||''} ${akt===id?'an':''}" onclick="foZeigen('${id}')">${txt}</button>`;
+    let h=`<div class="fo-kopf" onclick="foKlapp()"><b>Folien</b><span class="fo-akt">${akt?'Leinwand: '+esc(name(F,akt)):'keine Folie aktiv'}</span><span>${zu?'▴':'▾'}</span></div>`;
+    if(!zu){
+      const n=F.anzahl_hinweise||6;
+      h+=`<div class="fo-inhalt"><div class="fo-titel">Hinweise zum Dinner-Ort</div><div class="fo-zeile">`;
+      for(let i=1;i<=n;i++) h+=`<button class="hn ${i<=F.hinweise?'gezeigt':''} ${akt==='hinweis'+i?'an':''}" title="${esc((F.texte.hinweise||[])[i-1]||'')}" onclick="foZeigen('hinweis${i}')">${i}</button>`;
+      h+=`</div><div class="fo-titel">Auflösung</div><div class="fo-zeile">${b('raten','Wo essen wir?')}${b('ort','🎉 Auflösung','ort')}</div>
+        <div class="fo-titel">Danach</div><div class="fo-zeile">${b('wege','Wege')}${b('apero','Apéro offen')}${b('abschluss','Abschluss')}</div>
+        <div class="fo-frei"><span>Dinner-Ort und Abendprogramm: <b>${F.ort_frei?'sichtbar':'geheim'}</b></span>
+          <button onclick="foOrt(${!F.ort_frei})">${F.ort_frei?'Wieder verstecken':'Freigeben'}</button></div></div>`;
+    }
+    dock.innerHTML=h;
+  }
+  window.foKlapp=function(){ zu=!zu; localStorage.setItem('foDockZu',zu?'1':'0'); sig=''; zeichneDock(); };
+  window.foZeigen=async function(id){
+    const F=stand(); if(!F) return;
+    if(ORT.includes(id)&&!F.ort_frei&&!confirm('Diese Folie verrät den Dinner-Ort. Jetzt auf der Leinwand zeigen?')) return;
+    if(typeof aktion==='function') await aktion('folie_zeigen',{id});
+  };
+  window.foOrt=async function(frei){
+    if(frei&&!confirm('Dinner-Ort und Abendprogramm auf Leinwand und Team-Laptops freigeben?')) return;
+    if(typeof aktion==='function') await aktion('folie_ort',{frei});
+  };
+  setInterval(zeichneDock,400); zeichneDock();
+})();
+</script>
