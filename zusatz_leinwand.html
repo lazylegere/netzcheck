@@ -22,10 +22,24 @@
 .chr-z.top1{background:linear-gradient(90deg,rgba(73,166,233,.32),rgba(73,166,233,.1));box-shadow:inset 0 0 0 1px rgba(73,166,233,.6),0 1em 2.4em -1.4em rgba(73,166,233,.9)}
 .chr-z.top1 .rl-r{background:var(--blau);color:var(--navy)}
 .chr-z.top2 .rl-r,.chr-z.top3 .rl-r{background:rgba(255,255,255,.22);color:#fff}
+
+/* Logo ohne weissen Hintergrund */
+.logo-chip{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;backdrop-filter:none!important}
+.logo-chip img{filter:drop-shadow(0 .15em .5em rgba(0,0,0,.35))}
+/* Adresse gut lesbar: keine weisse Fläche, helle Akzentfarbe */
+.tp-cap .url,.schritte .url{background:none!important;color:var(--blau)!important;padding:0!important;border-radius:0!important;
+  font-weight:700;text-decoration:underline;text-decoration-thickness:.08em;text-decoration-color:rgba(73,166,233,.5);text-underline-offset:.22em}
+.tp-cap .url{font-size:1.5em}
+.schritte .url{font-size:1.7em}
+
+/* Ton */
+#tonhinweis{position:fixed;right:2.2vw;bottom:2.4vh;z-index:30;cursor:pointer;font-size:1.6vh;font-weight:600;color:#fff;
+  background:rgba(221,11,26,.9);padding:.75em 1.3em;border-radius:999px;box-shadow:0 .5em 1.6em rgba(0,0,0,.45)}
+#tonhinweis.weg{display:none}
 </style>
 <script>
 /* Perfekte Minute und Bau-Challenge auf der Leinwand */
-KONTEXT.minute='Perfekte Minute'; KONTEXT.bau='Bau-Challenge';
+KONTEXT.minute='Perfekte Minute'; KONTEXT.bau='Bau-Challenge'; KONTEXT.rangliste='Rangliste';
 function chZeitText(s){ s=Math.round(s); return s>=120?(Math.round(s/6)/10)+' Minuten':s+' Sekunden'; }
 function chPills(r){
   const p=[];
@@ -35,6 +49,7 @@ function chPills(r){
   return p.map((x,i)=>`<span class="pille ${i===0?'blau':''}">${esc(x)}</span>`).join('');
 }
 function chWertText(z,r){ if(z.wert==null) return '<span class="leise">kein Ergebnis</span>'; if(z.einsturz) return 'eingestürzt'; return esc(fmt(z.wert)+' '+r.einheit); }
+function ist60(c){ return !!(c&&c.runde&&(c.runde.id==='schaetzen'||c.runde.wertung==='ziel')); }
 function chSzene(){
   const c=S.ch; if(!c) return ['<div class="zentriert"></div>','ch-'];
   const r=c.runde, ph=c.phase;
@@ -50,11 +65,17 @@ function chSzene(){
   if(ph==='gezogen'){
     const nums=c.gezogen.map((n,i)=>`<span class="pop" style="--i:${i+3}">${n}</span>`).join('');
     const satz=r.alle_bauen?'Alle bauen mit. Werfen darf aus jedem Team Nummer':(c.gezogen.length>1?'Aus jedem Team spielen die Nummern':'Aus jedem Team spielt Nummer');
-    const zusatz=r.id==='schaetzen'?'Geht zum Tisch des Teams, das euch prüft.':'Eure Nummer steht im Tischplan neben eurem Namen.';
+    const zusatz=ist60(c)?'Geht zum Tisch des Teams, das euch prüft.':'Eure Nummer steht im Tischplan neben eurem Namen.';
     return [`<div class="zentriert"><div class="kicker rein">${kick} · Losziehung</div><h1 class="h1 rein" style="--i:1">${esc(r.titel)}</h1>
       <p class="lead rein" style="--i:2;margin-top:.8em">${satz}</p><div class="ch-los">${nums}</div><p class="lead rein" style="--i:6">${zusatz}</p></div>`,'chg'+c.index+c.gezogen.join()];
   }
   if(ph==='laeuft'){
+    if(ist60(c)){
+      const alle=c.teams>0&&c.eingetragen>=c.teams;
+      return [`<div class="zentriert ch-intro"><div class="kicker rein">${kick}</div><h1 class="hero rein" style="--i:1">${alle?'Alle sitzen.':'Augen zu.'}</h1>
+        <p class="lead rein" style="--i:2">${alle?'Gleich kommt die Auflösung.':'Absolute Stille, bitte. Setzt euch still hin, wenn ihr glaubt, dass 60 Sekunden um sind.'}</p>
+        <div id="ch_n" data-live class="ch-fuss rein" style="--i:3">${dots(c.eingetragen,c.teams)}<span>${c.eingetragen} von ${c.teams} sitzen</span></div></div>`,'c60'+c.index+alle];
+    }
     if(r.timer){
       const seg=c.segment, mehr=seg&&seg.anzahl>1;
       return [`<div class="zentriert"><div class="kicker rein">${kick}${mehr?' · '+esc(seg.name):''}</div>
@@ -62,8 +83,8 @@ function chSzene(){
         <div class="ch-ring rein" style="--i:2">${ringHTML('ring_c')}</div><div id="ch_halb" class="ch-halb"></div>
         ${c.gezogen.length?`<div class="ch-mini rein" style="--i:3">${r.alle_bauen?'Werfen darf':'Es spielt'} Nummer ${c.gezogen.join(' und ')}</div>`:''}</div>`,'chl'+c.spiel+c.index+(seg?seg.nr:0)];
     }
-    return [`<div class="zentriert ch-intro"><div class="kicker rein">${kick}</div><h1 class="hero rein" style="--i:1">${r.id==='schaetzen'?'Augen zu.':'Los!'}</h1>
-      <p class="lead rein" style="--i:2">${r.id==='schaetzen'?'Absolute Stille, bitte. Setzt euch still hin, wenn ihr glaubt, dass 60 Sekunden um sind.':esc(r.text)}</p>
+    return [`<div class="zentriert ch-intro"><div class="kicker rein">${kick}</div><h1 class="hero rein" style="--i:1">Los!</h1>
+      <p class="lead rein" style="--i:2">${esc(r.text)}</p>
       <div id="ch_n" data-live class="ch-fuss rein" style="--i:3">${dots(c.eingetragen,c.teams)}<span>${c.eingetragen} von ${c.teams} eingetragen</span></div></div>`,'chx'+c.index];
   }
   if(ph==='eingabe'){
@@ -88,4 +109,45 @@ function chTick(){
   if(hb){ const halb=c.segment.halbzeit&&rest<=tot/2&&rest>tot/2-15; const h=halb?`<span class="pille gold pop">Halbzeit – noch ${chZeitText(Math.round(tot/2))}</span>`:''; if(hb.innerHTML!==h) hb.innerHTML=h; }
 }
 setInterval(chTick,200);
+
+/* Rangliste: ein Spiel oder Gesamtstand, alles auf einmal. «Stand verdeckt» blendet nur den Gesamtstand aus. */
+SZENEN.rangliste=function(){
+  if(S.rangliste_verdeckt) return [`<div class="zentriert"><div class="kicker rein">Gesamtstand</div><h1 class="hero rein" style="--i:1">Streng geheim.</h1>
+    <p class="lead rein" style="--i:2;margin-top:.6em">Ab jetzt bleibt der Stand verdeckt. Die Auflösung gibt es am Schluss.</p></div>`,'rlv'];
+  const rl=S.rangliste||[], zwei=rl.length>=7, gesamt=(S.rangliste_key||'gesamt')==='gesamt';
+  const rows=rl.map((r,i)=>`<div class="rl-z ${r.rang<=3?'top'+r.rang:''} rein" style="--i:${i+2}"><span class="rl-r zahl">${r.rang}</span><span class="rl-n name">${esc(r.name)}</span><span class="rl-p zahl">${fmt(r.total)}</span></div>`).join('');
+  return [`<div class="rl"><div class="rl-kopf"><div class="kicker rein">${gesamt?'Gesamtstand':'Rangliste'}</div><h1 class="hero rein" style="--i:1">${gesamt?'Zwischenstand.':esc(S.rangliste_titel||'')+'.'}</h1></div>
+    <div class="rl-liste ${zwei?'zwei':''}" style="${zwei?'grid-template-rows:repeat('+Math.ceil(rl.length/2)+',auto)':''}">${rows||'<p class="lead" style="text-align:center">Noch keine Teams.</p>'}</div></div>`,'r'+(S.rangliste_key||'')+JSON.stringify(rl)];
+};
+
+/* Ton: Browser spielen Ton erst nach einem Klick auf die Seite. Danach meldet die Leinwand der Regie «Ton bereit». */
+let AC=null, tonOk=false, letzterTon=localStorage.getItem('letzterTon')||'';
+const tonEl=document.createElement('div'); tonEl.id='tonhinweis'; tonEl.textContent='🔇 Ton aus – einmal hier klicken'; document.body.appendChild(tonEl);
+function tonHinweis(){ tonEl.classList.toggle('weg',tonOk); }
+function tonEntsperren(){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    AC.resume().then(()=>{ const war=tonOk; tonOk=AC.state==='running'; tonHinweis(); if(tonOk&&!war){ tonSpielen('test'); tonMelden(); } });
+  }catch(e){}
+}
+function tonSpielen(art){
+  if(!AC||AC.state!=='running') return;
+  const t=AC.currentTime, lang=art==='test'?0.45:1.3, m=AC.createGain();
+  m.connect(AC.destination);
+  m.gain.setValueAtTime(0.0001,t); m.gain.exponentialRampToValueAtTime(0.75,t+0.02);
+  m.gain.setValueAtTime(0.75,t+lang-0.25); m.gain.exponentialRampToValueAtTime(0.0001,t+lang);
+  [[880,'square',0.22],[440,'sine',0.7],[1320,'triangle',0.25]].forEach(([f,typ,v])=>{
+    const o=AC.createOscillator(), g=AC.createGain(); o.type=typ; o.frequency.value=f; g.gain.value=v; o.connect(g); g.connect(m); o.start(t); o.stop(t+lang+0.05); });
+}
+function tonMelden(){ if(tonOk) fetch('/api/leinwand/ton?lw='+encodeURIComponent(LW),{cache:'no-store'}).catch(()=>{}); }
+function tonPruefen(){
+  if(!S||!S.ton||S.ton.id===letzterTon) return;
+  letzterTon=S.ton.id; try{ localStorage.setItem('letzterTon',letzterTon); }catch(e){}
+  if(S.ton.alter<5) tonSpielen(S.ton.art);
+}
+addEventListener('pointerdown',tonEntsperren); addEventListener('keydown',tonEntsperren);
+setInterval(tonMelden,4000);
+const _renderOhneTon=render;
+render=function(){ _renderOhneTon(); tonPruefen(); };
+tonHinweis();
 </script>

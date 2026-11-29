@@ -14,12 +14,15 @@ Benötigte Dateien im selben Ordner:
   basis.css, basis.js  gemeinsame Grundlagen aller Seiten
   design.css           Erscheinungsbild Leinwand und Team-Ansicht
   seite_team.html, seite_regie.html, seite_leinwand.html, seite_punkte.html
-  zusatz_team.html, zusatz_regie.html, zusatz_leinwand.html   Ansichten Perfekte Minute und Bau-Challenge
+  zusatz_team.html, zusatz_regie.html, zusatz_leinwand.html   Perfekte Minute, Bau-Challenge, Rangliste, Ton
 Optional:
   logo.svg oder logo.png (auch .jpg/.webp) - wird automatisch angezeigt
 
 Teams: Die Regie legt die Teams vorab an (Tischplan: Nummer, Captain, Personen).
 Der Captain wählt beim Login seine Teamnummer und gibt den Teamnamen ein.
+
+«60 Sekunden schätzen»: Beim Start ertönt auf der Leinwand ein Ton, die Zeit läuft unsichtbar.
+Der Schiedsrichter-Tisch tippt, sobald sich die Person des geprüften Teams setzt. Der Server misst die Sekunden.
 
 Start lokal:  python spiel.py            (Port 8080)
               python spiel.py 8081       (anderer Port)
@@ -79,6 +82,9 @@ SPIEL_KEYS = [k for k, _ in SPIELE]
 # Spiele, die das System selbst zählt
 AUTO_SPIELE = [("schaetz", "Schätz-Börse"), ("minute", "Perfekte Minute"), ("millionaer", "Millionär"),
                ("bau", "Bau-Challenge")]
+# Ranglisten, die auf der Leinwand gezeigt werden können
+RL_SPIELE = [("gesamt", "Gesamtstand")] + AUTO_SPIELE + [("finale", "Finale")]
+RL_NAMEN = dict(RL_SPIELE)
 
 LW_MODI = ("tischplan", "willkommen", "programm", "lobby", "erklaerung", "schaetz", "millionaer", "minute", "bau", "text")
 
@@ -213,7 +219,8 @@ def neues_spiel():
 
 
 def neue_leinwand():
-    return {"modus": "tischplan", "rangliste": False, "text": "", "erklaerung": "schaetz", "programm_jetzt": -1}
+    return {"modus": "tischplan", "rangliste": False, "text": "", "erklaerung": "schaetz", "programm_jetzt": -1,
+            "rangliste_spiel": "gesamt", "verdeckt": False}
 
 
 def neuer_zustand():
@@ -222,7 +229,7 @@ def neuer_zustand():
         "version": 1, "frisch": True, "spielcode": code_aus_key(), "anmeldung_offen": True, "max_teams": 8,
         "teams": [], "plan": plan, "reserve": reserve, "regeln": dict(STANDARD_REGELN),
         "spiel": neues_spiel(), "antworten": {}, "manuell": {}, "mio": MIO.neu(), "ch": CH.neu(),
-        "leinwand": neue_leinwand(),
+        "leinwand": neue_leinwand(), "sek60": None, "ton": None,
     }
 
 
@@ -416,9 +423,83 @@ def rangliste():
     return rows
 
 
+def rangliste_von(key):
+    """Rangliste eines einzelnen Spiels oder Gesamtstand. Gleichstand = gleicher (besserer) Rang."""
+    def wert(r):
+        if key == "gesamt":
+            return r["total"]
+        return zahl(r["teile"].get(key, 0) or 0)
+    rows = sorted(punkte_tabelle(), key=lambda r: (-wert(r), r["nr"]))
+    out, rang, vorher = [], 0, None
+    for i, r in enumerate(rows, 1):
+        v = wert(r)
+        if v != vorher:
+            rang, vorher = i, v
+        out.append({"rang": rang, "nr": r["nr"], "name": r["name"], "total": v})
+    return out
+
+
 def saeubern(name):
     name = re.sub(r"[\x00-\x1f\x7f]", " ", str(name or ""))
     return re.sub(r"\s+", " ", name).strip()
+
+
+# ------------------------------------------------------------------ «60 Sekunden schätzen»
+
+def ton_ausloesen(art):
+    S["ton"] = {"id": secrets.token_hex(4), "zeit": time.time(), "art": art}
+
+
+def ch_minute():
+    try:
+        return (CH.sicht_regie(S["ch"], S["teams"]) or {}).get("minute") or {}
+    except Exception:
+        return {}
+
+
+def ist_60(c):
+    r = (c or {}).get("runde") or {}
+    return r.get("id") == "schaetzen" or r.get("wertung") == "ziel"
+
+
+def sek60_aktiv():
+    """Liefert den Stand der Perfekten Minute, wenn «60 Sekunden schätzen» gerade läuft."""
+    z = S.get("sek60")
+    if not z:
+        return None
+    c = ch_minute()
+    if c.get("phase") == "laeuft" and ist_60(c) and c.get("index") == z.get("index"):
+        return c
+    return None
+
+
+def ch_team_sicht(t):
+    try:
+        return CH.sicht_team("minute", S["ch"], S["teams"], t) or {}
+    except Exception:
+        return {}
+
+
+def pruefer_nr(t):
+    """Nummer des Teams, das t prüft (Schiedsrichter-Ring)."""
+    v = ch_team_sicht(t).get("pruefer")
+    try:
+        if v:
+            return int(v)
+    except (TypeError, ValueError):
+        pass
+    nrs = sorted(x["nr"] for x in S["teams"])
+    if len(nrs) < 2 or t["nr"] not in nrs:
+        return None
+    return nrs[(nrs.index(t["nr"]) + 1) % len(nrs)]
+
+
+def geprueft_von(t):
+    """Das Team, das t prüft. Dessen Person steht beim «60 Sekunden schätzen» am Tisch von t."""
+    for g in S["teams"]:
+        if g is not t and pruefer_nr(g) == t["nr"]:
+            return g
+    return None
 
 
 # ------------------------------------------------------------------ Texte
@@ -534,6 +615,13 @@ def sicht_team(t):
         out["mio"] = MIO.sicht_team(S["mio"], S["teams"], t)
     elif s in ("minute", "bau"):
         out["ch"] = CH.sicht_team(s, S["ch"], S["teams"], t)
+        if s == "minute" and sek60_aktiv():
+            g = geprueft_von(t)
+            gs = ch_team_sicht(g) if g else {}
+            out["sek60"] = {"pruefe_nr": g["nr"] if g else None, "pruefe_name": g["name"] if g else "",
+                            "spieler": gs.get("gezogen_namen") or [], "erledigt": bool(gs.get("wert")),
+                            "eigene_erledigt": bool((out["ch"] or {}).get("wert"))}
+            out["ch"] = dict(out["ch"] or {}, wert=None)   # Zeit bleibt bis zur Auswertung geheim
     elif s == "erklaerung":
         out["erklaerung"] = erklaerung(lw["erklaerung"])
     else:
@@ -582,6 +670,8 @@ def sicht_leinwand():
         s = "rangliste"
     out = {"szene": s, "logo": bool(LOGO),
            "teams": [{"id": t["id"], "nr": t.get("nr"), "name": t["name"]} for t in S["teams"]]}
+    if S.get("ton"):
+        out["ton"] = {"id": S["ton"]["id"], "art": S["ton"].get("art"), "alter": time.time() - S["ton"]["zeit"]}
     if s == "tischplan":
         out["tisch"] = tischplan_sicht()
     elif s == "lobby":
@@ -599,7 +689,14 @@ def sicht_leinwand():
     elif s in ("minute", "bau"):
         out["ch"] = CH.sicht_leinwand(s, S["ch"], S["teams"])
     elif s == "rangliste":
-        out["rangliste"] = [{"rang": r["rang"], "nr": r["nr"], "name": r["name"], "total": r["total"]} for r in rangliste()]
+        key = lw.get("rangliste_spiel") or "gesamt"
+        if key not in RL_NAMEN:
+            key = "gesamt"
+        out["rangliste_key"], out["rangliste_titel"] = key, RL_NAMEN[key]
+        if key == "gesamt" and lw.get("verdeckt"):
+            out["rangliste_verdeckt"], out["rangliste"] = True, []
+        else:
+            out["rangliste"] = rangliste_von(key)
     elif s == "text":
         out["text"] = lw["text"]
     return out
@@ -614,9 +711,11 @@ def sicht_regie():
                      "ergebnis": ergebnis(fid, t["id"]) if fid else None})
     return {"export": S, "boot": BOOT, "rest": rest(), "aktuelle_fid": fid,
             "online": {t["id"]: online(t["id"]) for t in S["teams"]}, "leinwand_online": online("_leinwand"),
+            "leinwand_ton": online("_leinwand_ton"),
             "jetons": {t["id"]: jetons_benutzt(t["id"]) for t in S["teams"]},
             "punkte": punkte_tabelle(), "rangliste": rangliste(), "antworten_aktuell": antw,
-            "lw_key": LW_KEY, "spiele": SPIELE, "auto_spiele": AUTO_SPIELE, "ohne_passwort": not REGIE_KEY,
+            "lw_key": LW_KEY, "spiele": SPIELE, "auto_spiele": AUTO_SPIELE, "rl_spiele": RL_SPIELE,
+            "ohne_passwort": not REGIE_KEY,
             "standard_regeln": STANDARD_REGELN, "szene": szene(),
             "mio": MIO.sicht_regie(S["mio"], S["teams"], online), "ch": CH.sicht_regie(S["ch"], S["teams"]),
             "abend": ABEND, "erklaerungen": [[k, v.get("titel", k)] for k, v in ERKL.items()],
@@ -726,9 +825,32 @@ def t_ch_wert(b, ip):
     return {"ok": True}, True
 
 
+def t_sitzt(b, ip):
+    """«60 Sekunden schätzen»: Der Schiedsrichter-Tisch meldet, dass sich die Person des geprüften Teams gesetzt hat."""
+    jetzt = time.time()
+    t = eigenes_team(b)
+    pruefe_zeit()
+    c = sek60_aktiv()
+    if not c:
+        raise Fehler("Gerade läuft «60 Sekunden schätzen» nicht.", 409)
+    g = geprueft_von(t)
+    if not g:
+        raise Fehler("Es gibt kein Team, das ihr prüft. Bitte bei der Moderation melden.", 409)
+    if ch_team_sicht(g).get("wert"):
+        raise Fehler("Für Team %d ist die Zeit schon gespeichert." % g["nr"], 409)
+    sek = round(max(0.0, jetzt - S["sek60"]["start"]), 1)
+    w = {"spiel": "minute", "index": c.get("index"), "wert": str(sek)}
+    try:
+        CH.t_wert(S["ch"], S["teams"], g, w)
+    except ChFehler:
+        CH.regie("wert", S["ch"], S["teams"], dict(w, team_id=g["id"]))
+    return {"ok": True}, True
+
+
 TEAM_AKTIONEN = {"teams": t_teams, "beitreten": t_beitreten, "uebernehmen": t_uebernehmen, "antwort": t_antwort,
                  "mio_einloggen": t_mio("einloggen"), "mio_aussteigen": t_mio("aussteigen"),
-                 "mio_joker": t_mio("joker"), "mio_abgenommen": t_mio("abgenommen"), "ch_wert": t_ch_wert}
+                 "mio_joker": t_mio("joker"), "mio_abgenommen": t_mio("abgenommen"), "ch_wert": t_ch_wert,
+                 "ch_sitzt": t_sitzt}
 
 
 # ------------------------------------------------------------------ Regie-Aktionen
@@ -869,7 +991,7 @@ def r_naechste(b):
         S["leinwand"].update(modus="schaetz", rangliste=False)
     else:
         sp["phase"], sp["deadline"] = "ende", None
-        S["leinwand"].update(modus="schaetz", rangliste=True)
+        S["leinwand"].update(modus="schaetz", rangliste=True, rangliste_spiel="schaetz")
 
 
 def r_zurueck(b):
@@ -949,6 +1071,13 @@ def r_leinwand(b):
         lw["rangliste"] = False
     if "rangliste" in b:
         lw["rangliste"] = bool(b["rangliste"])
+        if lw["rangliste"]:
+            key = b.get("rangliste_spiel") or "gesamt"
+            if key not in RL_NAMEN:
+                raise Fehler("Unbekannte Rangliste.")
+            lw["rangliste_spiel"] = key
+    if "verdeckt" in b:
+        lw["verdeckt"] = bool(b["verdeckt"])
     if "text" in b:
         lw["text"] = str(b["text"] or "")
     if "programm_jetzt" in b:
@@ -1090,8 +1219,12 @@ def r_import(b):
     neu["leinwand"] = dict(neue_leinwand(), **(d.get("leinwand") or {}))
     if neu["leinwand"]["modus"] not in LW_MODI:
         neu["leinwand"]["modus"] = "tischplan"
+    if neu["leinwand"].get("rangliste_spiel") not in RL_NAMEN:
+        neu["leinwand"]["rangliste_spiel"] = "gesamt"
     neu["mio"] = MIO.importieren(d.get("mio"))
     neu["ch"] = CH.importieren(d.get("ch"))
+    if isinstance(d.get("sek60"), dict):
+        neu["sek60"] = d["sek60"]
     neu["plan"] = [x for x in neu["plan"] if x in FMAP]
     neu["reserve"] = [x for x in neu["reserve"] if x in FMAP and x not in neu["plan"]]
     sp = neu["spiel"]
@@ -1108,6 +1241,7 @@ def r_reset_spiel(b):
     S["mio"] = MIO.zuruecksetzen(S["mio"])
     S["ch"] = CH.zuruecksetzen(S["ch"])
     S["leinwand"] = neue_leinwand()
+    S["sek60"] = None
 
 
 def r_reset_alles(b):
@@ -1124,6 +1258,10 @@ def r_reset_alles(b):
 def r_tischplan_loeschen(b):
     r_reset_spiel(b)
     S["teams"], S["anmeldung_offen"] = [], True
+
+
+def r_ton_test(b):
+    ton_ausloesen("test")
 
 
 def r_mio(name):
@@ -1146,6 +1284,11 @@ def r_ch(name):
             raise Fehler("Unbekanntes Spiel.")
         if name != "zeigen":
             CH.regie(name, S["ch"], S["teams"], b)
+        if name == "start" and k == "minute":
+            c = ch_minute()
+            if c.get("phase") == "laeuft" and ist_60(c):
+                S["sek60"] = {"start": time.time(), "index": c.get("index")}
+                ton_ausloesen("start")
         if name in CH_LEINWAND:
             S["leinwand"].update(modus=k, rangliste=False)
     return aktion
@@ -1160,6 +1303,7 @@ REGIE_AKTIONEN = {
     "team_umbenennen": r_team_umbenennen, "team_loeschen": r_team_loeschen, "anmeldung": r_anmeldung,
     "max_teams": r_max_teams, "neuer_code": r_neuer_code, "punkte": r_punkte, "import": r_import,
     "reset_spiel": r_reset_spiel, "reset_alles": r_reset_alles, "tischplan_loeschen": r_tischplan_loeschen,
+    "ton_test": r_ton_test,
 }
 for _n in MIO_AKTIONEN:
     REGIE_AKTIONEN["mio_" + _n] = r_mio(_n)
@@ -1178,7 +1322,7 @@ def lw_ok(k):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Spiel/4"
+    server_version = "Spiel/5"
 
     def log_message(self, *args):
         pass
@@ -1223,10 +1367,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not t:
                     return self.senden(401, {"fehler": "Team nicht gefunden."})
                 return self.senden(200, body)
-            if p == "/api/leinwand/state":
+            if p in ("/api/leinwand/state", "/api/leinwand/ton"):
                 if not lw_ok(q.get("lw")):
                     return self.senden(403, {"fehler": "Leinwand-Link ungültig. Bitte den Link aus der Regie "
                                                        "(Reiter «Teams & Links») verwenden."})
+                if p.endswith("ton"):
+                    with LOCK:
+                        ZULETZT["_leinwand_ton"] = time.time()
+                    return self.senden(200, {"ok": True})
                 with LOCK:
                     ZULETZT["_leinwand"] = time.time()
                     body = json.dumps(sicht_leinwand(), ensure_ascii=False)
@@ -1313,8 +1461,7 @@ def main():
     threading.Thread(target=ticker, daemon=True).start()
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     srv.daemon_threads = True
-    print("Spiel laeuft auf Port %d - %d Schaetzfragen, %d Millionaer-Sets, Perfekte Minute und Bau-Challenge geladen."
-          % (PORT, len(FRAGEN), len(MIO_SETS)), flush=True)
+    print("Spiel laeuft auf Port %d - %d Schaetzfragen, %d Millionaer-Sets geladen." % (PORT, len(FRAGEN), len(MIO_SETS)), flush=True)
     print("Logo: %s" % (LOGO["name"] if LOGO else "keines gefunden"), flush=True)
     if not REGIE_KEY:
         print("WARNUNG: Kein REGIE_KEY gesetzt - Regie ohne Passwort erreichbar.", flush=True)
