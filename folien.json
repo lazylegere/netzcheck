@@ -24,9 +24,9 @@
   "titel": "Auf zum Wankdorf.",
   "optionen": [
    {
-    "icon": "🚌",
-    "titel": "Mit dem ÖV",
-    "text": "[BITTE PRÜFEN] Bus 36 ab Worblaufen, Bahnhof bis «Bern Wankdorf, Bahnhof Nord». Von dort wenige Minuten zu Fuss."
+    {"icon": "🚌",
+     "titel": "Mit dem Bus",
+     "text": "5 Min. zu Fuss zur Haltestelle «Ittigen, Pulverstutz». Bus 40 Richtung Allmendingen bis «Wankdorfplatz» (3 Min., 4 Haltestellen). Dann 2 Min. zu Fuss zum Stadion."},
    },
    {
     "icon": "🚶",
