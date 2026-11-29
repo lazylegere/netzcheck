@@ -26,7 +26,7 @@ JOKER_NAME = {"5050": "50:50", "telefon": "Telefon", "spion": "Spion"}
 STANDARD_REGELN = {
     "leiter": [2, 4, 6, 9, 13, 18, 24, 30],     # Punkte pro Stufe
     "sicher": [3, 6],                            # Fragen mit Sicherheitsstufe
-    "zeiten": [20, 20, 30, 30, 30, 60, 60, 60],  # Bedenkzeit pro Frage (Sekunden)
+    "zeiten": [20, 20, 40, 40, 40, 60, 60, 60],  # Bedenkzeit pro Frage (Sekunden)
     "joker_5050": True, "joker_telefon": False, "joker_spion": False,
     "telefon_s": 30,          # Zusatzzeit Telefonjoker
     "schatten": True,         # Ausgeschiedene spielen weiter
