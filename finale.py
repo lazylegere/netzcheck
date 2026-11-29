@@ -944,3 +944,13 @@ def einbauen(modul):
 
 
 sicht_team_f, sicht_leinwand_f, sicht_regie_f = sicht_team, sicht_leinwand, sicht_regie
+
+_einbauen_ohne_folien = einbauen
+def einbauen(modul):
+    _einbauen_ohne_folien(modul)
+    try:
+        import folien
+        folien.einbauen(modul)
+    except Exception as e:
+        print("FEHLER: folien.py konnte nicht geladen werden (%s)." % e, flush=True)
+
