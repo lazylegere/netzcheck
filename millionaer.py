@@ -27,7 +27,7 @@ STANDARD_REGELN = {
     "leiter": [2, 4, 6, 9, 13, 18, 24, 30],     # Punkte pro Stufe
     "sicher": [3, 6],                            # Fragen mit Sicherheitsstufe
     "zeiten": [20, 20, 30, 30, 30, 60, 60, 60],  # Bedenkzeit pro Frage (Sekunden)
-    "joker_5050": True, "joker_telefon": True, "joker_spion": True,
+    "joker_5050": True, "joker_telefon": False, "joker_spion": False,
     "telefon_s": 30,          # Zusatzzeit Telefonjoker
     "schatten": True,         # Ausgeschiedene spielen weiter
     "schatten_bonus": 1,      # Bonuspunkte pro richtige Antwort im Schattenmodus
