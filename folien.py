@@ -1,25 +1,36 @@
 """
 folien.py - Folien für den Nachmittag: Hinweise 1-6, Dinner-Ort raten und auflösen, Wege, Apéro, Abschluss.
+Dazu: Erinnerungs-Banner für die Hinweise (nur zwischen den Spielen) und Ort-Tipp der Teams.
 
 Wird von finale.py eingebunden (am Ende von finale.py). Inhalte stehen in folien.json.
-Ansichten: folien_regie.html (Folien-Leiste in der Regie), folien_leinwand.html (Leinwand).
+Ansichten: folien_regie.html (Folien-Leiste + Banner), folien_leinwand.html (Leinwand),
+folien_team.html (Knopf «Wir wissen, wo wir essen!» auf den Team-Laptops).
 
 Der Dinner-Ort steht nur in folien.json. Leinwand und Team-Laptops bekommen ihn erst,
 wenn eine Folie ab «Auflösung» gezeigt oder das Abendprogramm freigegeben wurde.
-Nach der Freigabe zeigt das Programm auch den Abend (abendprogramm in folien.json).
+
+Ort-Tipp: Jedes Team hat EINEN Versuch, ab Hinweis 1 bis zur Auflösung.
+Punkte: richtig nach Hinweis n = (Anzahl Hinweise + 1 - n), also 6 nach Hinweis 1 ... 1 nach Hinweis 6.
+Gezählt wird erst ab der Auflösung (vorher würde der Zwischenstand verraten, wer richtig liegt).
+Bewertung: Die Regie markiert richtig/falsch. Ohne Bewertung gilt der Vorschlag (Stichwort-Erkennung).
 """
 
 import copy
 import json
 import os
+import time
 
 M = None
 INHALT = {}
 REIHENFOLGE = ["hinweis1", "hinweis2", "hinweis3", "hinweis4", "hinweis5", "hinweis6",
-               "raten", "ort", "wege", "apero", "abschluss"]
-TITEL = {"raten": "Wo essen wir?", "ort": "Auflösung Dinner-Ort", "wege": "Wege zum Wankdorf",
-         "apero": "Apéro ist offen", "abschluss": "Abschluss"}
-VERRATEN = ("ort", "wege", "apero", "abschluss")   # diese Folien verraten den Ort
+               "raten", "ort", "tipps", "wege", "apero", "abschluss"]
+TITEL = {"raten": "Wo essen wir?", "ort": "Auflösung Dinner-Ort", "tipps": "Wer wusste es?",
+         "wege": "Wege zum Wankdorf", "apero": "Apéro ist offen", "abschluss": "Abschluss"}
+VERRATEN = ("ort", "tipps", "wege", "apero", "abschluss")   # diese Folien verraten den Ort
+STICHWORTE = ("wankdorf", "stade de suisse", "stadion", "sky lounge", "skylounge", "young boys", " yb", "yb ")
+WANN = {1: "nach der Anmoderation (Anmeldung geschlossen)", 2: "wenn die Schätz-Börse beendet ist",
+        3: "wenn die Perfekte Minute beendet ist", 4: "wenn die Erklärung zum Millionär gezeigt wird",
+        5: "wenn der Millionär beendet ist", 6: "wenn die Bau-Challenge ausgewertet ist"}
 
 
 def lade(basis):
@@ -35,8 +46,12 @@ def lade(basis):
         INHALT = {}
 
 
+def anzahl_hinweise():
+    return len(INHALT.get("hinweise") or []) or 6
+
+
 def neu():
-    return {"aktiv": None, "ort_frei": False, "hinweise": 0}
+    return {"aktiv": None, "ort_frei": False, "hinweise": 0, "tipps": {}}
 
 
 def F():
@@ -45,6 +60,8 @@ def F():
         G = M.S["folien"] = neu()
     for k, v in neu().items():
         G.setdefault(k, v)
+    if not isinstance(G["tipps"], dict):
+        G["tipps"] = {}
     return G
 
 
@@ -52,14 +69,140 @@ def _modus():
     return (M.S.get("leinwand") or {}).get("modus")
 
 
+# ------------------------------------------------------------------ Ort-Tipp
+
+def vorschlag(text):
+    t = " " + str(text or "").lower() + " "
+    return "richtig" if any(w in t for w in STICHWORTE) else "falsch"
+
+
+def tipp_punkte(eintrag):
+    """Punkte eines Tipps (unabhängig davon, ob schon aufgelöst)."""
+    if not eintrag:
+        return 0
+    bew = eintrag.get("bewertung") or vorschlag(eintrag.get("text"))
+    if bew != "richtig":
+        return 0
+    try:
+        nach = int(eintrag.get("nach") or 0)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, anzahl_hinweise() + 1 - nach) if nach >= 1 else 0
+
+
+def ort_punkte(tid):
+    """Zählt erst ab der Auflösung."""
+    G = F()
+    if not G["ort_frei"]:
+        return 0
+    return tipp_punkte(G["tipps"].get(tid))
+
+
+def tipps_liste(mit_text=True):
+    G = F()
+    out = []
+    for t in M.S.get("teams") or []:
+        e = G["tipps"].get(t["id"])
+        if not e:
+            continue
+        z = {"team_id": t["id"], "nr": t.get("nr"), "name": t.get("name") or ("Team %s" % t.get("nr")),
+             "nach": e.get("nach"), "bewertung": e.get("bewertung"), "vorschlag": vorschlag(e.get("text")),
+             "punkte": tipp_punkte(e)}
+        if mit_text:
+            z["text"] = e.get("text", "")
+        out.append(z)
+    out.sort(key=lambda z: (z.get("nach") or 99, z.get("nr") or 0))
+    return out
+
+
+def t_ort_tipp(b, ip):
+    t = M.eigenes_team(b)
+    G = F()
+    if G["ort_frei"]:
+        raise M.Fehler("Die Auflösung ist schon vorbei – Tipps sind geschlossen.", 409)
+    if G["hinweise"] < 1:
+        raise M.Fehler("Getippt werden kann ab dem ersten Hinweis.", 409)
+    if t["id"] in G["tipps"]:
+        raise M.Fehler("Ihr habt euren Tipp schon abgegeben.", 409)
+    text = " ".join(str(b.get("text") or "").split())[:120]
+    if len(text) < 2:
+        raise M.Fehler("Bitte einen Ort eingeben.")
+    G["tipps"][t["id"]] = {"text": text, "nach": G["hinweise"], "zeit": time.time(), "bewertung": None}
+    return {"ok": True}, True
+
+
+# ------------------------------------------------------------------ Banner: wann ist welcher Hinweis fällig?
+
+def _dict(x):
+    return x if isinstance(x, dict) else {}
+
+
+def _ch_phase(k):
+    S = M.S
+    for kand in (_dict(S.get("ch")).get(k), _dict(S.get("challenges")).get(k), S.get(k), S.get("ch_" + k)):
+        if isinstance(kand, dict) and kand.get("phase"):
+            return kand.get("phase")
+    return None
+
+
+def _mio_phase():
+    m = M.S.get("mio")
+    if isinstance(m, dict):
+        for kand in (m, _dict(m.get("spiel"))):
+            if kand.get("phase"):
+                return kand.get("phase")
+    return None
+
+
+def _bedingung(n):
+    S = M.S
+    lw = _dict(S.get("leinwand"))
+    if n == 1:
+        return S.get("anmeldung_offen") is False
+    if n == 2:
+        return _dict(S.get("spiel")).get("phase") == "ende"
+    if n == 3:
+        return _ch_phase("minute") == "ende"
+    if n == 4:
+        return lw.get("modus") == "erklaerung" and "millionaer" in json.dumps(lw, ensure_ascii=False)
+    if n == 5:
+        return _mio_phase() in ("ende", "beendet", "fertig")
+    if n == 6:
+        return _ch_phase("bau") in ("aufgeloest", "ende")
+    return False
+
+
+def faellig():
+    G = F()
+    n = G["hinweise"] + 1
+    if G["ort_frei"] or n > anzahl_hinweise():
+        return None
+    try:
+        return n if _bedingung(n) else None
+    except Exception:
+        return None
+
+
+# ------------------------------------------------------------------ Folien
+
 def folie(fid):
     I = INHALT
+    G = F()
     if fid and fid.startswith("hinweis"):
         n = int(fid[-1])
         h = I.get("hinweise") or []
-        return {"typ": "hinweis", "nr": n, "anzahl": len(h) or 6, "text": h[n - 1] if n <= len(h) else ""}
+        return {"typ": "hinweis", "nr": n, "anzahl": len(h) or 6, "text": h[n - 1] if n <= len(h) else "",
+                "getippt": len(G["tipps"])}
     if fid == "raten":
-        return dict(I.get("raten") or {}, typ="raten", hinweise=list(I.get("hinweise") or []))
+        return dict(I.get("raten") or {}, typ="raten", hinweise=list(I.get("hinweise") or []),
+                    getippt=len(G["tipps"]))
+    if fid == "tipps":
+        liste = tipps_liste()
+        for z in liste:
+            z.pop("team_id", None)
+            z.pop("vorschlag", None)
+            z["richtig"] = z["punkte"] > 0
+        return {"typ": "tipps", "tipps": liste, "teams": len(M.S.get("teams") or [])}
     if fid in ("ort", "wege", "apero", "abschluss"):
         return dict(copy.deepcopy(I.get(fid) or {}), typ=fid)
     return {"typ": "leer"}
@@ -82,7 +225,7 @@ def _abend_freigeben(out):
     out["abend"] = ab
 
 
-# ------------------------------------------------------------------ Aktionen
+# ------------------------------------------------------------------ Regie-Aktionen
 
 def r_zeigen(b):
     fid = b.get("id")
@@ -99,6 +242,41 @@ def r_zeigen(b):
 
 def r_ort(b):
     F()["ort_frei"] = bool(b.get("frei"))
+
+
+def r_tipp_bewerten(b):
+    G = F()
+    e = G["tipps"].get(b.get("team_id"))
+    if not e:
+        raise M.Fehler("Dieses Team hat keinen Tipp abgegeben.")
+    w = b.get("bewertung")
+    if w not in ("richtig", "falsch", None, ""):
+        raise M.Fehler("Ungültige Bewertung.")
+    e["bewertung"] = w or None
+
+
+def r_tipp_loeschen(b):
+    G = F()
+    if G["tipps"].pop(b.get("team_id"), None) is None:
+        raise M.Fehler("Dieses Team hat keinen Tipp abgegeben.")
+
+
+def r_tipp_setzen(b):
+    """Regie trägt einen Tipp von Hand ein (z. B. Zettel oder Laptop-Ausfall)."""
+    G = F()
+    tid = b.get("team_id")
+    if not M.team_by_id(tid):
+        raise M.Fehler("Unbekanntes Team.")
+    text = " ".join(str(b.get("text") or "").split())[:120]
+    if len(text) < 2:
+        raise M.Fehler("Bitte einen Ort eingeben.")
+    try:
+        nach = int(b.get("nach") or G["hinweise"] or 1)
+    except (TypeError, ValueError):
+        raise M.Fehler("Ungültige Hinweis-Nummer.")
+    if not 1 <= nach <= anzahl_hinweise():
+        raise M.Fehler("Hinweis 1 bis %d." % anzahl_hinweise())
+    G["tipps"][tid] = {"text": text, "nach": nach, "zeit": time.time(), "bewertung": None, "von_regie": True}
 
 
 def r_reset(b):
@@ -144,6 +322,8 @@ def einbauen(modul):
                 G["hinweise"] = max(0, min(6, int(d.get("hinweise") or 0)))
             except (TypeError, ValueError):
                 pass
+            if isinstance(d.get("tipps"), dict):
+                G["tipps"] = {k: v for k, v in d["tipps"].items() if isinstance(v, dict)}
         M.S["folien"] = G
     M.REGIE_AKTIONEN["import"] = r_import
 
@@ -154,6 +334,24 @@ def einbauen(modul):
                 _alt(b)
                 M.S["folien"] = neu()
             M.REGIE_AKTIONEN[name] = neu_reset
+
+    # Ort-Tipp-Punkte in den Gesamtstand (erst ab der Auflösung)
+    if hasattr(M, "punkte_tabelle"):
+        alt_pt = M.punkte_tabelle
+        def punkte_tabelle(*a, **k):
+            rows = alt_pt(*a, **k)
+            for r in rows:
+                try:
+                    p = ort_punkte(r.get("id"))
+                    if isinstance(r.get("teile"), dict):
+                        r["teile"]["ort"] = p
+                    r["total"] = M.zahl((r.get("total") or 0) + p) if hasattr(M, "zahl") else (r.get("total") or 0) + p
+                except Exception:
+                    pass
+            return rows
+        M.punkte_tabelle = punkte_tabelle
+    else:
+        print("WARNUNG: punkte_tabelle nicht gefunden - Ort-Tipp-Punkte zählen nicht automatisch.", flush=True)
 
     if "folie" not in M.LW_MODI:
         M.LW_MODI = tuple(M.LW_MODI) + ("folie",)
@@ -174,7 +372,17 @@ def einbauen(modul):
     alt_team = M.sicht_team
     def sicht_team(t):
         out = alt_team(t)
-        if F()["ort_frei"]:
+        G = F()
+        e = G["tipps"].get(t["id"])
+        o = {"offen": G["hinweise"] >= 1 and not G["ort_frei"], "hinweise": G["hinweise"],
+             "anzahl": anzahl_hinweise(), "frei": G["ort_frei"],
+             "moeglich": max(0, anzahl_hinweise() + 1 - G["hinweise"]) if G["hinweise"] >= 1 else anzahl_hinweise()}
+        if e:
+            o["mein"] = {"text": e.get("text", ""), "nach": e.get("nach")}
+            if G["ort_frei"]:
+                o["mein"]["punkte"] = tipp_punkte(e)
+        out["ort_tipp"] = o
+        if G["ort_frei"]:
             _abend_freigeben(out)
         return out
     M.sicht_team = sicht_team
@@ -183,17 +391,26 @@ def einbauen(modul):
     def sicht_regie():
         out = alt_regie()
         G = F()
+        n = G["hinweise"] + 1
         out["folien"] = {"aktiv": G["aktiv"] if _modus() == "folie" else None, "zuletzt": G["aktiv"],
                          "ort_frei": G["ort_frei"], "hinweise": G["hinweise"],
                          "anzahl_hinweise": len(INHALT.get("hinweise") or []),
-                         "titel": TITEL, "texte": {"hinweise": INHALT.get("hinweise") or []}}
+                         "titel": TITEL, "texte": {"hinweise": INHALT.get("hinweise") or []},
+                         "naechster": n if n <= anzahl_hinweise() and not G["ort_frei"] else None,
+                         "wann": WANN.get(n, ""), "faellig": faellig(), "tipps": tipps_liste(),
+                         "teams": len(M.S.get("teams") or [])}
         return out
     M.sicht_regie = sicht_regie
 
+    M.TEAM_AKTIONEN["ort_tipp"] = t_ort_tipp
     M.REGIE_AKTIONEN["folie_zeigen"] = r_zeigen
     M.REGIE_AKTIONEN["folie_ort"] = r_ort
     M.REGIE_AKTIONEN["folie_reset"] = r_reset
+    M.REGIE_AKTIONEN["folie_tipp_bewerten"] = r_tipp_bewerten
+    M.REGIE_AKTIONEN["folie_tipp_loeschen"] = r_tipp_loeschen
+    M.REGIE_AKTIONEN["folie_tipp_setzen"] = r_tipp_setzen
 
-    teile = [d for u, d in (("/regie", "folien_regie.html"), ("/leinwand", "folien_leinwand.html")) if _anhaengen(u, d)]
+    teile = [d for u, d in (("/regie", "folien_regie.html"), ("/leinwand", "folien_leinwand.html"),
+                            ("/", "folien_team.html")) if _anhaengen(u, d)]
     print("Folien: %d Hinweise, Ansichten: %s" % (len(INHALT.get("hinweise") or []), ", ".join(teile) or "noch keine"),
           flush=True)

@@ -1,7 +1,7 @@
 <style>
-#fo-dock{position:fixed;left:14px;bottom:14px;z-index:40;width:380px;max-width:calc(100vw - 28px);background:#fff;border-radius:14px;
-  box-shadow:0 10px 30px rgba(0,17,85,.25),0 0 0 1px rgba(0,17,85,.08);font-size:14px;overflow:hidden}
-#fo-dock .fo-kopf{display:flex;align-items:center;gap:8px;background:var(--sc-navy);color:#fff;padding:9px 12px;cursor:pointer;user-select:none}
+#fo-dock{position:fixed;left:14px;bottom:14px;z-index:40;width:400px;max-width:calc(100vw - 28px);max-height:calc(100vh - 90px);overflow:auto;background:#fff;border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,17,85,.25),0 0 0 1px rgba(0,17,85,.08);font-size:14px}
+#fo-dock .fo-kopf{display:flex;align-items:center;gap:8px;background:var(--sc-navy);color:#fff;padding:9px 12px;cursor:pointer;user-select:none;position:sticky;top:0}
 #fo-dock .fo-kopf b{flex:1}
 #fo-dock .fo-kopf .fo-akt{font-size:.85em;background:rgba(255,255,255,.16);padding:2px 8px;border-radius:99px;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
 #fo-dock .fo-inhalt{padding:10px 12px 12px}
@@ -16,44 +16,100 @@
 #fo-dock .fo-frei{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #e6e9ef;margin-top:2px}
 #fo-dock .fo-frei span{flex:1;color:#5b6577;font-size:.9em}
 #fo-dock .fo-tip{color:#6b7385;font-size:.82em;margin:-4px 0 8px;line-height:1.35}
+#fo-dock .fo-next{background:#fff6dd;border:1px solid #f0d27a;border-radius:8px;padding:6px 9px;margin:0 0 10px;font-size:.88em;line-height:1.35}
+#fo-dock table{width:100%;border-collapse:collapse;font-size:.88em;margin:2px 0 8px}
+#fo-dock td{padding:5px 4px;border-bottom:1px solid #eef0f4;vertical-align:middle}
+#fo-dock td.t{overflow-wrap:anywhere}
+#fo-dock td button{padding:3px 7px;font-size:.85em}
+#fo-dock td button.ja{background:#d7f0de;color:#145c2a}
+#fo-dock td button.nein{background:#fbe0e2;color:var(--sc-dunkelrot)}
+#fo-dock td button.ja.an{background:#1a7f37;color:#fff}
+#fo-dock td button.nein.an{background:var(--sc-rot);color:#fff}
+#fo-banner{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:45;width:min(760px,calc(100vw - 28px));display:none;
+  background:#fff3cd;border:1px solid #e0b84a;border-radius:12px;box-shadow:0 10px 30px rgba(0,17,85,.22);padding:12px 14px}
+#fo-banner .fb-z{display:flex;gap:12px;align-items:center}
+#fo-banner .fb-t{flex:1;line-height:1.35}
+#fo-banner .fb-t b{display:block;font-size:1.05em;margin-bottom:2px}
+#fo-banner .fb-t span{color:#5b4a12;font-size:.92em}
+#fo-banner button{white-space:nowrap}
 </style>
 <script>
-/* Folien-Leiste in der Regie (unten links): Hinweise, Dinner-Ort, Wege, Apéro, Abschluss. */
+/* Folien-Leiste in der Regie (unten links), Erinnerungs-Banner für Hinweise (nur zwischen den Spielen), Ort-Tipps. */
 (function(){
   if(typeof SZENEN==='object'&&SZENEN) SZENEN.folie='Folie';
-  const ORT=['ort','wege','apero','abschluss'];
+  const ORT=['ort','tipps','wege','apero','abschluss'];
   const dock=document.createElement('div'); dock.id='fo-dock'; document.body.appendChild(dock);
-  let sig='', zu=localStorage.getItem('foDockZu')==='1';
+  const ban=document.createElement('div'); ban.id='fo-banner'; document.body.appendChild(ban);
+  let sig='', bsig='', zu=localStorage.getItem('foDockZu')==='1';
   function stand(){ try{ return (typeof S==='object'&&S&&S.folien)||null; }catch(e){ return null; } }
   function name(F,id){ if(!id) return ''; if(id.startsWith('hinweis')) return 'Hinweis '+id.slice(-1); return (F.titel||{})[id]||id; }
+  function spaeter(){ try{ return +(localStorage.getItem('foSpaeter')||0); }catch(e){ return 0; } }
+  function zeichneBanner(F){
+    const n=F&&F.faellig;
+    const s=JSON.stringify([n,spaeter()]);
+    if(s===bsig) return; bsig=s;
+    if(!n||spaeter()===n){ ban.style.display='none'; ban.innerHTML=''; return; }
+    const txt=(F.texte.hinweise||[])[n-1]||'';
+    ban.innerHTML=`<div class="fb-z"><div class="fb-t"><b>Zeit für Hinweis ${n}</b><span>«${esc(txt)}»</span></div>
+      <button onclick="foZeigen('hinweis${n}')">Jetzt zeigen</button><button class="sek" onclick="foSpaeter(${n})">Später</button></div>`;
+    ban.style.display='block';
+  }
+  function tippTabelle(F){
+    const T=F.tipps||[];
+    let h=`<div class="fo-titel">Ort-Tipps (${T.length} von ${F.teams||0} Teams)</div>`;
+    if(!T.length) return h+`<div class="fo-tip" style="margin-top:4px">Noch kein Team hat getippt.${F.hinweise<1?' Tippen geht ab Hinweis 1.':''}</div>`;
+    h+=`<table>`+T.map(t=>{ const bew=t.bewertung||t.vorschlag;
+      return `<tr><td style="white-space:nowrap"><b>${t.nr!=null?'T'+t.nr:''}</b></td>
+        <td class="t">«${esc(t.text)}»<div class="fo-tip" style="margin:2px 0 0">${esc(t.name)} · nach Hinweis ${t.nach}${t.bewertung?'':' · Vorschlag'}</div></td>
+        <td style="white-space:nowrap"><b>${bew==='richtig'?'+'+t.punkte:'0'}</b></td>
+        <td style="white-space:nowrap"><button class="ja ${t.bewertung==='richtig'?'an':''}" title="richtig" onclick="foBew('${t.team_id}','richtig')">✓</button>
+          <button class="nein ${t.bewertung==='falsch'?'an':''}" title="falsch" onclick="foBew('${t.team_id}','falsch')">✗</button>
+          <button title="Tipp löschen (Team darf neu tippen)" onclick="foTippWeg('${t.team_id}')">↺</button></td></tr>`; }).join('')+`</table>
+      <div class="fo-tip">Ohne ✓/✗ gilt der Vorschlag. Punkte zählen erst ab der Auflösung.</div>`;
+    return h;
+  }
   function zeichneDock(){
     const F=stand();
+    zeichneBanner(F);
     const s=JSON.stringify([F,zu]);
     if(s===sig) return; sig=s;
     if(!F){ dock.innerHTML='<div class="fo-kopf"><b>Folien</b><span class="fo-akt">nicht verfügbar</span></div><div class="fo-inhalt fo-tip">folien.py fehlt oder ist noch nicht geladen.</div>'; return; }
     const akt=F.aktiv;
     const b=(id,txt,extra)=>`<button class="${extra||''} ${akt===id?'an':''}" onclick="foZeigen('${id}')">${txt}</button>`;
-    let h=`<div class="fo-kopf" onclick="foKlapp()"><b>Folien</b><span class="fo-akt">${akt?'Leinwand: '+esc(name(F,akt)):'keine Folie aktiv'}</span><span>${zu?'▴':'▾'}</span></div>`;
+    let h=`<div class="fo-kopf" onclick="foKlapp()"><b>Folien</b><span class="fo-akt">${akt?'Leinwand: '+esc(name(F,akt)):(F.naechster?'Als Nächstes: Hinweis '+F.naechster:'keine Folie aktiv')}</span><span>${zu?'▴':'▾'}</span></div>`;
     if(!zu){
       const n=F.anzahl_hinweise||6;
-      h+=`<div class="fo-inhalt"><div class="fo-titel">Hinweise zum Dinner-Ort</div><div class="fo-zeile">`;
+      h+=`<div class="fo-inhalt">`;
+      if(F.naechster) h+=`<div class="fo-next">Als Nächstes: <b>Hinweis ${F.naechster}</b> – ${esc(F.wann||'')}.${F.faellig?' <b>Jetzt fällig.</b>':''}</div>`;
+      h+=`<div class="fo-titel">Hinweise zum Dinner-Ort</div><div class="fo-zeile">`;
       for(let i=1;i<=n;i++) h+=`<button class="hn ${i<=F.hinweise?'gezeigt':''} ${akt==='hinweis'+i?'an':''}" title="${esc((F.texte.hinweise||[])[i-1]||'')}" onclick="foZeigen('hinweis${i}')">${i}</button>`;
-      h+=`</div><div class="fo-titel">Auflösung</div><div class="fo-zeile">${b('raten','Wo essen wir?')}${b('ort','🎉 Auflösung','ort')}</div>
+      h+=`</div><div class="fo-titel">Auflösung</div><div class="fo-zeile">${b('raten','Wo essen wir?')}${b('ort','🎉 Auflösung','ort')}${b('tipps','Wer wusste es?')}</div>
         <div class="fo-titel">Danach</div><div class="fo-zeile">${b('wege','Wege')}${b('apero','Apéro offen')}${b('abschluss','Abschluss')}</div>
-        <div class="fo-frei"><span>Dinner-Ort und Abendprogramm: <b>${F.ort_frei?'sichtbar':'geheim'}</b></span>
+        ${tippTabelle(F)}
+        <div class="fo-frei"><span>Dinner-Ort und Abendprogramm: <b>${F.ort_frei?'sichtbar – Tipps geschlossen':'geheim'}</b></span>
           <button onclick="foOrt(${!F.ort_frei})">${F.ort_frei?'Wieder verstecken':'Freigeben'}</button></div></div>`;
     }
     dock.innerHTML=h;
   }
   window.foKlapp=function(){ zu=!zu; localStorage.setItem('foDockZu',zu?'1':'0'); sig=''; zeichneDock(); };
+  window.foSpaeter=function(n){ localStorage.setItem('foSpaeter',String(n)); bsig=''; zeichneDock(); };
   window.foZeigen=async function(id){
     const F=stand(); if(!F) return;
-    if(ORT.includes(id)&&!F.ort_frei&&!confirm('Diese Folie verrät den Dinner-Ort. Jetzt auf der Leinwand zeigen?')) return;
+    if(ORT.includes(id)&&!F.ort_frei&&!confirm('Diese Folie verrät den Dinner-Ort und schliesst die Ort-Tipps. Jetzt auf der Leinwand zeigen?')) return;
     if(typeof aktion==='function') await aktion('folie_zeigen',{id});
   };
   window.foOrt=async function(frei){
-    if(frei&&!confirm('Dinner-Ort und Abendprogramm auf Leinwand und Team-Laptops freigeben?')) return;
+    if(frei&&!confirm('Dinner-Ort und Abendprogramm auf Leinwand und Team-Laptops freigeben? Danach sind keine Ort-Tipps mehr möglich.')) return;
     if(typeof aktion==='function') await aktion('folie_ort',{frei});
+  };
+  window.foBew=async function(tid,w){
+    const F=stand(); const t=((F&&F.tipps)||[]).find(x=>x.team_id===tid);
+    const neu=(t&&t.bewertung===w)?null:w;   // nochmals klicken = zurück auf Vorschlag
+    if(typeof aktion==='function') await aktion('folie_tipp_bewerten',{team_id:tid,bewertung:neu});
+  };
+  window.foTippWeg=async function(tid){
+    if(!confirm('Tipp dieses Teams löschen? Das Team kann danach neu tippen.')) return;
+    if(typeof aktion==='function') await aktion('folie_tipp_loeschen',{team_id:tid});
   };
   setInterval(zeichneDock,400); zeichneDock();
 })();
