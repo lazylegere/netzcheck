@@ -1,5 +1,5 @@
 <style>
-#fo-dock{position:fixed;left:14px;bottom:14px;z-index:40;width:400px;max-width:calc(100vw - 28px);max-height:calc(100vh - 90px);overflow:auto;background:#fff;border-radius:14px;
+#fo-dock{position:fixed;left:14px;bottom:14px;z-index:40;width:420px;max-width:calc(100vw - 28px);max-height:calc(100vh - 90px);overflow:auto;background:#fff;border-radius:14px;
   box-shadow:0 10px 30px rgba(0,17,85,.25),0 0 0 1px rgba(0,17,85,.08);font-size:14px}
 #fo-dock .fo-kopf{display:flex;align-items:center;gap:8px;background:var(--sc-navy);color:#fff;padding:9px 12px;cursor:pointer;user-select:none;position:sticky;top:0}
 #fo-dock .fo-kopf b{flex:1}
@@ -20,11 +20,13 @@
 #fo-dock table{width:100%;border-collapse:collapse;font-size:.88em;margin:2px 0 8px}
 #fo-dock td{padding:5px 4px;border-bottom:1px solid #eef0f4;vertical-align:middle}
 #fo-dock td.t{overflow-wrap:anywhere}
+#fo-dock td.rg{color:#6b7385;font-weight:700;white-space:nowrap}
 #fo-dock td button{padding:3px 7px;font-size:.85em}
 #fo-dock td button.ja{background:#d7f0de;color:#145c2a}
 #fo-dock td button.nein{background:#fbe0e2;color:var(--sc-dunkelrot)}
 #fo-dock td button.ja.an{background:#1a7f37;color:#fff}
 #fo-dock td button.nein.an{background:var(--sc-rot);color:#fff}
+#fo-dock tr.falsch td.t{color:#8a909c;text-decoration:line-through}
 #fo-banner{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:45;width:min(760px,calc(100vw - 28px));display:none;
   background:#fff3cd;border:1px solid #e0b84a;border-radius:12px;box-shadow:0 10px 30px rgba(0,17,85,.22);padding:12px 14px}
 #fo-banner .fb-z{display:flex;gap:12px;align-items:center}
@@ -44,6 +46,7 @@
   function stand(){ try{ return (typeof S==='object'&&S&&S.folien)||null; }catch(e){ return null; } }
   function name(F,id){ if(!id) return ''; if(id.startsWith('hinweis')) return 'Hinweis '+id.slice(-1); return (F.titel||{})[id]||id; }
   function spaeter(){ try{ return +(localStorage.getItem('foSpaeter')||0); }catch(e){ return 0; } }
+  function uhr(z){ if(!z) return ''; try{ return new Date(z*1000).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }catch(e){ return ''; } }
   function zeichneBanner(F){
     const n=F&&F.faellig;
     const s=JSON.stringify([n,spaeter()]);
@@ -55,17 +58,18 @@
     ban.style.display='block';
   }
   function tippTabelle(F){
-    const T=F.tipps||[];
-    let h=`<div class="fo-titel">Ort-Tipps (${T.length} von ${F.teams||0} Teams)</div>`;
+    const T=F.tipps||[], mx=F.max_punkte||6;
+    let h=`<div class="fo-titel">Ort-Tipps (${T.length} von ${F.teams||0} Teams) · in Reihenfolge der Abgabe</div>`;
     if(!T.length) return h+`<div class="fo-tip" style="margin-top:4px">Noch kein Team hat getippt.${F.hinweise<1?' Tippen geht ab Hinweis 1.':''}</div>`;
-    h+=`<table>`+T.map(t=>{ const bew=t.bewertung||t.vorschlag;
-      return `<tr><td style="white-space:nowrap"><b>${t.nr!=null?'T'+t.nr:''}</b></td>
-        <td class="t">«${esc(t.text)}»<div class="fo-tip" style="margin:2px 0 0">${esc(t.name)} · nach Hinweis ${t.nach}${t.bewertung?'':' · Vorschlag'}</div></td>
-        <td style="white-space:nowrap"><b>${bew==='richtig'?'+'+t.punkte:'0'}</b></td>
+    h+=`<table>`+T.map(t=>{
+      return `<tr class="${t.richtig?'':'falsch'}"><td class="rg">#${t.rang}</td><td style="white-space:nowrap"><b>${t.nr!=null?'T'+t.nr:''}</b></td>
+        <td class="t">«${esc(t.text)}»<div class="fo-tip" style="margin:2px 0 0;text-decoration:none">${esc(t.name)} · ${uhr(t.zeit)} · nach Hinweis ${t.nach}${t.von_regie?' · von Hand':''}${t.bewertung?'':' · Vorschlag'}</div></td>
+        <td style="white-space:nowrap"><b>${t.richtig?'+'+t.punkte:'0'}</b></td>
         <td style="white-space:nowrap"><button class="ja ${t.bewertung==='richtig'?'an':''}" title="richtig" onclick="foBew('${t.team_id}','richtig')">✓</button>
           <button class="nein ${t.bewertung==='falsch'?'an':''}" title="falsch" onclick="foBew('${t.team_id}','falsch')">✗</button>
           <button title="Tipp löschen (Team darf neu tippen)" onclick="foTippWeg('${t.team_id}')">↺</button></td></tr>`; }).join('')+`</table>
-      <div class="fo-tip">Ohne ✓/✗ gilt der Vorschlag. Punkte zählen erst ab der Auflösung.</div>`;
+      <div class="fo-tip">Punkte nach Reihenfolge der <b>richtigen</b> Tipps: ${mx}, ${mx-1}, ${mx-2} … (mind. 1). Falsche Tipps zählen nicht mit – die nächsten rücken nach.
+        Ohne ✓/✗ gilt der Vorschlag. Die Punkte zählen erst ab der Auflösung.</div>`;
     return h;
   }
   function zeichneDock(){
@@ -108,7 +112,7 @@
     if(typeof aktion==='function') await aktion('folie_tipp_bewerten',{team_id:tid,bewertung:neu});
   };
   window.foTippWeg=async function(tid){
-    if(!confirm('Tipp dieses Teams löschen? Das Team kann danach neu tippen.')) return;
+    if(!confirm('Tipp dieses Teams löschen? Das Team kann danach neu tippen (es zählt dann der neue Zeitpunkt).')) return;
     if(typeof aktion==='function') await aktion('folie_tipp_loeschen',{team_id:tid});
   };
   setInterval(zeichneDock,400); zeichneDock();
