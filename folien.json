@@ -24,9 +24,9 @@
   "titel": "Auf zum Wankdorf.",
   "optionen": [
    {
-    {"icon": "🚌",
-     "titel": "Mit dem Bus",
-     "text": "5 Min. zu Fuss zur Haltestelle «Ittigen, Pulverstutz». Bus 40 Richtung Allmendingen bis «Wankdorfplatz» (3 Min., 4 Haltestellen). Dann 2 Min. zu Fuss zum Stadion."},
+    "icon": "🚌",
+    "titel": "Mit dem Bus",
+    "text": "5 Min. zu Fuss zur Haltestelle «Ittigen, Pulverstutz». Bus 40 Richtung Allmendingen bis «Wankdorfplatz» (3 Min., 4 Haltestellen). Dann 2 Min. zu Fuss zum Stadion. Total ca. 10 Minuten."
    },
    {
     "icon": "🚶",
@@ -54,63 +54,19 @@
   "titel": "Das war der Nachmittag.",
   "text": "Wer gewonnen hat, erfahrt ihr heute Abend beim Dinner. Jetzt: Apéro geniessen.",
   "punkte": [
-   {
-    "zeit": "Jetzt",
-    "titel": "Apéro",
-    "text": "Anstossen und geniessen"
-   },
-   {
-    "zeit": "18:00",
-    "titel": "Aufbruch",
-    "text": "Zur Sky Lounge im Stadion Wankdorf"
-   },
-   {
-    "zeit": "18:30",
-    "titel": "Eintreffen",
-    "text": "Sky Lounge"
-   },
-   {
-    "zeit": "19:00",
-    "titel": "Dinner",
-    "text": "Mit Rangverkündigung zwischen Hauptgang und Dessert"
-   },
-   {
-    "zeit": "22:00",
-    "titel": "Feier",
-    "text": "Letzte Runde um 22:30"
-   },
-   {
-    "zeit": "23:00",
-    "titel": "Ende",
-    "text": "Gute Heimkehr!"
-   }
+   {"zeit": "Jetzt", "titel": "Apéro", "text": "Anstossen und geniessen"},
+   {"zeit": "18:00", "titel": "Aufbruch", "text": "Zur Sky Lounge im Stadion Wankdorf"},
+   {"zeit": "18:30", "titel": "Eintreffen", "text": "Sky Lounge"},
+   {"zeit": "19:00", "titel": "Dinner", "text": "Mit Rangverkündigung zwischen Hauptgang und Dessert"},
+   {"zeit": "22:00", "titel": "Feier", "text": "Letzte Runde um 22:30"},
+   {"zeit": "23:00", "titel": "Ende", "text": "Gute Heimkehr!"}
   ]
  },
  "abendprogramm": [
-  {
-   "zeit": "18:00",
-   "titel": "Aufbruch",
-   "text": "Zur Sky Lounge im Stadion Wankdorf"
-  },
-  {
-   "zeit": "18:30",
-   "titel": "Eintreffen",
-   "text": "Sky Lounge"
-  },
-  {
-   "zeit": "19:00",
-   "titel": "Dinner",
-   "text": "Mit Rangverkündigung"
-  },
-  {
-   "zeit": "22:00",
-   "titel": "Feier",
-   "text": "Letzte Runde um 22:30"
-  },
-  {
-   "zeit": "23:00",
-   "titel": "Ende",
-   "text": ""
-  }
+  {"zeit": "18:00", "titel": "Aufbruch", "text": "Zur Sky Lounge im Stadion Wankdorf"},
+  {"zeit": "18:30", "titel": "Eintreffen", "text": "Sky Lounge"},
+  {"zeit": "19:00", "titel": "Dinner", "text": "Mit Rangverkündigung"},
+  {"zeit": "22:00", "titel": "Feier", "text": "Letzte Runde um 22:30"},
+  {"zeit": "23:00", "titel": "Ende", "text": ""}
  ]
 }
