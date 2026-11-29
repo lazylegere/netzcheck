@@ -44,6 +44,8 @@ td input[type=number]{width:90px}
 .prog li span.t{flex:1}
 .rolle{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.8em;white-space:nowrap}
 .rolle.aktiv{background:#d7f0de;color:#145c2a} .rolle.schatten{background:#ece3f7;color:#4b2a7a} .rolle.zuschauer,.rolle.fertig{background:#e3e8f0}
+textarea{font:inherit;width:100%;padding:8px 10px;border:1px solid #c4cbd8;border-radius:8px;background:#fff;color:#1d2433;resize:vertical}
+.pers{font-size:.85em;color:#5b6577}
 </style></head><body>
 <div id="netz">Verbindung zum Server unterbrochen – versuche erneut …</div>
 <div class="top"><img class="logo" src="/logo" alt="" onerror="this.remove()"><b>Regie</b><span id="tabs"></span></div>
@@ -51,13 +53,13 @@ td input[type=number]{width:90px}
 <main><div id="banner"></div><div id="inhalt"><p class="muted">Lade …</p></div></main><div id="toast" class="toast"></div>
 <script>/*HELP*/
 const KEY=new URLSearchParams(location.search).get('key')||'';
-const TABS=[['abend','Abend & Leinwand'],['spiel','Schätz-Börse'],['mio','Millionär'],['vorb','Vorbereitung'],['teams','Teams & Links'],['regeln','Regeln'],['punkte','Punkte'],['sich','Sicherung']];
-const SZENEN={willkommen:'Willkommen',programm:'Programm',lobby:'Anmeldung',erklaerung:'Erklärung',schaetz:'Schätz-Börse',millionaer:'Millionär',text:'Text'};
+const TABS=[['abend','Abend & Leinwand'],['teams','Teams & Tischplan'],['spiel','Schätz-Börse'],['mio','Millionär'],['vorb','Vorbereitung'],['regeln','Regeln'],['punkte','Punkte'],['sich','Sicherung']];
+const SZENEN={tischplan:'Tischplan',willkommen:'Willkommen',programm:'Programm',lobby:'Anmeldung',erklaerung:'Erklärung',schaetz:'Schätz-Börse',millionaer:'Millionär',text:'Text'};
 const JOKERN={'5050':'50:50',telefon:'Telefon',spion:'Spion'};
 const ROLLEN={aktiv:'im Spiel',schatten:'Schatten',zuschauer:'schaut zu',fertig:'fertig'};
 const STATUS={aktiv:'im Spiel',ausgestiegen:'ausgestiegen',raus:'falsch – raus',zeit:'keine Antwort',gewonnen:'alle richtig'};
 let tab=localStorage.getItem('regieTab')||'abend'; if(!TABS.some(t=>t[0]===tab)) tab='abend';
-let S=null, E=null, F=[], FM={}, MS=[], MF={}, t0=0, dirty=false, gebaut='';
+let S=null, E=null, F=[], FM={}, MS=[], MF={}, t0=0, dirty=false, gebaut='', tpEntwurf=null;
 let filt={thema:'',schw:'',typ:'',q:'',nur:false};
 
 async function api(p,b){
@@ -112,8 +114,11 @@ function leiste(){
   let name=SZENEN[sz]||sz;
   if(sz==='erklaerung'){ const e=(S.erklaerungen||[]).find(x=>x[0]===lw.erklaerung); if(e) name+=' – '+e[1]; }
   const lauf=E.spiel.phase==='frage'||E.mio.phase==='frage';
+  const ang=E.teams.filter(t=>t.name_gesetzt).length;
   const h=`<b>Leinwand:</b> <span>${esc(name)}${lw.rangliste&&!lauf?' + Rangliste':''}</span> ${onl('_leinwand')}
+    <span class="muted">· ${ang} von ${E.teams.length} Teams angemeldet</span>
     <span style="flex:1"></span>
+    <button class="sek" onclick="aktion('leinwand',{modus:'tischplan'})">Tischplan</button>
     <button class="sek" onclick="aktion('leinwand',{modus:'willkommen'})">Willkommen</button>
     <button class="sek" onclick="aktion('leinwand',{modus:'programm'})">Programm</button>
     <button class="${lw.rangliste?'ok':'sek'}" onclick="aktion('leinwand',{rangliste:${!lw.rangliste}})">Rangliste ${lw.rangliste?'aus':'ein'}</button>`;
@@ -150,12 +155,12 @@ function tAbend(){
   const lw=E.leinwand, A=S.abend||{}, prog=((A.programm||{}).punkte)||[];
   const btn=(m,t)=>`<button class="${lw.modus===m?'':'sek'}" onclick="aktion('leinwand',{modus:'${m}'})">${t}</button>`;
   let h=`<div class="karte"><h3 style="margin-top:0">Was zeigt die Leinwand?</h3>
-    <div class="knopf">${btn('willkommen','Willkommen')}${btn('programm','Programm des Abends')}${btn('lobby','Anmeldung (Spiel-Code)')}
+    <div class="knopf">${btn('tischplan','Tischplan & Captain-Login')}${btn('willkommen','Willkommen')}${btn('programm','Programm des Abends')}${btn('lobby','Anmeldung (nur Spiel-Code)')}
       <button class="${lw.modus==='text'?'':'sek'}" onclick="textLeinwand()">Eigener Text …</button></div>
     <div class="knopf"><b>Erklärung zeigen:</b> ${(S.erklaerungen||[]).length?(S.erklaerungen.map(([k,t])=>`<button class="${lw.modus==='erklaerung'&&lw.erklaerung===k?'':'sek'}" onclick="aktion('leinwand',{modus:'erklaerung',erklaerung:'${esc(k)}'})">${esc(t)}</button>`).join('')):'<span class="muted">Keine Erklärungen – erklaerungen.json fehlt.</span>'}</div>
-    <p class="muted" style="font-size:.9em">Willkommen, Programm und Erklärungen erscheinen auf der Leinwand <b>und</b> auf den Team-Bildschirmen. Läuft eine Frage, zeigen Leinwand und Teams immer die Frage. Startest du ein Spiel, wechselt die Leinwand automatisch.</p>
+    <p class="muted" style="font-size:.9em">Der <b>Tischplan</b> zeigt beim Einlass, wer wo sitzt, wer Captain ist, die Login-Adresse und den Spiel-Code. Willkommen, Programm und Erklärungen erscheinen auf der Leinwand <b>und</b> auf den Team-Bildschirmen. Läuft eine Frage, zeigen Leinwand und Teams immer die Frage.</p>
     ${lw.modus==='text'?`<p>Aktueller Text: «${esc(lw.text)}»</p>`:''}
-    ${lw.modus==='lobby'?`<p>Spiel-Code: <b>${esc(E.spielcode)}</b> · Anmeldung ${E.anmeldung_offen?'offen':'geschlossen'} · ${E.teams.length} Teams</p>`:''}</div>`;
+    ${lw.modus==='lobby'||lw.modus==='tischplan'?`<p>Spiel-Code: <b>${esc(E.spielcode)}</b> · Anmeldung ${E.anmeldung_offen?'offen':'geschlossen (Code wird nicht mehr gezeigt)'} · ${E.teams.filter(t=>t.name_gesetzt).length} von ${E.teams.length} Teams angemeldet</p>`:''}</div>`;
   h+=`<div class="karte"><h3 style="margin-top:0">Programm des Abends</h3>`;
   if(!prog.length) h+=`<p class="muted">Im Programm stehen noch keine Punkte. Sie kommen aus <b>abend.json</b> (Bereich «programm»).</p>`;
   else h+=`<p class="muted" style="font-size:.9em">Markiere mit «Jetzt», wo ihr gerade steht. Die Markierung erscheint im Programm auf Leinwand und Team-Bildschirmen.</p><ol class="prog" style="list-style:none;padding:0;margin:0">`+prog.map((p,i)=>`<li class="${lw.programm_jetzt===i?'jetzt':''}">
@@ -165,6 +170,54 @@ function tAbend(){
       <div class="knopf"><button class="sek" onclick="aktion('leinwand',{programm_jetzt:-1})">Keine Markierung</button></div>`;
   h+=`<p class="muted" style="font-size:.85em">Die Texte für Willkommen und Programm änderst du in <b>abend.json</b> auf GitHub. Nach dem Hochladen startet Render neu – dann den Spielstand unter «Sicherung» wiederherstellen.</p></div>`;
   $('#inhalt').innerHTML=h;
+}
+
+// ---------- Tab Teams & Tischplan
+function kopieren(t){ navigator.clipboard.writeText(t).then(()=>toast('Kopiert.'),()=>prompt('Kopieren:',t)); }
+function umbenennen(id){ const t=E.teams.find(x=>x.id===id); const n=prompt('Teamname für Team '+t.nr+':',t.name_gesetzt?t.name:''); if(n===null||!n.trim()) return; aktion('team_umbenennen',{team_id:id,name:n}); }
+function loeschen(id){ const t=E.teams.find(x=>x.id===id); if(!confirm('Team '+t.nr+' («'+t.name+'») löschen? Seine Antworten und Punkte werden ebenfalls gelöscht.')) return; aktion('team_loeschen',{team_id:id}); }
+function loginReset(id){ const t=E.teams.find(x=>x.id===id); if(!confirm('Login von Team '+t.nr+' zurücksetzen? Das Team muss sich neu anmelden und den Namen nochmals eingeben. Die Punkte bleiben.')) return; aktion('team_login_reset',{team_id:id}); }
+function tischplanText(){ return E.teams.slice().sort((a,b)=>a.nr-b.nr).map(t=>[t.captain||''].concat(t.personen||[]).filter(Boolean).join(', ')).join('\n'); }
+async function tischplanSpeichern(){
+  const text=$('#tp_text').value;
+  const zeilen=text.replace(/\s+$/,'').split('\n').length;
+  const angemeldet=E.teams.filter(t=>t.name_gesetzt).length;
+  if(angemeldet && !confirm('Tischplan mit '+zeilen+' Teams speichern? Bereits angemeldete Teams behalten ihren Namen und Login.')) return;
+  if(await aktion('tischplan',{text})){ tpEntwurf=null; toast('Tischplan gespeichert: '+zeilen+' Teams.'); render(true); }
+}
+function tTeams(){
+  const o=location.origin, lwLink=o+'/leinwand?lw='+S.lw_key, ptLink=o+'/punkte?key='+encodeURIComponent(KEY);
+  const teams=E.teams.slice().sort((a,b)=>a.nr-b.nr), ang=teams.filter(t=>t.name_gesetzt).length;
+  const text=tpEntwurf!=null?tpEntwurf:tischplanText();
+  let h=`<div class="grid2"><div>
+    <div class="karte"><h3 style="margin-top:0">Tischplan</h3>
+    <p class="muted" style="font-size:.9em">Eine Zeile pro Team: <b>Zeile 1 = Team 1</b>, Zeile 2 = Team 2 … Zuerst der <b>Captain</b>, dann die weiteren Personen – getrennt mit Komma, Semikolon oder Tab (direkt aus Excel kopierbar). Die Reihenfolge ergibt die Personennummer für die Losziehung (Captain = 1).</p>
+    <textarea id="tp_text" rows="10" placeholder="Anna Muster, Beat Beispiel, Carla …&#10;Dora …, Emil …">${esc(text)}</textarea>
+    <div class="knopf"><button onclick="tischplanSpeichern()">Tischplan speichern</button>
+      <button class="sek" onclick="aktion('leinwand',{modus:'tischplan'})">Tischplan auf Leinwand zeigen</button>
+      <button class="sek" ${teams.length?'disabled':''} onclick="aktion('teams_anlegen',{anzahl:8})">8 leere Teams anlegen</button></div>
+    <p class="muted" style="font-size:.85em">Auf der Leinwand stehen die Tische so wie im Saal (Leinwand links): oben 1–4, unten 8–5. Die Namen liegen nur auf dem Server und in der Sicherung dieses Browsers, nicht auf GitHub.</p></div>
+    <div class="karte"><h3 style="margin-top:0">Anmeldung</h3>
+    <div class="muted">Gemeinsamer Spiel-Code</div><div class="code">${esc(E.spielcode)}</div>
+    <div class="knopf"><button class="sek" onclick="if(confirm('Neuen Spiel-Code erzeugen? Bereits angemeldete Teams bleiben angemeldet.')) aktion('neuer_code')">Neuer Code</button></div>
+    <p>Anmeldung ist <b>${E.anmeldung_offen?'offen':'geschlossen'}</b>.
+    <button class="${E.anmeldung_offen?'warn':'ok'}" onclick="aktion('anmeldung',{offen:${!E.anmeldung_offen}})">${E.anmeldung_offen?'Anmeldung schliessen':'Anmeldung öffnen'}</button></p>
+    <p class="muted" style="font-size:.9em">Schliesse die Anmeldung, wenn alle Teams drin sind: Dann verschwindet der Spiel-Code von der Leinwand. Angemeldete Teams können sich trotzdem auf einem anderen Gerät wieder einloggen.</p></div>
+    <div class="karte"><h3 style="margin-top:0">Links</h3>
+    <p><b>Teams</b><br><span class="link">${esc(o)}/</span> <button class="sek" onclick="kopieren('${o}/')">Kopieren</button></p>
+    <p><b>Leinwand</b> ${onl('_leinwand')}<br><span class="link">${esc(lwLink)}</span> <button class="sek" onclick="kopieren('${lwLink}')">Kopieren</button></p>
+    <p><b>Punkte-Eingabe (Handy Moderation)</b><br><span class="link">${esc(ptLink)}</span> <button class="sek" onclick="kopieren('${ptLink}')">Kopieren</button></p>
+    <p class="muted" style="font-size:.9em">Leinwand- und Punkte-Link nicht an Teams weitergeben.</p></div></div>
+    <div class="karte"><h3 style="margin-top:0">Teams · ${ang} von ${teams.length} angemeldet</h3>`;
+  if(!teams.length) h+=`<p class="muted">Noch keine Teams. Füge links den Tischplan ein oder lege 8 leere Teams an.</p>`;
+  else h+=`<table><tr><th>Nr.</th><th>Teamname</th><th>Captain · Personen</th><th>Status</th><th>Jetons</th><th></th></tr>`+teams.map(t=>`<tr>
+     <td><b>${t.nr}</b></td><td class="name">${t.name_gesetzt?'<b>'+esc(t.name)+'</b>':'<span class="muted">noch nicht angemeldet</span>'}</td>
+     <td class="name">${t.captain?'<b>'+esc(t.captain)+'</b>':'<span class="muted">kein Captain</span>'}${(t.personen||[]).length?`<div class="pers">${(t.personen||[]).map((p,i)=>(i+2)+' '+esc(p)).join(' · ')}</div>`:''}</td>
+     <td>${t.name_gesetzt?onl(t.id):'<span class="badge">offen</span>'}</td><td>${S.jetons[t.id]||0}/${E.regeln.jetons}</td>
+     <td style="white-space:nowrap"><button class="sek" onclick="umbenennen('${t.id}')">Name</button> ${t.name_gesetzt?`<button class="sek" onclick="loginReset('${t.id}')">Login zurücksetzen</button> `:''}<button class="sek" onclick="loeschen('${t.id}')">Löschen</button></td></tr>`).join('')+`</table>
+     <p class="muted" style="font-size:.85em">«Login zurücksetzen», wenn ein Captain aus Versehen die falsche Nummer gewählt hat. «Name» trägt den Teamnamen für ein Team ein, das sich nicht selbst anmelden kann.</p>`;
+  $('#inhalt').innerHTML=h+`</div></div>`;
+  const ta=$('#tp_text'); if(ta) ta.oninput=()=>{ tpEntwurf=ta.value; };
 }
 
 // ---------- Tab Schätz-Börse
@@ -350,31 +403,6 @@ function katalog(){
   $('#katalog').innerHTML=h+'</table>';
 }
 
-// ---------- Tab Teams & Links
-function kopieren(t){ navigator.clipboard.writeText(t).then(()=>toast('Kopiert.'),()=>prompt('Kopieren:',t)); }
-function umbenennen(id){ const t=E.teams.find(x=>x.id===id); const n=prompt('Neuer Name für «'+t.name+'»:',t.name); if(n===null||!n.trim()) return; aktion('team_umbenennen',{team_id:id,name:n}); }
-function loeschen(id){ const t=E.teams.find(x=>x.id===id); if(!confirm('Team «'+t.name+'» löschen? Seine Antworten und Punkte werden ebenfalls gelöscht.')) return; aktion('team_loeschen',{team_id:id}); }
-function tTeams(){
-  const o=location.origin, lwLink=o+'/leinwand?lw='+S.lw_key, ptLink=o+'/punkte?key='+encodeURIComponent(KEY);
-  let h=`<div class="grid2"><div><div class="karte"><h3 style="margin-top:0">Anmeldung</h3>
-    <div class="muted">Gemeinsamer Spiel-Code</div><div class="code">${esc(E.spielcode)}</div>
-    <div class="knopf"><button class="sek" onclick="aktion('leinwand',{modus:'lobby'})">Anmeldung auf Leinwand zeigen</button><button class="sek" onclick="if(confirm('Neuen Spiel-Code erzeugen? Bereits angemeldete Teams bleiben angemeldet.')) aktion('neuer_code')">Neuer Code</button></div>
-    <p>Anmeldung ist <b>${E.anmeldung_offen?'offen':'geschlossen'}</b>.
-    <button class="${E.anmeldung_offen?'warn':'ok'}" onclick="aktion('anmeldung',{offen:${!E.anmeldung_offen}})">${E.anmeldung_offen?'Anmeldung schliessen':'Anmeldung öffnen'}</button></p>
-    <p>Höchstens <input type="number" min="1" max="50" value="${E.max_teams}" style="width:80px" onchange="aktion('max_teams',{n:this.value})"> Teams</p>
-    <p class="muted" style="font-size:.9em">Ist die Anmeldung geschlossen, kommen keine neuen Teams dazu. Angemeldete Teams können sich mit dem Spiel-Code trotzdem auf einem anderen Gerät wieder einloggen.</p></div>
-    <div class="karte"><h3 style="margin-top:0">Links</h3>
-    <p><b>Teams</b><br><span class="link">${esc(o)}/</span> <button class="sek" onclick="kopieren('${o}/')">Kopieren</button></p>
-    <p><b>Leinwand</b> ${onl('_leinwand')}<br><span class="link">${esc(lwLink)}</span> <button class="sek" onclick="kopieren('${lwLink}')">Kopieren</button></p>
-    <p><b>Punkte-Eingabe (Handy Moderation)</b><br><span class="link">${esc(ptLink)}</span> <button class="sek" onclick="kopieren('${ptLink}')">Kopieren</button></p>
-    <p class="muted" style="font-size:.9em">Leinwand- und Punkte-Link nicht an Teams weitergeben.</p></div></div>
-    <div class="karte"><h3 style="margin-top:0">Teams (${E.teams.length} von max. ${E.max_teams})</h3>`;
-  if(!E.teams.length) h+=`<p class="muted">Noch keine Teams. Sie melden sich auf ${esc(o)} mit dem Spiel-Code an.</p>`;
-  else h+=`<table><tr><th>#</th><th>Name</th><th>Status</th><th>Jetons</th><th></th></tr>`+E.teams.map((t,i)=>`<tr><td>${i+1}</td><td class="name"><b>${esc(t.name)}</b></td><td>${onl(t.id)}</td><td>${S.jetons[t.id]||0}/${E.regeln.jetons}</td>
-     <td style="white-space:nowrap"><button class="sek" onclick="umbenennen('${t.id}')">Umbenennen</button> <button class="sek" onclick="loeschen('${t.id}')">Löschen</button></td></tr>`).join('')+`</table>`;
-  $('#inhalt').innerHTML=h+`</div></div>`;
-}
-
 // ---------- Tab Regeln
 const RF=[['punkte_max','Punkte bei genauem Treffer','',1],['toleranz_prozent','Zahlen: 0 Punkte ab Abweichung von','%',1],['toleranz_jahre','Jahreszahlen: 0 Punkte ab Abweichung von','Jahren',1],
   ['jetons','Jetons pro Team','',1],['jeton_faktor','Jeton multipliziert Punkte mit','×',1],['antwortzeit','Antwortzeit pro Frage','Sekunden',1],
@@ -431,11 +459,11 @@ function tPunkte(){
   const sp=S.spiele, auto=S.auto_spiele||[['schaetz','Schätz-Börse']], rows=S.punkte;
   let h=`<div class="karte"><div class="zeile"><h3 style="margin:0;flex:1">Punkte</h3>
     <button class="${E.leinwand.rangliste?'ok':'sek'}" onclick="aktion('leinwand',{rangliste:${!E.leinwand.rangliste}})">Rangliste auf Leinwand ${E.leinwand.rangliste?'ausblenden':'einblenden'}</button></div>
-    <p class="muted">${auto.map(a=>esc(a[1])).join(' und ')} werden automatisch gezählt (Korrekturen im jeweiligen Reiter). Die anderen Spiele trägst du hier oder auf dem Handy ein (Punkte-Link unter «Teams & Links»). Gespeichert wird beim Verlassen des Feldes.</p>`;
+    <p class="muted">${auto.map(a=>esc(a[1])).join(' und ')} werden automatisch gezählt (Korrekturen im jeweiligen Reiter). Die anderen Spiele trägst du hier oder auf dem Handy ein (Punkte-Link unter «Teams & Tischplan»). Gespeichert wird beim Verlassen des Feldes.</p>`;
   if(!rows.length){ $('#inhalt').innerHTML=h+'<p class="muted">Noch keine Teams.</p></div>'; return; }
-  h+=`<div style="overflow:auto"><table><tr><th>Team</th>${auto.map(([k,n])=>`<th>${esc(n)}</th>`).join('')}${sp.map(([k,n])=>`<th>${esc(n)}</th>`).join('')}<th>Total</th><th>Rang</th></tr>`;
+  h+=`<div style="overflow:auto"><table><tr><th>Nr.</th><th>Team</th>${auto.map(([k,n])=>`<th>${esc(n)}</th>`).join('')}${sp.map(([k,n])=>`<th>${esc(n)}</th>`).join('')}<th>Total</th><th>Rang</th></tr>`;
   rows.forEach(r=>{ const rg=S.rangliste.find(x=>x.id===r.id);
-    h+=`<tr><td class="name"><b>${esc(r.name)}</b></td>${auto.map(([k])=>`<td>${fmt(r.teile[k]||0)}</td>`).join('')}${sp.map(([k])=>`<td><input type="number" step="any" value="${r.teile[k]||''}" placeholder="0" onchange="aktion('punkte',{team_id:'${r.id}',spiel:'${k}',wert:this.value})"></td>`).join('')}
+    h+=`<tr><td>${r.nr}</td><td class="name"><b>${esc(r.name)}</b></td>${auto.map(([k])=>`<td>${fmt(r.teile[k]||0)}</td>`).join('')}${sp.map(([k])=>`<td><input type="number" step="any" value="${r.teile[k]||''}" placeholder="0" onchange="aktion('punkte',{team_id:'${r.id}',spiel:'${k}',wert:this.value})"></td>`).join('')}
       <td><b>${fmt(r.total)}</b></td><td>${rg?rg.rang+'.':''}</td></tr>`; });
   $('#inhalt').innerHTML=h+`</table></div></div>`;
 }
@@ -449,16 +477,19 @@ function tSich(){
   const a=lese('spielSicherung'), v=lese('spielSicherungVorher');
   const info=x=>x?`${new Date(x.zeit).toLocaleString('de-CH')} · ${(x.daten.teams||[]).length} Teams`:'keine';
   $('#inhalt').innerHTML=`<div class="karte"><h3 style="margin-top:0">Sicherung</h3>
-   <p>Dieser Browser speichert den Spielstand nach jeder Änderung automatisch (beide Spiele, Teams, Punkte). Startet der Server neu, erscheint oben ein Hinweis zum Wiederherstellen.</p>
+   <p>Dieser Browser speichert den Spielstand nach jeder Änderung automatisch (Tischplan, Teams, beide Spiele, Punkte). Startet der Server neu, erscheint oben ein Hinweis zum Wiederherstellen.</p>
    <table><tr><td>Letzte automatische Sicherung</td><td>${info(a)}</td><td><button class="sek" ${a?'':'disabled'} onclick="wiederherstellen('spielSicherung')">Wiederherstellen</button></td></tr>
    <tr><td>Sicherung vor dem letzten Server-Neustart</td><td>${info(v)}</td><td><button class="sek" ${v?'':'disabled'} onclick="wiederherstellen('spielSicherungVorher')">Wiederherstellen</button></td></tr></table>
    <div class="knopf"><button onclick="herunterladen()">Spielstand als Datei herunterladen</button>
-   <label class="sek" style="background:#e3e8f0;padding:9px 14px;border-radius:8px;cursor:pointer">Spielstand aus Datei laden <input type="file" accept=".json,application/json" style="display:none" onchange="hochladen(this)"></label></div></div>
+   <label class="sek" style="background:#e3e8f0;padding:9px 14px;border-radius:8px;cursor:pointer">Spielstand aus Datei laden <input type="file" accept=".json,application/json" style="display:none" onchange="hochladen(this)"></label></div>
+   <p class="muted" style="font-size:.9em">Tipp: Lade die Datei nach dem Eintragen des Tischplans einmal herunter. So hast du die Namen auch auf einem anderen Laptop.</p></div>
    <div class="karte"><h3 style="margin-top:0">Zurücksetzen</h3>
-   <p>Fragenauswahl und Regeln bleiben erhalten.</p>
+   <p>Fragenauswahl und Regeln bleiben immer erhalten.</p>
    <div class="knopf"><button class="warn" onclick="if(confirm('Nur den Millionär zurücksetzen? Alle Millionär-Antworten und Joker werden gelöscht.')) aktion('mio_reset')">Nur Millionär zurücksetzen</button>
-   <button class="warn" onclick="if(confirm('Alle Antworten und Punkte löschen? Die Teams bleiben angemeldet.')) aktion('reset_spiel')">Spielstand zurücksetzen (Teams bleiben)</button>
-   <button class="warn" onclick="if(confirm('Wirklich alles zurücksetzen? Alle Teams, Antworten und Punkte werden gelöscht.')) aktion('reset_alles')">Alles zurücksetzen (inkl. Teams)</button></div></div>`;
+   <button class="warn" onclick="if(confirm('Alle Antworten und Punkte löschen? Die Teams bleiben angemeldet.')) aktion('reset_spiel')">Spielstand zurücksetzen (Teams bleiben angemeldet)</button>
+   <button class="warn" onclick="if(confirm('Alle Punkte und Logins löschen? Der Tischplan (Nummern, Captains, Personen) bleibt. Die Captains müssen sich neu anmelden.')) aktion('reset_alles')">Alles zurücksetzen (Tischplan bleibt)</button>
+   <button class="warn" onclick="if(confirm('Wirklich alles löschen – auch den Tischplan mit allen Namen?')) aktion('tischplan_loeschen')">Alles inkl. Tischplan löschen</button></div>
+   <p class="muted" style="font-size:.9em">Nach einem Test: «Alles zurücksetzen (Tischplan bleibt)».</p></div>`;
 }
 start();
 </script></body></html>

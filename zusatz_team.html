@@ -1,0 +1,108 @@
+<style>
+  #kopf .logo-chip img{height:2.8em!important}
+.ch-wer{display:flex;flex-direction:column;gap:.6em;margin-top:1.1em}
+.ch-ring-t{display:flex;justify-content:center;margin:1.1em 0 .4em}
+.ch-ring-t .ring{width:8em;height:8em}
+.ch-ring-t .ring .wert{font-size:2.3em}
+.ch-pills{display:flex;gap:.5em;flex-wrap:wrap;margin-top:1.1em}
+.ch-platz{font-size:3.6em;font-weight:700;letter-spacing:-.035em;line-height:1.05;margin:.15em 0 .1em}
+.ch-seg{text-align:center;color:var(--t2);font-weight:600;font-size:1.1em}
+.s60-knopf{font-size:1.55em!important;padding:1.05em 1em!important;margin-top:.2em}
+/* Logo ohne weissen Hintergrund */
+.logo-chip{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;backdrop-filter:none!important}
+.logo-chip img{filter:drop-shadow(0 .15em .5em rgba(0,0,0,.35))}
+</style>
+<script>
+/* Perfekte Minute und Bau-Challenge in der Team-Ansicht */
+function chZeitT(s){ s=Math.round(s); return s>=120?(Math.round(s/6)/10)+' Minuten':s+' Sekunden'; }
+function chPillsT(r){
+  const p=[r.spieler?(r.alle_bauen?'Alle bauen · 1 Person wirft':(r.spieler===1?'1 Person spielt':r.spieler+' Personen spielen')):'Das ganze Team',
+    r.timer?r.segmente.map(s=>(r.segmente.length>1?s.name+' ':'')+chZeitT(s.s)).join(' + '):'Ohne Uhr',
+    r.wertung==='ziel'?'Am nächsten an '+r.ziel+' '+r.einheit:'Gewertet: '+r.einheit];
+  return p.map((x,i)=>`<span class="pille ${i===0?'blau':''}">${esc(x)}</span>`).join('');
+}
+function chKopf(c){
+  return `<div class="zwischen rein" id="c_kopf" data-live><div class="kennzahl"><span>${esc(c.spiel_titel)}</span><b>${fmt(c.total)} <small class="leise" style="font-size:.4em;font-weight:600;letter-spacing:0">Punkte</small></b></div>
+    ${c.anzahl>1?`<span class="pille">Challenge ${c.index+1} von ${c.anzahl}</span>`:''}</div>`;
+}
+function chWerHTML(c){
+  const r=c.runde; let h='';
+  if(r.spieler){
+    if(r.alle_bauen) h+=`<div class="status"><span class="si">✋</span><span class="st"><b>Alle bauen mit.</b><span>Danach wirft die gezogene Person.</span></span></div>`;
+    h+=(c.gezogen_namen||[]).map(p=>`<div class="status blau"><span class="si">${p.nr}</span><span class="st"><b class="name">${esc(p.name||'Nummer '+p.nr)}</b><span>${r.alle_bauen?'wirft den Flieger':'spielt für euch'}</span></span></div>`).join('');
+  } else h+=`<div class="status"><span class="si">✋</span><span class="st"><b>Das ganze Team baut.</b><span>${esc(r.text)}</span></span></div>`;
+  if((r.id==='schaetzen'||r.wertung==='ziel')&&c.pruefer) h+=`<div class="status gold"><span class="si">→</span><span class="st"><b>Geht zum Tisch von Team ${c.pruefer}.</b><span>Dort aufstehen, Augen zu und still hinsetzen, wenn ihr glaubt, dass 60 Sekunden um sind.</span></span></div>`;
+  return `<div class="ch-wer">${h}</div>`;
+}
+function chEingabeHTML(c){
+  const r=c.runde, w=c.wert;
+  return `<div class="glas karte rein" style="--i:2;margin-top:1em">
+    <div class="kicker">Ergebnis eintragen</div>
+    <p class="lead" style="margin:.3em 0 1em">${c.pruefer?'Der Schiedsrichter von Team '+c.pruefer+' trägt euer Ergebnis ein.':'Der Schiedsrichter trägt euer Ergebnis ein.'}</p>
+    <div class="eingabe"><input id="c_wert" class="feld zahl" inputmode="decimal" autocomplete="off" placeholder="${esc(r.hinweis_eingabe||'Ergebnis')}" value="${w&&!w.einsturz?esc(String(w.wert)):''}" onkeydown="if(event.key==='Enter') chSenden()"><span class="einheit">${esc(r.einheit)}</span></div>
+    <div class="aktion"><button class="knopf primaer breit" id="c_senden" onclick="chSenden()">${w?'Ergebnis ändern':'Ergebnis speichern'}</button></div>
+    ${r.einsturz?`<div class="aktion"><button class="knopf warn breit" onclick="chEinsturz()">Turm eingestürzt</button></div>`:''}
+    <div>${w?`<div class="gesendet"><span class="ok">✓</span><span><b>Gespeichert: ${w.einsturz?'eingestürzt':esc(fmt(w.wert)+' '+r.einheit)}</b><small>${w.von_regie?'Von der Regie eingetragen. ':''}Bis zur Auswertung noch änderbar.</small></span></div>`:''}</div>
+    <p class="meldung" id="c_msg"></p></div>`;
+}
+function chTeam(){
+  const c=S.ch, r=c.runde, ph=c.phase;
+  const kick=esc(c.spiel_titel)+(c.anzahl>1?' · Challenge '+(c.index+1)+' von '+c.anzahl:'');
+  if(ph==='ende') return [`<section class="mitte"><div class="kicker rein">${esc(c.spiel_titel)}</div><h1 class="hero rein" style="--i:1;margin-top:.3em">${fmt(c.total)} Punkte.</h1>
+    <p class="lead rein" style="--i:2;margin-top:.5em">Die Leinwand zeigt jetzt das Ergebnis.</p></section>`,'ce'+c.spiel+c.total];
+  let inhalt='';
+  if(ph==='bereit') inhalt=`<p class="lead" style="margin-top:.4em">${esc(r.text)}</p><div class="ch-pills">${chPillsT(r)}</div>
+    <p class="leise" style="margin-top:1.2em">${r.spieler?'Gleich wird ausgelost, wer spielt.':'Gleich geht es los.'}</p>`;
+  if(ph==='gezogen') inhalt=chWerHTML(c)+`<p class="leise" style="margin-top:1em">Gleich geht es los.</p>`;
+  if(ph==='laeuft') inhalt=(r.timer?`<div class="ch-ring-t">${ringHTML('ring_c')}</div>${c.segment&&c.segment.anzahl>1?`<div class="ch-seg">${esc(c.segment.name)}</div>`:''}`:'')+chWerHTML(c);
+  if(ph==='eingabe') inhalt=`<p class="lead" style="margin-top:.4em">Zeit ist um.</p>`;
+  if(ph==='aufgeloest'){
+    const e=c.ergebnis;
+    inhalt= !e||e.verdeckt ? `<div class="mitte" style="margin-top:1.2em"><div class="ch-platz">?</div><p class="lead">Gleich wird aufgedeckt …</p></div>`
+      : `<div class="mitte" style="margin-top:1.1em"><div class="kicker">Euer Ergebnis</div><div class="ch-platz zahl">${e.rang?'Platz '+e.rang:'Kein Rang'}</div>
+         <div class="ergebnis"><span class="gross ${e.punkte?'':'null'}">+${fmt(e.punkte)}</span><span class="leise">Punkte · ${e.wert==null?'kein Ergebnis':e.einsturz?'eingestürzt':esc(fmt(e.wert)+' '+r.einheit)}${r.wertung==='ziel'&&e.abw!=null?' · '+fmt(e.abw)+' '+esc(r.einheit)+' daneben':''}</span></div></div>`;
+  }
+  const offen=ph==='eingabe'||(ph==='laeuft'&&!r.timer);
+  const html=`<section>${chKopf(c)}<div class="glas karte rein" style="--i:1;margin-top:1.1em">
+     <div class="kicker">${kick}</div><h1 class="ftext" style="margin:.35em 0 .2em">${esc(r.titel)}</h1>${inhalt}</div>${offen?chEingabeHTML(c):''}</section>`;
+  return [html,'c'+c.spiel+c.index+ph+JSON.stringify(c.wert)+(c.segment?c.segment.nr:0)+JSON.stringify(c.ergebnis||null)+c.gezogen.join()];
+}
+/* «60 Sekunden schätzen»: Schiedsrichter-Tisch tippt, sobald sich die Person des geprüften Teams setzt.
+   Die Zeit misst der Server und bleibt bis zur Auswertung geheim. */
+function chTeam60(){
+  const c=S.ch, x=S.sek60;
+  const kick=esc(c.spiel_titel)+(c.anzahl>1?' · Challenge '+(c.index+1)+' von '+c.anzahl:'');
+  const namen=(x.spieler||[]).map(p=>esc(p.name||('Nummer '+p.nr))).join(' und ');
+  const eigen=`<div class="glas karte rein" style="--i:1;margin-top:1.1em"><div class="kicker">${kick}</div><h1 class="ftext" style="margin:.35em 0 .2em">${esc(c.runde.titel)}</h1>
+    ${x.eigene_erledigt?`<div class="ch-wer"><div class="status blau"><span class="si">✓</span><span class="st"><b>Eure Person sitzt.</b><span>Die Zeit bleibt bis zur Auflösung geheim.</span></span></div></div>`:chWerHTML(c)}</div>`;
+  const schiri= x.pruefe_nr ? `<div class="glas karte rein" style="--i:2;margin-top:1em">
+    <div class="kicker">Ihr seid Schiedsrichter</div>
+    <p class="lead" style="margin:.3em 0 1em">Bei euch steht ${namen?'<b class="name">'+namen+'</b> von ':'die Person von '}<b>Team ${x.pruefe_nr}</b>. Tippt sofort, wenn sie sich hinsetzt.</p>
+    ${x.erledigt?`<div class="gesendet"><span class="ok">✓</span><span><b>Gespeichert.</b><small>Die Zeit seht ihr bei der Auflösung.</small></span></div>`
+      :`<button class="knopf primaer breit s60-knopf" id="s60" onclick="s60Klick()">Team ${x.pruefe_nr} hat sich gesetzt</button>`}
+    <p class="meldung" id="s60_msg"></p></div>` : '';
+  return [`<section>${chKopf(c)}${eigen}${schiri}</section>`,'s60'+c.index+x.erledigt+x.eigene_erledigt+x.pruefe_nr+(c.gezogen||[]).join()];
+}
+async function s60Klick(){
+  const b=$('#s60'); if(!b||b.disabled) return; b.disabled=true; b.textContent='Wird gespeichert …';
+  try{ await post('/api/team/ch_sitzt',{token}); await laden(); }
+  catch(e){ const m=$('#s60_msg'); if(m) m.textContent=e.message; b.disabled=false; b.textContent='Nochmals tippen'; }
+}
+SZENEN.minute=function(){ const c=S.ch; if(S.sek60&&c&&c.runde&&c.phase==='laeuft') return chTeam60(); return chTeam(); };
+SZENEN.bau=chTeam;
+async function chPost(extra){
+  const c=S.ch; if(busy) return; busy=true; const b=$('#c_senden'); if(b) b.disabled=true;
+  try{ await post('/api/team/ch_wert',Object.assign({token,spiel:c.spiel,index:c.index},extra)); await laden(); }
+  catch(e){ const m=$('#c_msg'); if(m) m.textContent=e.message; else alert(e.message); }
+  finally{ busy=false; const b2=$('#c_senden'); if(b2) b2.disabled=false; }
+}
+function chSenden(){ const inp=$('#c_wert'); if(!inp) return; const v=inp.value.trim(); if(!v){ $('#c_msg').textContent='Bitte einen Wert eingeben.'; return; } chPost({wert:v}); }
+function chEinsturz(){ if(!confirm('Turm wirklich als eingestürzt eintragen? Das gibt 0 Punkte.')) return; chPost({einsturz:true}); }
+function chTickT(){
+  if(!S||!S.ch||(S.szene!=='minute'&&S.szene!=='bau')) return;
+  const c=S.ch; if(c.rest==null||!c.segment) return;
+  const el=$('#ring_c'); if(!el) return; const r=rest(c.rest), tot=c.segment.s;
+  ringSetzen(el,r,tot); const w=el.querySelector('.wert'); if(w&&tot>=120){ const s=Math.max(0,Math.ceil(r)); w.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+}
+setInterval(chTickT,200);
+</script>

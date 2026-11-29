@@ -1,106 +1,106 @@
 {
-  "_hinweis": "Spielerklärungen für Leinwand und Team-Bildschirme. Platzhalter in {geschweiften Klammern} werden automatisch mit den aktuellen Regeln gefüllt: {punkte_max} {jetons} {jeton_faktor} {antwortzeit} {anzahl} {toleranz_prozent} {toleranz_jahre} {anzahl_mio} {leiter_max} {leiter_text} {sicher_text} {joker_text} {joker_anzahl} {telefon_s} {schatten_bonus} {zeit_text}",
-  "schaetz": {
-    "kicker": "Spiel 1",
-    "titel": "Schätz-Börse",
-    "untertitel": "{anzahl} Fragen. Eine Zahl. Je näher, desto besser.",
-    "punkte": [
-      {
-        "titel": "Schätzen",
-        "text": "Zu jeder Frage tippt ihr eine Zahl ein. Je näher an der Lösung, desto mehr Punkte – bis zu {punkte_max} pro Frage."
-      },
-      {
-        "titel": "{antwortzeit} Sekunden",
-        "text": "So lange habt ihr pro Frage. Bis die Zeit abläuft, könnt ihr eure Antwort noch ändern."
-      },
-      {
-        "titel": "{jetons} Jetons",
-        "text": "Setzt einen Jeton auf eine Frage, bei der ihr euch sicher seid: Ihre Punkte zählen ×{jeton_faktor}."
-      },
-      {
-        "titel": "Die Grenze",
-        "text": "Ab {toleranz_prozent} % daneben gibt es 0 Punkte, bei Jahreszahlen ab {toleranz_jahre} Jahren."
-      }
-    ]
-  },
-  "millionaer": {
-    "kicker": "Spiel 2",
-    "titel": "Wer wird Millionär?",
-    "untertitel": "{anzahl_mio} Fragen. Bis zu {leiter_max} Punkte.",
-    "punkte": [
-      {
-        "titel": "Die Leiter",
-        "text": "Jede richtige Antwort bringt euch eine Stufe höher: {leiter_text} Punkte."
-      },
-      {
-        "titel": "Sicherheitsstufen",
-        "text": "Diese Stände sind euch sicher: {sicher_text}. Wer falsch antwortet, fällt auf die letzte Sicherheitsstufe zurück."
-      },
-      {
-        "titel": "Joker",
-        "text": "Ihr habt {joker_text} – jeden genau einmal. Beim Telefonjoker gibt es {telefon_s} Sekunden extra."
-      },
-      {
-        "titel": "Einloggen oder aussteigen",
-        "text": "Pro Frage habt ihr {zeit_text}. Eingeloggt ist endgültig. Wer aussteigt, nimmt seine Punkte mit."
-      }
-    ]
-  },
-  "minute": {
-    "kicker": "Spiel 3",
-    "titel": "Perfekte Minute",
-    "untertitel": "Vier Challenges. Jeweils sechzig Sekunden.",
-    "punkte": [
-      {
-        "titel": "Alle gleichzeitig",
-        "text": "Alle Teams spielen jede Challenge zur selben Zeit."
-      },
-      {
-        "titel": "Eine Minute",
-        "text": "Pro Challenge habt ihr genau eine Minute. Der Timer läuft auf der Leinwand."
-      },
-      {
-        "titel": "Geschafft?",
-        "text": "Die Schiedsrichter entscheiden: geschafft oder nicht geschafft."
-      }
-    ]
-  },
-  "bau": {
-    "kicker": "Spiel 4",
-    "titel": "Bau-Challenge",
-    "untertitel": "Gleiches Material. Zehn Minuten. Der höchste Turm gewinnt.",
-    "punkte": [
-      {
-        "titel": "Material",
-        "text": "Alle Teams bekommen genau das gleiche Material."
-      },
-      {
-        "titel": "10 Minuten",
-        "text": "So lange habt ihr Zeit zum Bauen."
-      },
-      {
-        "titel": "Standfest",
-        "text": "Der Turm muss frei stehen und nach Ablauf 10 Sekunden halten."
-      },
-      {
-        "titel": "Gemessen wird",
-        "text": "Der höchste Turm gewinnt."
-      }
-    ]
-  },
-  "finale": {
-    "kicker": "Finale",
-    "titel": "Das Finale",
-    "untertitel": "Die besten Teams. Eine Entscheidung.",
-    "punkte": [
-      {
-        "titel": "Wer spielt?",
-        "text": "Die besten Teams der Rangliste treten im Finale gegeneinander an."
-      },
-      {
-        "titel": "Die Regeln",
-        "text": "Die erklärt euch die Moderation."
-      }
-    ]
-  }
+ "_hinweis": "Spielerklärungen für Leinwand und Team-Bildschirme. Platzhalter in {geschweiften Klammern} werden automatisch mit den aktuellen Regeln gefüllt: {punkte_max} {jetons} {jeton_faktor} {antwortzeit} {anzahl} {toleranz_prozent} {toleranz_jahre} {anzahl_mio} {leiter_max} {leiter_text} {sicher_text} {joker_text} {joker_anzahl} {telefon_s} {schatten_bonus} {zeit_text} {mp_anzahl} {mp_sek} {mp_max} {mp_punkte_text} {bau_planung} {bau_min} {bau_max} {bau_punkte_text}",
+ "schaetz": {
+  "kicker": "Spiel 1",
+  "titel": "Schätz-Börse",
+  "untertitel": "{anzahl} Fragen. Eine Zahl. Je näher, desto besser.",
+  "punkte": [
+   {
+    "titel": "Schätzen",
+    "text": "Zu jeder Frage tippt ihr eine Zahl ein. Je näher an der Lösung, desto mehr Punkte – bis zu {punkte_max} pro Frage."
+   },
+   {
+    "titel": "{antwortzeit} Sekunden",
+    "text": "So lange habt ihr pro Frage. Bis die Zeit abläuft, könnt ihr eure Antwort noch ändern."
+   },
+   {
+    "titel": "{jetons} Jetons",
+    "text": "Setzt einen Jeton auf eine Frage, bei der ihr euch sicher seid: Ihre Punkte zählen ×{jeton_faktor}."
+   },
+   {
+    "titel": "Die Grenze",
+    "text": "Ab {toleranz_prozent} % daneben gibt es 0 Punkte, bei Jahreszahlen ab {toleranz_jahre} Jahren."
+   }
+  ]
+ },
+ "minute": {
+  "kicker": "Spiel 2",
+  "titel": "Perfekte Minute",
+  "untertitel": "{mp_anzahl} Challenges. Gelost wird, wer spielt.",
+  "punkte": [
+   {
+    "titel": "Losziehung",
+    "text": "Vor jeder Challenge zieht die Leinwand Personennummern – eure Nummer steht im Tischplan. Jede Nummer kommt nur einmal dran."
+   },
+   {
+    "titel": "{mp_sek} Sekunden",
+    "text": "Auf «Los» läuft die Zeit auf der Leinwand. Beim Papierflieger baut das ganze Team mit."
+   },
+   {
+    "titel": "Schiedsrichter",
+    "text": "Das Nachbarteam prüft euch und trägt euer Ergebnis auf eurem Laptop ein: Team 2 prüft Team 1, Team 3 prüft Team 2 …"
+   },
+   {
+    "titel": "Rangpunkte",
+    "text": "Pro Challenge: {mp_punkte_text} Punkte für Platz 1, 2, 3 … Bei Gleichstand zählt der bessere Rang."
+   }
+  ]
+ },
+ "millionaer": {
+  "kicker": "Spiel 3",
+  "titel": "Wer wird Millionär?",
+  "untertitel": "{anzahl_mio} Fragen. Bis zu {leiter_max} Punkte.",
+  "punkte": [
+   {
+    "titel": "Die Leiter",
+    "text": "Jede richtige Antwort bringt euch eine Stufe höher: {leiter_text} Punkte."
+   },
+   {
+    "titel": "Sicherheitsstufen",
+    "text": "Diese Stände sind euch sicher: {sicher_text}. Wer falsch antwortet, fällt auf die letzte Sicherheitsstufe zurück."
+   },
+   {
+    "titel": "Joker",
+    "text": "Ihr habt einen 50:50-Joker: Er streicht zwei falsche Antworten. Einsetzen könnt ihr ihn genau einmal."
+   },
+   {
+    "titel": "Einloggen oder aussteigen",
+    "text": "Pro Frage habt ihr {zeit_text}. Eingeloggt ist endgültig. Wer aussteigt, nimmt seine Punkte mit."
+   }
+  ]
+ },
+ "bau": {
+  "kicker": "Spiel 4",
+  "titel": "Bau-Challenge",
+  "untertitel": "Der höchste Turm gewinnt.",
+  "punkte": [
+   {
+    "titel": "Planen",
+    "text": "Zuerst habt ihr {bau_planung} Sekunden zum Planen: nur besprechen, noch nicht bauen."
+   },
+   {
+    "titel": "{bau_min} Minuten bauen",
+    "text": "Das ganze Team baut mit dem Material auf eurem Tisch. Bei Halbzeit gibt es ein Signal."
+   },
+   {
+    "titel": "Stehen bleiben",
+    "text": "Der Turm muss frei stehen und nach Ablauf 10 Sekunden halten. Gemessen wird in Zentimetern. Eingestürzt = 0 Punkte."
+   },
+   {
+    "titel": "Rangpunkte",
+    "text": "{bau_punkte_text} Punkte für Platz 1, 2, 3 … Bei Gleichstand zählt der bessere Rang."
+   }
+  ]
+ },
+ "finale": {
+  "kicker": "Finale",
+  "titel": "Das Finale",
+  "untertitel": "Die besten Teams spielen um den Sieg.",
+  "punkte": [
+   {
+    "titel": "Gleich geht es los",
+    "text": "Die Regeln erklären wir gleich."
+   }
+  ]
+ }
 }

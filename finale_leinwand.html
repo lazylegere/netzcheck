@@ -1,0 +1,236 @@
+<style>
+/* ---------- Finale auf der Leinwand ---------- */
+.fin-root{width:100%;display:flex;flex-direction:column;align-items:center}
+.fin-leiste{display:flex;justify-content:space-between;align-items:center;gap:2em;width:100%;max-width:70em;margin-bottom:2.2em}
+.fin-teams{display:flex;gap:.8em;flex-wrap:wrap}
+.fin-chip{display:flex;align-items:center;gap:.6em;padding:.45em 1.1em .45em .45em;border-radius:999px;background:var(--glas);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-weight:650;font-size:1.05em;max-width:16em}
+.fin-chip .fc-n{width:1.9em;height:1.9em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy);flex:0 0 auto}
+.fin-chip .fc-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-chip.ok{box-shadow:inset 0 0 0 2px rgba(52,199,89,.85)}
+.fin-schritte{display:flex;gap:.4em;align-items:center;font-size:.95em;color:var(--t3);font-weight:600;white-space:nowrap}
+.fin-schritte .s{padding:.4em .9em;border-radius:999px}
+.fin-schritte .s.jetzt{background:var(--blau);color:var(--navy)}
+.fin-schritte .s.fertig{color:var(--t2)}
+.fin-schritte .s.fertig::before{content:"✓ ";color:var(--gruen)}
+.fin-schritte .tr{opacity:.4}
+.fin-hero{font-size:5.4em}
+.fin-regeln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2em;width:100%;max-width:64em;margin-top:2em}
+.fin-regel{padding:1.4em 1.4em 1.5em;border-radius:1.3em;text-align:left}
+.fin-regel .ri{font-size:2em;line-height:1;margin-bottom:.45em}
+.fin-regel b{display:block;font-size:1.35em;letter-spacing:-.02em;margin-bottom:.35em}
+.fin-regel span{color:var(--t2);font-size:1.05em;line-height:1.4}
+.fin-uhr{font-size:7.5em;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1;margin:.15em 0 .25em}
+.fin-uhr.stop{color:var(--blau)}
+.fin-bahnen{display:grid;gap:.9em;width:100%;max-width:62em}
+.fin-bahn{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:1.2em;align-items:center;padding:1em 1.4em;border-radius:1.2em;font-size:1.35em}
+.fin-bahn .bn{width:2.2em;height:2.2em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy)}
+.fin-bahn .bt{font-weight:700;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-bahn .bs{color:var(--t2);font-weight:600;text-align:right;white-space:nowrap}
+.fin-bahn .bs b{color:var(--t1);font-size:1.25em;margin-right:.4em}
+.fin-bahn.ziel{box-shadow:inset 0 0 0 2px rgba(52,199,89,.8),0 1.2em 3em -1.8em rgba(52,199,89,.9)}
+.fin-bahn.ziel.p1{background:linear-gradient(90deg,rgba(52,199,89,.28),rgba(52,199,89,.06))}
+.fin-bahn .lauf{display:inline-flex;gap:.25em;align-items:center}
+.fin-bahn .lauf i{width:.42em;height:.42em;border-radius:50%;background:var(--blau);animation:finPuls 1.2s infinite ease-in-out}
+.fin-bahn .lauf i:nth-child(2){animation-delay:.2s}.fin-bahn .lauf i:nth-child(3){animation-delay:.4s}
+@keyframes finPuls{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+.fin-ab{display:grid;grid-template-columns:1fr 1fr;gap:1.6em;width:100%;max-width:58em;margin-top:1.8em}
+.fin-ab .opt{padding:1.3em 1.4em;border-radius:1.3em;display:flex;align-items:center;gap:.8em;font-size:1.9em;font-weight:700;letter-spacing:-.02em}
+.fin-ab .opt .buchst{width:1.6em;height:1.6em;border-radius:.4em;display:flex;align-items:center;justify-content:center;background:var(--blau);color:var(--navy);font-size:.85em;flex:0 0 auto}
+.fin-ab .opt.b .buchst{background:#fff}
+.fin-ab .opt.sieg{box-shadow:inset 0 0 0 3px var(--gruen),0 1.2em 3em -1.4em rgba(52,199,89,.9)}
+.fin-live{display:grid;grid-template-columns:auto auto;gap:3em;align-items:center;margin-top:2em}
+.fin-qrbox{display:flex;align-items:center;gap:1.3em}
+.fin-qrbox img{width:9.5em;height:9.5em;background:#fff;border-radius:.8em;padding:.5em;image-rendering:pixelated}
+.fin-qrbox .t{text-align:left;font-size:1.15em;color:var(--t2);line-height:1.4}
+.fin-qrbox .t b{color:var(--t1);font-size:1.2em}
+.fin-qrbox .u{color:var(--blau);font-weight:700}
+.fin-zaehler{text-align:center}
+.fin-zaehler b{display:block;font-size:5em;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.fin-zaehler span{color:var(--t2);font-weight:600;font-size:1.1em}
+.fin-status{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap;margin-top:1.6em}
+.fin-balken{width:100%;max-width:58em;margin-top:1.4em;display:grid;gap:.9em}
+.fin-balken .z{display:grid;grid-template-columns:9em minmax(0,1fr) 5em;gap:1em;align-items:center;font-size:1.35em}
+.fin-balken .z .l{font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-balken .bar{height:1.6em;border-radius:.5em;background:rgba(255,255,255,.08);overflow:hidden}
+.fin-balken .bar div{height:100%;border-radius:.5em;background:var(--blau);width:0;transition:width 1.6s var(--weich)}
+.fin-balken .z.b .bar div{background:#fff}
+.fin-balken .z .p{font-weight:800}
+.fin-tipps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em;width:100%;max-width:58em;margin-top:1.6em}
+.fin-tipps .tk{padding:.9em 1em;border-radius:1em;text-align:center;font-size:1.15em}
+.fin-tipps .tk b{display:block;font-size:2.1em;margin-top:.15em;letter-spacing:-.02em}
+.fin-tipps .tk .nm{color:var(--t2);font-weight:600}
+.fin-tipps .tk.richtig{box-shadow:inset 0 0 0 2px var(--gruen)}
+.fin-tipps .tk.falsch{opacity:.55}
+.fin-preis{font-size:5.4em;font-weight:800;letter-spacing:-.04em;color:var(--blau);line-height:1;margin:.2em 0 .1em}
+.fin-item-bild{max-height:30vh;max-width:60%;border-radius:1em;margin:1em 0;box-shadow:0 1.5em 3em -1.5em rgba(0,0,0,.7)}
+.fin-strahl{width:100%;max-width:64em;height:auto;margin:.6em 0 .2em;display:block}
+.fin-rk{display:grid;gap:.55em;width:100%;max-width:58em;margin-top:1em}
+.fin-rk .z{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto auto 5em;gap:1.1em;align-items:center;padding:.7em 1.2em;border-radius:1em;background:var(--glas);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-size:1.3em}
+.fin-rk .z .w{font-weight:700}
+.fin-rk .z .e{color:var(--t2);font-weight:600}
+.fin-rk .z .p{text-align:right;font-weight:800;font-size:1.15em}
+.fin-rk .z.plus .p{color:var(--gruen)} .fin-rk .z.minus .p{color:#ff6b6b}
+.fin-rk .z.plus{box-shadow:inset 0 0 0 2px rgba(52,199,89,.7)}
+.fin-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4em;margin-top:2em;width:100%;max-width:62em}
+.fin-trio .fk{padding:1.6em 1.2em;border-radius:1.4em;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.6em}
+.fin-trio .fn{width:2.6em;height:2.6em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.6em;color:var(--navy)}
+.fin-trio .fname{font-size:1.6em;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+</style>
+<script>
+/* Finale auf der Leinwand. Der Finalstand (Summe) und der Startbonus erscheinen hier nie. */
+KONTEXT.finale='Finale';
+const FIN_FARBEN=['#49A6E9','#FF6B78','#F5F7FF'];
+let finKey='', finUhr={el:null,t:0,laeuft:false};
+function finCHF(x){ return x==null?'–':'CHF '+Number(x).toLocaleString('de-CH',{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2}); }
+function finZeit(s){ if(s==null) return '0:00.0'; s=Math.max(0,s); const m=Math.floor(s/60), r=s-m*60; return m+':'+(r<10?'0':'')+r.toFixed(1); }
+function finSortiert(G){ return (G.finalisten||[]).slice().sort((a,b)=>(a.nr||0)-(b.nr||0)); }
+function finFarbe(G,nr){ const i=finSortiert(G).findIndex(f=>f.nr===nr); return FIN_FARBEN[i<0?0:i%3]; }
+function finLeiste(G,okNr){
+  const fp=G.fortschritt||{}, teil=G.teil;
+  const st=[['becher','Becher-Flip',fp.becher],['publikum','Publikums-Tipp',fp.pub_n&&fp.pub>=fp.pub_n],['preis','Preisschätzen',fp.preis_n&&fp.preis>=fp.preis_n]];
+  const chips=finSortiert(G).map(f=>`<span class="fin-chip ${okNr&&okNr.includes(f.nr)?'ok':''}"><span class="fc-n" style="background:${finFarbe(G,f.nr)}">${f.nr}</span><span class="fc-t">${esc(f.name)}</span></span>`).join('');
+  const schr=st.map(([k,n,fertig],i)=>(i?'<span class="tr">›</span>':'')+`<span class="s ${teil===k?'jetzt':(fertig?'fertig':'')}">${n}</span>`).join('');
+  return `<div class="fin-leiste rein"><div class="fin-teams">${chips}</div><div class="fin-schritte">${schr}</div></div>`;
+}
+function finRegeln(liste){
+  return `<div class="fin-regeln">${liste.map(([i,t,x],k)=>`<div class="fin-regel glas rein" style="--i:${k+3}"><div class="ri">${i}</div><b>${t}</b><span>${x}</span></div>`).join('')}</div>`;
+}
+function finQR(G,text){
+  if(!G.qr) return `<div class="fin-qrbox"><div class="t"><b>${text}</b><br><span class="u">${esc(location.host)}/publikum</span></div></div>`;
+  return `<div class="fin-qrbox"><img src="${G.qr}" alt="QR-Code"><div class="t"><b>${text}</b><br>QR-Code scannen oder<br><span class="u">${esc(location.host)}/publikum</span></div></div>`;
+}
+function finStatus(G,nrs,text){
+  return `<div class="fin-status">${finSortiert(G).map(f=>{ const ok=(nrs||[]).includes(f.nr);
+    return `<span class="pille ${ok?'gruen':''}">${ok?'✓ ':''}Team ${f.nr} ${ok?text:'überlegt …'}</span>`; }).join('')}</div>`;
+}
+function finStrahl(G,P){
+  const L=P.loesung||{}, soll=L.preis, tipps=(P.tipps||[]).filter(z=>z.preis!=null);
+  if(soll==null||!tipps.length) return '';
+  const werte=tipps.map(z=>z.preis).concat([soll]);
+  let lo=Math.min(...werte), hi=Math.max(...werte); const pad=Math.max((hi-lo)*0.15,soll*0.1,1); lo=Math.max(0,lo-pad); hi=hi+pad;
+  const W=1600,X0=70,X1=W-70,Y=150, x=v=>X0+(v-lo)/(hi-lo)*(X1-X0);
+  let s=`<svg class="fin-strahl rein" style="--i:3" viewBox="0 0 ${W} 250">`;
+  s+=`<line x1="${X0}" y1="${Y}" x2="${X1}" y2="${Y}" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-linecap="round"/>`;
+  const xs=x(soll);
+  s+=`<line x1="${xs}" y1="${Y-110}" x2="${xs}" y2="${Y+30}" stroke="#49A6E9" stroke-width="6"/><text x="${xs}" y="${Y+80}" fill="#49A6E9" font-size="40" font-weight="800" text-anchor="middle">${esc(finCHF(soll))}</text>`;
+  const sorted=tipps.slice().sort((a,b)=>a.preis-b.preis); let last=-1e9, lv=0;
+  sorted.forEach(z=>{ const xx=x(z.preis); lv=(xx-last<90)?lv+1:0; last=xx; const cy=Y-40-lv*62, c=finFarbe(G,z.nr);
+    s+=`<line x1="${xx}" y1="${cy+26}" x2="${xx}" y2="${Y}" stroke="${c}" stroke-width="3" opacity=".8"/><circle cx="${xx}" cy="${cy}" r="28" fill="${c}"/><text x="${xx}" y="${cy+11}" font-size="30" font-weight="800" text-anchor="middle" fill="#001155">${z.nr}</text>`; });
+  return s+'</svg>';
+}
+function finSzene(){
+  const G=S.fin; if(!G) return ['<div class="zentriert fin-root"></div>','f-'];
+  const R=G.regeln||{}, teil=G.teil;
+  const wrap=(inner,okNr)=>`<div class="zentriert fin-root">${G.bestaetigt?finLeiste(G,okNr):''}${inner}</div>`;
+  if(teil==='start'){
+    if(!G.bestaetigt) return [`<div class="zentriert fin-root"><div class="kicker rein">Finale</div><h1 class="hero fin-hero rein" style="--i:1">Wer ist dabei?</h1>
+      <p class="lead rein" style="--i:2;margin-top:.6em">Gleich steht fest, welche drei Teams um den Titel spielen.</p></div>`,'fs0'];
+    const f=finSortiert(G);
+    return [`<div class="zentriert fin-root"><div class="kicker rein">Finale</div><h1 class="hero fin-hero rein" style="--i:1">Die Finalteams.</h1>
+      <div class="fin-trio">${f.map((x,i)=>`<div class="fk glas rein" style="--i:${i+3}"><span class="fn zahl" style="background:${finFarbe(G,x.nr)}">${x.nr}</span><span class="fname name">${esc(x.name)}</span></div>`).join('')}</div>
+      <p class="lead rein" style="--i:7;margin-top:1.6em">Drei Runden: Becher-Flip, Publikums-Tipp, Preisschätzen.<br>Der Stand bleibt geheim – bis zum Kuvert.</p></div>`,'fs1'+JSON.stringify(f)];
+  }
+  if(teil==='becher'){
+    const B=G.becher||{ziel:[]}, z=B.ziel||[], byNr={}; z.forEach(x=>byNr[x.nr]=x);
+    finUhr={el:B.elapsed,t:Date.now(),laeuft:!!B.laeuft};
+    if(!B.gestartet&&!z.length){
+      return [wrap(`<div class="kicker rein">Finale · Runde 1</div><h1 class="hero fin-hero rein" style="--i:1">Becher-Flip.</h1>
+        <p class="lead rein" style="--i:2;margin-top:.5em">Staffel. Alle drei Teams gleichzeitig.</p>
+        ${finRegeln([['🏃','Staffel',`Alle ${R.laeufer} laufen nacheinander zum Tisch. Erst wenn jemand zurück ist, startet die nächste Person.`],
+          ['🥤','Flip','Den Becher an der Tischkante anschnippen, bis er kopfüber landet. Schiedsrichter prüfen.'],
+          ['🏁','Punkte',`Erstes Team im Ziel: ${R.becher[0]} Punkte. Zweites: ${R.becher[1]}. Drittes: ${R.becher[2]}.`]])}`),'fb0'];
+    }
+    const alle=z.length>=finSortiert(G).length;
+    const bahnen=finSortiert(G).map((f,i)=>{ const y=byNr[f.nr], c=finFarbe(G,f.nr);
+      const rechts=y?`<span class="bs"><b>${y.platz}.</b>${y.zeit!=null?finZeit(y.zeit)+' · ':''}+${fmt(y.punkte)} Punkte</span>`:`<span class="bs"><span class="lauf"><i></i><i></i><i></i></span></span>`;
+      return `<div class="fin-bahn glas ${y?'ziel p'+y.platz:''} rein" style="--i:${i+3}"><span class="bn zahl" style="background:${c}">${f.nr}</span><span class="bt name">${esc(f.name)}</span>${rechts}</div>`; }).join('');
+    return [wrap(`<div class="kicker rein">Finale · Runde 1 · Becher-Flip</div>
+      <div class="fin-uhr zahl ${alle?'stop':''} rein" style="--i:1" id="fin_uhr">${finZeit(B.elapsed)}</div>
+      <div class="fin-bahnen">${bahnen}</div>
+      <p class="lead rein" style="--i:7;margin-top:1.2em">${alle?'Alle im Ziel.':(B.gestartet?'Los, los, los!':'Gleich geht es los.')}</p>`, z.map(x=>x.nr)),
+      'fb1'+JSON.stringify(z)+B.gestartet+alle];
+  }
+  if(teil==='publikum'){
+    const P=G.pub||{}, q=P.frage;
+    if(!q) return [wrap(`<h1 class="hero rein">Publikums-Tipp.</h1>`),'fp-'];
+    if(P.phase==='bereit'&&P.index===0&&!P.aufgeloest_n){
+      return [wrap(`<div class="kicker rein">Finale · Runde 2</div><h1 class="hero fin-hero rein" style="--i:1">Publikums-Tipp.</h1>
+        <p class="lead rein" style="--i:2;margin-top:.5em">${P.anzahl} Fragen. Wie denkt der Saal?</p>
+        ${finRegeln([['📱','Das Publikum stimmt ab','Alle, die nicht im Finale sind, stimmen per Handy ab – QR-Code scannen.'],
+          ['🤔','Die Finalteams tippen','Welche Antwort holt die Mehrheit? Jedes Finalteam tippt verdeckt auf dem Laptop.'],
+          ['⭐','Punkte',`Richtiger Tipp: +${R.pub_punkt} Punkt. Bei Gleichstand bekommen alle den Punkt.`]])}`),'fp0'];
+    }
+    const kick=`Finale · Runde 2 · Frage ${P.index+1} von ${P.anzahl}`;
+    const r=P.resultat, sieg=r&&r.sieger;
+    const opt=(w,txt)=>`<div class="opt glas ${w} ${P.phase==='resultat'&&(sieg===w||sieg==='gleich')?'sieg':''} rein" style="--i:${w==='a'?2:3}"><span class="buchst">${w.toUpperCase()}</span><span class="name">${esc(txt)}</span></div>`;
+    let unten='';
+    if(P.phase==='bereit') unten=`<p class="lead rein" style="--i:4;margin-top:1.6em">Gleich geht die Abstimmung auf.</p>`;
+    if(P.phase==='offen') unten=`<div class="fin-live rein" style="--i:4">${finQR(G,'Publikum: Stimmt jetzt ab!')}
+        <div class="fin-zaehler" id="fp_n" data-live><b>${P.stimmen}</b><span>Stimme${P.stimmen===1?'':'n'}</span></div></div>
+      <div id="fp_t" data-live class="rein" style="--i:5">${finStatus(G,P.getippt_nr,'hat getippt')}</div>`;
+    if(P.phase==='tipps'||P.phase==='resultat'){
+      const tipps=(P.tipps||[]).slice().sort((a,b)=>(a.nr||0)-(b.nr||0));
+      unten=`<div class="fin-tipps">${tipps.map((t,i)=>`<div class="tk glas ${P.phase==='resultat'?(t.punkt?'richtig':'falsch'):''} rein" style="--i:${i+4}"><span class="nm name">Team ${t.nr} · ${esc(t.name)}</span><b>${t.wahl?t.wahl.toUpperCase():'–'}</b>${P.phase==='resultat'?(t.punkt?'<span class="pille gruen">+'+R.pub_punkt+'</span>':'<span class="leise">0</span>'):''}</div>`).join('')}</div>`;
+      if(P.phase==='resultat'&&r) unten+=`<div class="fin-balken">
+        <div class="z rein" style="--i:8"><span class="l name">A · ${esc(q.a)}</span><div class="bar"><div data-w="${r.pa}"></div></div><span class="p zahl">${r.pa} %</span></div>
+        <div class="z b rein" style="--i:9"><span class="l name">B · ${esc(q.b)}</span><div class="bar"><div data-w="${r.pb}"></div></div><span class="p zahl">${r.pb} %</span></div></div>
+        <p class="lead rein" style="--i:10;margin-top:.8em">${r.anzahl?r.anzahl+' Stimmen':'Per Handzeichen'}${sieg==='gleich'?' · Gleichstand – alle bekommen den Punkt':''}</p>`;
+    }
+    const ok=P.phase==='resultat'?(P.tipps||[]).filter(t=>t.punkt).map(t=>t.nr):null;
+    return [wrap(`<div class="kicker rein">${kick}</div><h1 class="h1 rein" style="--i:1;max-width:22em">${esc(q.frage)}</h1>
+      <div class="fin-ab">${opt('a',q.a)}${opt('b',q.b)}</div>${unten}`,ok),'fp'+P.index+P.phase+JSON.stringify(P.tipps||null)+JSON.stringify(r||null)];
+  }
+  if(teil==='preis'){
+    const P=G.preis||{}, it=P.item;
+    if(!it) return [wrap(`<h1 class="hero rein">Preisschätzen.</h1>`),'fq-'];
+    if(P.phase==='bereit'&&P.index===0&&!P.aufgeloest_n){
+      return [wrap(`<div class="kicker rein">Finale · Runde 3</div><h1 class="hero fin-hero rein" style="--i:1">Preisschätzen.</h1>
+        <p class="lead rein" style="--i:2;margin-top:.5em">${P.anzahl} Gegenstände. Wie sicher seid ihr?</p>
+        ${finRegeln([['🏷️','Schätzen','Jedes Finalteam tippt verdeckt, was der Gegenstand kostet.'],
+          ['🎲','Wetten',`Dazu setzt ihr ${P.einsatz_min} bis ${P.einsatz_max} Punkte auf euren Tipp.`],
+          ['⚖️','Abrechnen','Am nächsten dran: Einsatz gewonnen. Zweiter: 0. Dritter: Einsatz verloren.']])}`),'fq0'];
+    }
+    const kick=`Finale · Runde 3 · Gegenstand ${P.index+1} von ${P.anzahl}`;
+    const bild=it.bild&&/^(https?:|data:)/.test(it.bild)?`<img class="fin-item-bild rein" style="--i:2" src="${esc(it.bild)}" alt="">`:'';
+    let unten='';
+    if(P.phase==='bereit') unten=`<p class="lead rein" style="--i:3;margin-top:1em">Was kostet das?</p>`;
+    if(P.phase==='offen') unten=`<p class="lead rein" style="--i:3;margin-top:1em">Einsatz ${P.einsatz_min} bis ${P.einsatz_max} Punkte setzen und Preis tippen – verdeckt.</p>
+      <div id="fq_t" data-live class="rein" style="--i:4">${finStatus(G,P.getippt_nr,'hat gesetzt')}</div>`;
+    if(P.phase==='aufgedeckt') unten=`<div class="fin-rk">${(P.tipps||[]).map((z,i)=>`<div class="z rein" style="--i:${i+3}"><span class="rl-r zahl" style="background:${finFarbe(G,z.nr)};color:var(--navy)">${z.nr}</span><span class="name">${esc(z.name)}</span><span class="w zahl">${finCHF(z.preis)}</span><span class="e">Einsatz ${z.preis==null?'–':z.einsatz}</span><span class="p"></span></div>`).join('')}</div>
+      <p class="lead rein" style="--i:7;margin-top:1em">Und der echte Preis ist …</p>`;
+    if(P.phase==='aufgeloest'){
+      const L=P.loesung||{};
+      unten=`<div class="fin-preis zahl pop" style="--i:2">${finCHF(L.preis)}</div>${finStrahl(G,P)}<div class="fin-rk">${(P.tipps||[]).map((z,i)=>`<div class="z ${z.punkte>0?'plus':z.punkte<0?'minus':''} rein" style="--i:${i+4}"><span class="rl-r zahl" style="background:${finFarbe(G,z.nr)};color:var(--navy)">${z.nr}</span><span class="name">${esc(z.name)}</span><span class="w zahl">${finCHF(z.preis)}</span><span class="e">${z.diff==null?'kein Tipp':finCHF(z.diff)+' daneben'}</span><span class="p zahl">${z.preis==null?'0':(z.punkte>0?'+':'')+fmt(z.punkte)}</span></div>`).join('')}</div>
+        ${L.quelle?`<p class="leise rein" style="--i:8;margin-top:.8em">Quelle: ${esc(L.quelle)}</p>`:''}`;
+    }
+    return [wrap(`<div class="kicker rein">${kick}</div><h1 class="hero rein" style="--i:1">${esc(it.name)}.</h1>${it.text&&P.phase!=='aufgeloest'?`<p class="lead rein" style="--i:2">${esc(it.text)}</p>`:''}${P.phase!=='aufgeloest'?bild:''}${unten}`),
+      'fq'+P.index+P.phase+JSON.stringify(P.tipps||null)];
+  }
+  return [wrap(`<div class="kicker rein">Finale</div><h1 class="hero fin-hero rein" style="--i:1">Das war's.</h1>
+    <p class="lead rein" style="--i:2;margin-top:.6em">Wer gewonnen hat, steht im Kuvert. Die Auflösung gibt es gleich.</p>`),'fe'];
+}
+SZENEN.finale=function(){
+  try{ const r=finSzene(); finKey=r[1]; return r; }
+  catch(e){ console.error(e); return [`<div class="zentriert fin-root"><h1 class="h1">Finale</h1><p class="lead">Anzeigefehler: ${esc(e.message)}</p></div>`,'ferr'+e.message]; }
+};
+/* Sicherheitsnetz: Falls die Grundseite das Finale nicht selbst zeichnet, übernimmt es dieser Teil. */
+(function(){
+  const vorher=render;
+  render=function(){
+    vorher.apply(this,arguments);
+    try{
+      if(!S||S.szene!=='finale') return;
+      const el=document.getElementById('app'); if(!el) return;
+      const alt=finKey, r=SZENEN.finale();
+      if(!el.querySelector('.fin-root')||r[1]!==alt){ el.innerHTML=r[0]; if(typeof fit==='function'){ setTimeout(fit,30); setTimeout(fit,500); } }
+    }catch(e){ console.error(e); }
+  };
+})();
+/* Stoppuhr und wachsende Balken */
+setInterval(()=>{
+  const u=document.getElementById('fin_uhr');
+  if(u){ const s=finUhr.el==null?null:(finUhr.laeuft?finUhr.el+(Date.now()-finUhr.t)/1000:finUhr.el); const t=finZeit(s); if(u.textContent!==t) u.textContent=t; }
+  document.querySelectorAll('.fin-balken .bar div[data-w]').forEach(d=>{ const w=d.dataset.w+'%'; if(d.style.width!==w) d.style.width=w; });
+},100);
+</script>

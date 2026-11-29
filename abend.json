@@ -1,54 +1,64 @@
 {
- "_hinweis": "Texte für die Willkommensseite und das Programm des Abends. Frei bearbeitbar.",
+ "_hinweis": "Texte für die Willkommensseite und das Programm. Frei bearbeitbar. Der Dinner-Ort bleibt bis zur Auflösung geheim – darum steht er hier nicht.",
  "willkommen": {
-  "kicker": "Weihnachtsessen 2026",
+  "kicker": "Weihnachts-Gala 2026",
   "titel": "Herzlich willkommen.",
-  "text": "Schön, seid ihr da. Nehmt Platz – gleich geht es los."
+  "text": "Schön, seid ihr da. Sucht euren Platz – gleich geht es los."
  },
  "programm": {
   "kicker": "Programm",
-  "titel": "Der Abend.",
-  "text": "Fünf Spiele, gutes Essen und am Schluss ein Siegerteam.",
+  "titel": "Der Nachmittag.",
+  "text": "Vier Spiele, ein Finale – und danach eine Überraschung.",
   "punkte": [
    {
-    "zeit": "18:30",
-    "titel": "Apéro",
-    "text": "Ankommen und anstossen"
+    "zeit": "15:00",
+    "titel": "Ankommen",
+    "text": "Platz suchen, Captains loggen ein"
    },
    {
-    "zeit": "19:00",
+    "zeit": "15:15",
     "titel": "Begrüssung",
-    "text": "Teams bilden und anmelden"
+    "text": "Wie der Nachmittag läuft"
    },
    {
-    "zeit": "19:15",
+    "zeit": "15:25",
     "titel": "Schätz-Börse",
     "text": "Spiel 1"
    },
    {
-    "zeit": "19:35",
-    "titel": "Wer wird Millionär",
+    "zeit": "15:43",
+    "titel": "Perfekte Minute",
     "text": "Spiel 2"
    },
    {
-    "zeit": "20:00",
-    "titel": "Hauptgang",
-    "text": "Zeit zum Geniessen"
+    "zeit": "16:00",
+    "titel": "Pause",
+    "text": "Kurz durchatmen"
    },
    {
-    "zeit": "20:45",
-    "titel": "Perfekte Minute",
+    "zeit": "16:06",
+    "titel": "Wer wird Millionär?",
     "text": "Spiel 3"
    },
    {
-    "zeit": "21:15",
+    "zeit": "16:21",
     "titel": "Bau-Challenge",
     "text": "Spiel 4"
    },
    {
-    "zeit": "21:45",
-    "titel": "Dessert und Finale",
-    "text": "Wer holt sich den Titel?"
+    "zeit": "16:58",
+    "titel": "Wo essen wir heute?",
+    "text": "Die Auflösung"
+   },
+   {
+    "zeit": "17:03",
+    "titel": "Finale",
+    "text": "Die drei besten Teams"
+   },
+   {
+    "zeit": "17:30",
+    "titel": "Apéro",
+    "text": "Anstossen – und dann geht es weiter"
    }
   ]
  }

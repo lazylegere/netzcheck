@@ -10,6 +10,36 @@ html,body{height:100%;overflow:hidden;cursor:none}
 #app{width:100%;font-size:24px;line-height:1.25}
 .zentriert{display:flex;flex-direction:column;align-items:center;text-align:center}
 
+/* Tischplan */
+.tp-kopf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3em;align-items:end;margin-bottom:1.5em}
+.tp-kopf .kicker{margin-bottom:.7em}
+.tp-kopf .hero{font-size:3.8em}
+.tp-cap{display:flex;align-items:center;gap:1.5em;padding:1.05em 1.4em}
+.tp-cap .tpc-t{display:flex;flex-direction:column;gap:.4em;max-width:19em}
+.tp-cap .tpc-t b{font-size:1.15em;font-weight:650;letter-spacing:-.015em}
+.tp-cap .tpc-t span{color:var(--t2);font-size:.95em;line-height:1.35}
+.tp-cap .url{display:inline-block;font-size:1.25em;font-weight:700;color:var(--navy);background:#fff;padding:.15em .65em;border-radius:.5em;overflow-wrap:anywhere;letter-spacing:-.01em;align-self:flex-start}
+.tp-cap .code-box{text-align:center}
+.tp-cap .code-box .kicker{font-size:.75em;margin-bottom:.45em}
+.tp-cap .ziffern span{font-size:2.6em}
+.saal{display:grid;grid-template-columns:2.1em minmax(0,1fr);gap:1.3em;align-items:stretch}
+.lw-balken{border-radius:.7em;background:linear-gradient(180deg,rgba(73,166,233,.55),rgba(73,166,233,.18));box-shadow:0 0 2.4em rgba(73,166,233,.45),inset 0 0 0 1px rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center}
+.lw-balken span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:.72em;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:#fff}
+.tische{display:grid;gap:.9em}
+.tisch{padding:.85em 1em .95em;border-radius:1.1em;transition:box-shadow .6s,background .6s}
+.tisch .tk{display:flex;align-items:center;gap:.6em;margin-bottom:.6em}
+.tisch .tn{flex:0 0 auto;width:1.95em;height:1.95em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3em;background:var(--blau);color:var(--navy)}
+.tisch .tname{font-weight:650;font-size:1.05em;flex:1;min-width:0;line-height:1.15}
+.tisch .tname.offen{color:var(--t3);font-weight:600}
+.tisch .tok{flex:0 0 auto;width:1.45em;height:1.45em;border-radius:50%;background:var(--gruen);color:#032A10;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.8em}
+.tisch.ok{box-shadow:inset 0 0 0 1px rgba(52,199,89,.6),0 1em 2.4em -1.6em rgba(52,199,89,.8)}
+.pers{list-style:none;margin:0;padding:0;display:grid;gap:.16em;font-size:.84em}
+.pers li{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto;gap:.45em;align-items:center;color:var(--t2);line-height:1.2}
+.pers .pn{color:var(--t3);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.pers li.cap{color:var(--t1);font-weight:650}
+.cpille{font-size:.66em;font-weight:700;letter-spacing:.09em;text-transform:uppercase;background:var(--blau);color:var(--navy);padding:.18em .6em;border-radius:999px}
+.tp-fuss{display:flex;justify-content:center;gap:.8em;margin-top:1.3em;flex-wrap:wrap}
+
 /* Willkommen */
 .willk .kicker{font-size:1em;margin-bottom:1.4em}
 .willk .hero{font-size:6.4em}
@@ -172,13 +202,41 @@ addEventListener('resize',fit);
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
 
 /* ---------- Kopfzeile */
-const KONTEXT={schaetz:'Schätz-Börse',millionaer:'Wer wird Millionär',rangliste:'Zwischenstand',lobby:'Anmeldung'};
+const KONTEXT={schaetz:'Schätz-Börse',millionaer:'Wer wird Millionär',rangliste:'Zwischenstand',lobby:'Anmeldung',tischplan:'Tischplan'};
 function kopf(){
   if(S.logo!==logoGesetzt){ logoGesetzt=S.logo; $('#logo').innerHTML=S.logo?'<span class="logo-chip"><img src="/logo" alt=""></span>':''; }
   const k=KONTEXT[S.szene]||''; const el=$('#kontext'); if(el.textContent!==k) el.textContent=k;
 }
 
 /* ---------- Szenen */
+/* Tischplan: so angeordnet wie die Inseln im Saal (Leinwand links), Nummern in Schlangenform:
+   1 2 3 4
+   8 7 6 5   -> jedes Team prüft das Nachbarteam */
+function tischplan(){
+  const T=((S.tisch||{}).teams)||[], code=(S.tisch||{}).spielcode;
+  const byNr={}; T.forEach(t=>byNr[t.nr]=t);
+  const n=Math.max(T.length?Math.max(...T.map(t=>t.nr)):0,1);
+  const pro=Math.ceil(n/2);
+  const oben=Array.from({length:pro},(_,i)=>i+1);
+  const unten=Array.from({length:n-pro},(_,i)=>n-i);
+  const kachel=(nr,i)=>{ const t=byNr[nr];
+    if(!t) return `<div class="tisch glas rein" style="--i:${i+3}"><div class="tk"><span class="tn zahl">${nr}</span></div></div>`;
+    const pers=(t.personen||[]).map(p=>`<li class="${p.captain?'cap':''}"><span class="pn">${p.nr}</span><span class="name">${esc(p.name)}</span>${p.captain?'<span class="cpille">Captain</span>':'<span></span>'}</li>`).join('');
+    return `<div class="tisch glas rein ${t.belegt?'ok':''}" style="--i:${i+3}" data-nr="${nr}"><div class="tk"><span class="tn zahl">${nr}</span>
+      <span class="tname name ${t.belegt?'':'offen'}">${t.belegt?esc(t.name):'Team '+nr}</span>${t.belegt?'<span class="tok">✓</span>':''}</div>
+      ${pers?`<ol class="pers">${pers}</ol>`:''}</div>`; };
+  const reihe=(liste,off)=>liste.map((nr,i)=>kachel(nr,off+i)).join('');
+  const angemeldet=T.filter(t=>t.belegt).length;
+  const cap= code ? `<div class="tp-cap glas rein" style="--i:1"><div class="tpc-t"><b>Team-Captains</b>
+      <span>Laptop mit dem Handy-Hotspot verbinden und hier einloggen:</span><span class="url">${esc(location.host)}</span></div>
+      <div class="code-box"><div class="kicker">Spiel-Code</div><div class="ziffern">${[...code].map((d,i)=>`<span class="pop" style="--i:${i+3}">${esc(d)}</span>`).join('')}</div></div></div>`
+    : `<div class="tp-cap glas rein" style="--i:1"><div class="tpc-t"><b>Alle Teams sind angemeldet.</b><span>Gleich geht es los.</span></div></div>`;
+  return [`<div class="tp"><div class="tp-kopf"><div><div class="kicker rein">Herzlich willkommen</div><h1 class="hero rein" style="--i:1">Sucht euren Platz.</h1></div>${cap}</div>
+    <div class="saal"><div class="lw-balken rein" style="--i:2"><span>Leinwand</span></div>
+      <div class="tische" style="grid-template-columns:repeat(${pro},minmax(0,1fr))">${reihe(oben,0)}${reihe(unten,pro)}</div></div>
+    <div class="tp-fuss rein" style="--i:12" id="tp_n" data-live>${T.length?`<span class="pille ${angemeldet===T.length?'gruen':'blau'}"><span class="punkt"></span>${angemeldet} von ${T.length} Teams angemeldet</span>`:''}</div></div>`,
+    'tp'+JSON.stringify(T.map(t=>[t.nr,t.name,t.belegt,t.personen]))+(code||'-')];
+}
 function willkommen(){
   const w=(S.abend||{}).willkommen||{};
   return [`<div class="zentriert willk">${w.kicker?`<div class="kicker rein">${esc(w.kicker)}</div>`:''}
@@ -204,7 +262,7 @@ function lobby(){
     <ol class="schritte">
      <li class="rein" style="--i:2"><span class="sn">1</span><div><div class="st">Öffnet auf eurem Team-Laptop</div><div class="url">${esc(location.host)}</div></div></li>
      <li class="rein" style="--i:3"><span class="sn">2</span><div class="st">Gebt den Spiel-Code ein</div></li>
-     <li class="rein" style="--i:4"><span class="sn">3</span><div class="st">Wählt euren Teamnamen</div></li></ol></div>`;
+     <li class="rein" style="--i:4"><span class="sn">3</span><div class="st">Wählt eure Teamnummer und euren Namen</div></li></ol></div>`;
   const r= code ? `<div class="codekarte glas rein" style="--i:2"><div class="kicker">Spiel-Code</div><div class="ziffern">${[...code].map((d,i)=>`<span class="pop" style="--i:${i+5}">${esc(d)}</span>`).join('')}</div></div>`
                : `<div class="codekarte glas rein" style="--i:2"><div class="kicker">Anmeldung</div><div class="h2">Alle Teams sind angemeldet.</div></div>`;
   return [`<div class="lobby"><div class="lobby-oben">${l}${r}</div><div class="angemeldet rein" style="--i:5" id="lb_t" data-live>${teamChips()}</div></div>`, 'l'+(code||'-')];
@@ -329,13 +387,13 @@ function mioEnde(m){
 function mio(){ const m=S.mio; if(m.phase==='ende') return mioEnde(m); if(m.phase==='bereit'||!m.frage) return mioBereit(m); return mioFrage(m); }
 
 /* ---------- Zeichnen */
-const SZENEN={willkommen,programm,lobby,erklaerung,text,rangliste,schaetz,millionaer:mio};
+const SZENEN={tischplan,willkommen,programm,lobby,erklaerung,text,rangliste,schaetz,millionaer:mio};
 function render(){
   kopf();
   const fn=SZENEN[S.szene]||willkommen;
   const [html,key]=fn();
   zeichne(app,html,S.szene+'|'+key);
-  $('#schnee').classList.toggle('an',S.szene==='willkommen');
+  $('#schnee').classList.toggle('an',S.szene==='willkommen'||S.szene==='tischplan');
   fit(); tick();
 }
 function tick(){
