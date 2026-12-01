@@ -1,0 +1,13 @@
+<script>
+/* Login: klar machen, dass nur der Team-Captain einloggt. */
+(function(){
+  if(typeof zeigeCode!=='function') return;
+  const alt=zeigeCode;
+  zeigeCode=function(msg){
+    alt(msg);
+    const l=document.querySelector('.login .lead');
+    if(l) l.innerHTML='<b style="color:var(--t1)">Nur der Team-Captain loggt sich ein.</b><br>Den Spiel-Code findet ihr gross auf der Leinwand.';
+  };
+  if(!token && ansicht==='code') zeigeCode();
+})();
+</script>

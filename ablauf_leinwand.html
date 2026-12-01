@@ -1,0 +1,64 @@
+<style>
+/* ---------- Pause-Folie mit Countdown (und Finalplan) ---------- */
+.pz{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.pz .hero{font-size:5.6em}
+.pz .lead{font-size:1.5em;max-width:26em;margin-top:.7em}
+.pz-ring{margin-top:1.6em}
+.pz-ring .ring{width:13em;height:13em}
+.pz-ring .ring .wert{font-size:3.2em}
+.pz-plan{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:3em;align-items:center;width:100%;text-align:left}
+.pz-plan .pz-l{display:flex;flex-direction:column;align-items:flex-start}
+.pz-plan .hero{font-size:4.4em}
+.pz-plan .lead{font-size:1.35em;margin-top:.6em}
+.pz-plan .pz-ring{margin-top:1.4em}
+.pz-plan .pz-ring .ring{width:10em;height:10em}
+.pz-plan .pz-ring .ring .wert{font-size:2.6em}
+.pz-bild{border-radius:1.4em;overflow:hidden;background:#fff;box-shadow:0 2em 5em -2.4em rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.14)}
+.pz-bild img{display:block;width:100%;max-height:62vh;object-fit:contain}
+.pz-leer{display:flex;align-items:center;justify-content:center;min-height:22em;color:var(--t3);font-size:1.1em;background:var(--glas)!important;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)!important;border:2px dashed rgba(255,255,255,.18)}
+.pz-weiter{margin-top:1em;min-height:1.6em}
+.pz-weiter .pille{font-size:1.2em}
+</style>
+<script>
+/* Pause-Folie (Folien-Leiste / Rundown) und Tischplan-Text «Nur die Captains». */
+(function(){
+  const altTP=SZENEN.tischplan;
+  if(altTP){
+    SZENEN.tischplan=function(){
+      const r=altTP();
+      if(Array.isArray(r)&&typeof r[0]==='string'){
+        r[0]=r[0].replace('<b>Team-Captains</b>','<b>Nur die Team-Captains loggen sich ein.</b>')
+                 .replace('Laptop mit dem Handy-Hotspot verbinden und hier einloggen:','Laptop mit dem Handy-Hotspot verbinden und hier einloggen. Alle anderen: Platz suchen und zurücklehnen.');
+      }
+      return r;
+    };
+  }
+  const altF=SZENEN.folie;
+  function pauseSzene(f){
+    const ring=`<div class="pz-ring rein" style="--i:3">${ringHTML('ring_p')}</div><div class="pz-weiter" id="p_weiter"></div>`;
+    if(f.mit_plan){
+      const bild=f.plan?`<div class="pz-bild rein" style="--i:2"><img src="${f.plan}" alt="Plan Finale"></div>`
+        :`<div class="pz-bild pz-leer rein" style="--i:2">Plan Finale folgt (finale_plan.png)</div>`;
+      return [`<div class="pz-plan"><div class="pz-l"><div class="kicker rein">${esc(f.kicker||'Pause')}</div>
+        <h1 class="hero rein" style="--i:1">${esc(f.titel||'')}</h1><p class="lead rein" style="--i:2">${esc(f.text||'')}</p>${ring}</div>${bild}</div>`,
+        'pz'+f.bis+(f.plan?'b':'-')];
+    }
+    return [`<div class="pz"><div class="kicker rein">${esc(f.kicker||'Pause')}</div><h1 class="hero rein" style="--i:1">${esc(f.titel||'')}</h1>
+      <p class="lead rein" style="--i:2">${esc(f.text||'')}</p>${ring}</div>`,'pz'+f.bis];
+  }
+  SZENEN.folie=function(){
+    const f=S&&S.folie;
+    if(f&&f.typ==='pause') return pauseSzene(f);
+    return altF?altF():['<div class="zentriert"></div>','fo-leer'];
+  };
+  function tickP(){
+    if(!S||S.szene!=='folie'||!S.folie||S.folie.typ!=='pause') return;
+    const f=S.folie, rest=f.rest-(Date.now()-t0)/1000, el=$('#ring_p');
+    if(el){ ringSetzen(el,rest,f.dauer||600); const w=el.querySelector('.wert');
+      if(w){ const s=Math.max(0,Math.ceil(rest)); w.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); } }
+    const wt=$('#p_weiter'); if(wt){ const h=rest<=0?'<span class="pille gold pop">Es geht weiter!</span>':''; if(wt.innerHTML!==h) wt.innerHTML=h; }
+  }
+  setInterval(tickP,250);
+})();
+</script>
