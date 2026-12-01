@@ -22,9 +22,16 @@ function chPillsT(r){
   return p.map((x,i)=>`<span class="pille ${i===0?'blau':''}">${esc(x)}</span>`).join('');
 }
 function chKopf(c){
-  return `<div class="zwischen rein" id="c_kopf" data-live><div class="kennzahl"><span>${esc(c.spiel_titel)}</span><b>${fmt(c.total)} <small class="leise" style="font-size:.4em;font-weight:600;letter-spacing:0">Punkte</small></b></div>
+  const pkt=c.total==null?`<b style="font-size:1.1em">Punkte am Schluss</b>`:`<b>${fmt(c.total)} <small class="leise" style="font-size:.4em;font-weight:600;letter-spacing:0">Punkte</small></b>`;
+  return `<div class="zwischen rein" id="c_kopf" data-live><div class="kennzahl"><span>${esc(c.spiel_titel)}</span>${pkt}</div>
     ${c.anzahl>1?`<span class="pille">Challenge ${c.index+1} von ${c.anzahl}</span>`:''}</div>`;
 }
+/* Schiedsrichter: wer prüft uns, wen prüfen wir (nur Perfekte Minute) */
+function chSchiriT(c){
+  if(c.spiel!=='minute'||(!c.pruefer&&!c.pruefe)) return '';
+  return `<div class="status"><span class="si">⚖</span><span class="st"><b>${c.pruefe?'Ihr prüft Team '+c.pruefe+'.':''}</b><span>${c.pruefer?'Euch prüft Team '+c.pruefer+'.':''} Der Schiedsrichter trägt das Ergebnis auf dem Laptop des geprüften Teams ein.</span></span></div>`;
+}
+function chMerkeT(r){ return r.merke?`<div class="status gold"><span class="si">✏️</span><span class="st"><b>${esc(r.merke)}</b></span></div>`:''; }
 function chWerHTML(c){
   const r=c.runde; let h='';
   if(r.spieler){
@@ -32,6 +39,7 @@ function chWerHTML(c){
     h+=(c.gezogen_namen||[]).map(p=>`<div class="status blau"><span class="si">${p.nr}</span><span class="st"><b class="name">${esc(p.name||'Nummer '+p.nr)}</b><span>${r.alle_bauen?'wirft den Flieger':'spielt für euch'}</span></span></div>`).join('');
   } else h+=`<div class="status"><span class="si">✋</span><span class="st"><b>Das ganze Team baut.</b><span>${esc(r.text)}</span></span></div>`;
   if((r.id==='schaetzen'||r.wertung==='ziel')&&c.pruefer) h+=`<div class="status gold"><span class="si">→</span><span class="st"><b>Geht zum Tisch von Team ${c.pruefer}.</b><span>Dort aufstehen, Augen zu und still hinsetzen, wenn ihr glaubt, dass 60 Sekunden um sind.</span></span></div>`;
+  h+=chMerkeT(r);
   return `<div class="ch-wer">${h}</div>`;
 }
 function chEingabeHTML(c){
@@ -52,20 +60,22 @@ function chTeam(){
     <p class="lead rein" style="--i:2;margin-top:.5em">Die Leinwand zeigt jetzt das Ergebnis.</p></section>`,'ce'+c.spiel+c.total];
   let inhalt='';
   if(ph==='bereit') inhalt=`<p class="lead" style="margin-top:.4em">${esc(r.text)}</p><div class="ch-pills">${chPillsT(r)}</div>
+    <div class="ch-wer">${chMerkeT(r)}${chSchiriT(c)}</div>
     <p class="leise" style="margin-top:1.2em">${r.spieler?'Gleich wird ausgelost, wer spielt.':'Gleich geht es los.'}</p>`;
-  if(ph==='gezogen') inhalt=chWerHTML(c)+`<p class="leise" style="margin-top:1em">Gleich geht es los.</p>`;
+  if(ph==='gezogen') inhalt=`<p class="lead" style="margin-top:.4em">${esc(r.text)}</p>`+chWerHTML(c)+`<div class="ch-wer">${chSchiriT(c)}</div><p class="leise" style="margin-top:1em">Gleich geht es los.</p>`;
   if(ph==='laeuft') inhalt=(r.timer?`<div class="ch-ring-t">${ringHTML('ring_c')}</div>${c.segment&&c.segment.anzahl>1?`<div class="ch-seg">${esc(c.segment.name)}</div>`:''}`:'')+chWerHTML(c);
-  if(ph==='eingabe') inhalt=`<p class="lead" style="margin-top:.4em">Zeit ist um.</p>`;
+  if(ph==='eingabe') inhalt=`<p class="lead" style="margin-top:.4em">Zeit ist um.</p>`+(c.pruefe?`<div class="ch-wer"><div class="status blau"><span class="si">⚖</span><span class="st"><b>Schiedsrichter: Ihr prüft Team ${c.pruefe}.</b><span>Tragt dessen Ergebnis auf dem Laptop von Team ${c.pruefe} ein – nicht hier.</span></span></div></div>`:'');
   if(ph==='aufgeloest'){
     const e=c.ergebnis;
-    inhalt= !e||e.verdeckt ? `<div class="mitte" style="margin-top:1.2em"><div class="ch-platz">?</div><p class="lead">Gleich wird aufgedeckt …</p></div>`
+    if(c.verdeckt_bis_ende) inhalt=`<div class="mitte" style="margin-top:1.2em"><div class="ch-platz">✓</div><p class="lead">Gespeichert. Die Punkte der Perfekten Minute gibt es nach der letzten Challenge.</p></div>`;
+    else inhalt= !e||e.verdeckt ? `<div class="mitte" style="margin-top:1.2em"><div class="ch-platz">?</div><p class="lead">Gleich wird aufgedeckt …</p></div>`
       : `<div class="mitte" style="margin-top:1.1em"><div class="kicker">Euer Ergebnis</div><div class="ch-platz zahl">${e.rang?'Platz '+e.rang:'Kein Rang'}</div>
          <div class="ergebnis"><span class="gross ${e.punkte?'':'null'}">+${fmt(e.punkte)}</span><span class="leise">Punkte · ${e.wert==null?'kein Ergebnis':e.einsturz?'eingestürzt':esc(fmt(e.wert)+' '+r.einheit)}${r.wertung==='ziel'&&e.abw!=null?' · '+fmt(e.abw)+' '+esc(r.einheit)+' daneben':''}</span></div></div>`;
   }
   const offen=ph==='eingabe'||(ph==='laeuft'&&!r.timer);
   const html=`<section>${chKopf(c)}<div class="glas karte rein" style="--i:1;margin-top:1.1em">
      <div class="kicker">${kick}</div><h1 class="ftext" style="margin:.35em 0 .2em">${esc(r.titel)}</h1>${inhalt}</div>${offen?chEingabeHTML(c):''}</section>`;
-  return [html,'c'+c.spiel+c.index+ph+JSON.stringify(c.wert)+(c.segment?c.segment.nr:0)+JSON.stringify(c.ergebnis||null)+c.gezogen.join()];
+  return [html,'c'+c.spiel+c.index+ph+JSON.stringify(c.wert)+(c.segment?c.segment.nr:0)+JSON.stringify(c.ergebnis||null)+c.gezogen.join()+c.pruefer+c.pruefe+c.total];
 }
 /* «60 Sekunden schätzen»: Schiedsrichter-Tisch tippt, sobald sich die Person des geprüften Teams setzt.
    Die Zeit misst der Server und bleibt bis zur Auswertung geheim. */

@@ -11,9 +11,14 @@
 .ch-ring{margin:1em 0 .4em}
 .ch-ring .ring{width:12em;height:12em}
 .ch-ring .ring .wert{font-size:3.4em}
-.ch-halb{min-height:2.6em;margin-top:.5em}
-.ch-halb .pille{font-size:1.5em}
 .ch-mini{color:var(--t2);font-size:1.3em;margin-top:.4em}
+.ch-regel{color:var(--t2);font-size:1.15em;max-width:34em;margin:.6em auto 0;line-height:1.4}
+.ch-merke{margin-top:1em}
+.ch-merke .pille{font-size:1.25em}
+.ch-sr{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center;align-items:center;max-width:56em;margin:1.6em auto 0}
+.ch-sr .kicker{width:100%;text-align:center;margin-bottom:.2em;font-size:.85em}
+.ch-sr .pille{font-size:.95em}
+.ch-sr .pille b{color:var(--blau)}
 .ch-fuss{display:flex;flex-direction:column;align-items:center;gap:.5em;margin-top:1.8em;color:var(--t2);font-weight:500;font-size:1.1em}
 .chr{display:grid;gap:.45em;max-width:46em;margin:0 auto}
 .chr-z{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto 4.6em;gap:1em;align-items:center;padding:.6em 1.1em;border-radius:1em;
@@ -50,6 +55,12 @@ function chPills(r){
   p.push(r.wertung==='ziel'?'Am nächsten an '+r.ziel+' '+r.einheit:'Gewertet: '+r.einheit);
   return p.map((x,i)=>`<span class="pille ${i===0?'blau':''}">${esc(x)}</span>`).join('');
 }
+function chMerke(r,i){ return r.merke?`<div class="ch-merke rein" style="--i:${i||4}"><span class="pille gold">✏️ ${esc(r.merke)}</span></div>`:''; }
+/* Schiedsrichter-Ring: Team 2 prüft Team 1 … (nur Perfekte Minute) */
+function chSR(c,i){
+  const R=c.ring||[]; if(c.spiel!=='minute'||R.length<2) return '';
+  return `<div class="ch-sr rein" style="--i:${i||6}"><div class="kicker">Schiedsrichter</div>${R.map(x=>`<span class="pille">Team <b>${x.pruefer}</b> prüft ${x.team}</span>`).join('')}</div>`;
+}
 function chWertText(z,r){ if(z.wert==null) return '<span class="leise">kein Ergebnis</span>'; if(z.einsturz) return 'eingestürzt'; return esc(fmt(z.wert)+' '+r.einheit); }
 function ist60(c){ return !!(c&&c.runde&&(c.runde.id==='schaetzen'||c.runde.wertung==='ziel')); }
 function chSzene(){
@@ -63,13 +74,15 @@ function chSzene(){
       <div class="rl-liste ${g.length>=7?'zwei':''}" style="${g.length>=7?'grid-template-rows:repeat('+Math.ceil(g.length/2)+',auto)':''}">${rows}</div></div>`,'che'+JSON.stringify(g)];
   }
   if(ph==='bereit') return [`<div class="zentriert ch-intro"><div class="kicker rein">${kick}</div><h1 class="hero rein" style="--i:1">${esc(r.titel)}.</h1>
-    <p class="lead rein" style="--i:2">${esc(r.text)}</p><div class="ch-pills rein" style="--i:3">${chPills(r)}</div></div>`,'chb'+c.spiel+c.index+r.text+JSON.stringify(r.segmente)];
+    <p class="lead rein" style="--i:2">${esc(r.text)}</p><div class="ch-pills rein" style="--i:3">${chPills(r)}</div>${chMerke(r,4)}
+    ${r.spieler?`<p class="ch-mini rein" style="--i:5">Gleich wird ausgelost, wer spielt.</p>`:''}${chSR(c,6)}</div>`,'chb'+c.spiel+c.index+r.text+JSON.stringify(r.segmente)+JSON.stringify(c.ring)];
   if(ph==='gezogen'){
     const nums=c.gezogen.map((n,i)=>`<span class="pop" style="--i:${i+3}">${n}</span>`).join('');
     const satz=r.alle_bauen?'Alle bauen mit. Werfen darf aus jedem Team Nummer':(c.gezogen.length>1?'Aus jedem Team spielen die Nummern':'Aus jedem Team spielt Nummer');
     const zusatz=ist60(c)?'Geht zum Tisch des Teams, das euch prüft.':'Eure Nummer steht im Tischplan neben eurem Namen.';
     return [`<div class="zentriert"><div class="kicker rein">${kick} · Losziehung</div><h1 class="h1 rein" style="--i:1">${esc(r.titel)}</h1>
-      <p class="lead rein" style="--i:2;margin-top:.8em">${satz}</p><div class="ch-los">${nums}</div><p class="lead rein" style="--i:6">${zusatz}</p></div>`,'chg'+c.index+c.gezogen.join()];
+      <p class="lead rein" style="--i:2;margin-top:.8em">${satz}</p><div class="ch-los">${nums}</div><p class="lead rein" style="--i:6">${zusatz}</p>
+      <p class="ch-regel rein" style="--i:7">${esc(r.text)}</p>${chMerke(r,8)}${chSR(c,9)}</div>`,'chg'+c.index+c.gezogen.join()+JSON.stringify(c.ring)];
   }
   if(ph==='laeuft'){
     if(ist60(c)){
@@ -82,8 +95,8 @@ function chSzene(){
       const seg=c.segment, mehr=seg&&seg.anzahl>1;
       return [`<div class="zentriert"><div class="kicker rein">${kick}${mehr?' · '+esc(seg.name):''}</div>
         <h1 class="h1 rein" style="--i:1">${mehr?esc(seg.name)+'.':esc(r.titel)}</h1>
-        <div class="ch-ring rein" style="--i:2">${ringHTML('ring_c')}</div><div id="ch_halb" class="ch-halb"></div>
-        ${c.gezogen.length?`<div class="ch-mini rein" style="--i:3">${r.alle_bauen?'Werfen darf':'Es spielt'} Nummer ${c.gezogen.join(' und ')}</div>`:''}</div>`,'chl'+c.spiel+c.index+(seg?seg.nr:0)];
+        <div class="ch-ring rein" style="--i:2">${ringHTML('ring_c')}</div>
+        ${c.gezogen.length?`<div class="ch-mini rein" style="--i:3">${r.alle_bauen?'Werfen darf':'Es spielt'} Nummer ${c.gezogen.join(' und ')}</div>`:''}${chMerke(r,4)}</div>`,'chl'+c.spiel+c.index+(seg?seg.nr:0)];
     }
     return [`<div class="zentriert ch-intro"><div class="kicker rein">${kick}</div><h1 class="hero rein" style="--i:1">Los!</h1>
       <p class="lead rein" style="--i:2">${esc(r.text)}</p>
@@ -93,7 +106,14 @@ function chSzene(){
     const bau=c.spiel==='bau';
     return [`<div class="zentriert ch-intro"><div class="kicker rein">${kick}</div><h1 class="hero rein" style="--i:1">${bau?'Hände weg.':'Zeit ist um.'}</h1>
       <p class="lead rein" style="--i:2">${bau?'Jetzt wird gemessen. Die Höhe kommt auf den Laptop des Teams.':'Schiedsrichter: Tragt das Ergebnis auf dem Laptop des Teams ein, das ihr prüft.'}</p>
-      <div id="ch_n" data-live class="ch-fuss rein" style="--i:3">${dots(c.eingetragen,c.teams)}<span>${c.eingetragen} von ${c.teams} eingetragen</span></div></div>`,'chi'+c.spiel+c.index];
+      <div id="ch_n" data-live class="ch-fuss rein" style="--i:3">${dots(c.eingetragen,c.teams)}<span>${c.eingetragen} von ${c.teams} eingetragen</span></div>${chSR(c,4)}</div>`,'chi'+c.spiel+c.index+JSON.stringify(c.ring)];
+  }
+  /* aufgeloest: Perfekte Minute bleibt bis nach der letzten Challenge verdeckt */
+  if(c.verdeckt_bis_ende){
+    const letzte=c.index>=c.anzahl-1;
+    return [`<div class="zentriert ch-intro"><div class="kicker rein">${kick}</div><h1 class="hero rein" style="--i:1">Im Kasten.</h1>
+      <p class="lead rein" style="--i:2">${letzte?'Das war die letzte Challenge. Gleich gibt es das Ergebnis der Perfekten Minute.':'Die Punkte gibt es am Schluss – nach der letzten Challenge.'}</p>
+      ${!letzte&&c.naechste_titel?`<div class="ch-pills rein" style="--i:3"><span class="pille blau">Als Nächstes: ${esc(c.naechste_titel)}</span></div>`:''}</div>`,'chv'+c.index+letzte];
   }
   const rk=c.ranking||[], teil=rk.some(z=>z.verdeckt), erster=rk.findIndex(z=>!z.verdeckt);
   const rows=rk.map((z,i)=>z.verdeckt
@@ -107,8 +127,6 @@ function chTick(){
   const c=S.ch; if(c.rest==null||!c.segment) return;
   const rest=c.rest-(Date.now()-t0)/1000, tot=c.segment.s, el=$('#ring_c');
   if(el){ ringSetzen(el,rest,tot); const w=el.querySelector('.wert'); if(w&&tot>=120){ const s=Math.max(0,Math.ceil(rest)); w.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); } }
-  const hb=$('#ch_halb');
-  if(hb){ const halb=c.segment.halbzeit&&rest<=tot/2&&rest>tot/2-15; const h=halb?`<span class="pille gold pop">Halbzeit – noch ${chZeitText(Math.round(tot/2))}</span>`:''; if(hb.innerHTML!==h) hb.innerHTML=h; }
 }
 setInterval(chTick,200);
 

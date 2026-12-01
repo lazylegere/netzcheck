@@ -3,7 +3,8 @@ challenges.py - «Perfekte Minute» und «Bau-Challenge».
 
 Wird von spiel.py importiert.
 
-Beide Spiele bestehen aus Runden (Perfekte Minute: 4 Challenges, Bau-Challenge: 1 Runde).
+Perfekte Minute: 3 Challenges (Büroklammer-Kette, Papierflieger, 60 Sekunden schätzen).
+Bau-Challenge: 1 Runde (Planung + Bauzeit, ohne Halbzeit).
 Ablauf pro Runde:
   bereit -> gezogen (Losziehung, nur wenn Personen gezogen werden) -> laeuft (Timer)
   -> eingabe (Schiedsrichter tragen ein) -> aufgeloest -> nächste Runde ... -> ende
@@ -12,6 +13,9 @@ Losziehung: Personennummern aus dem Tischplan (Captain = 1). Innerhalb eines Spi
 kommt keine Nummer zweimal dran.
 Punkte: Rangpunkte pro Runde. Sie werden immer aus den eingetragenen Werten neu
 berechnet. Bei Gleichstand bekommen alle Teams den besseren Rang.
+Perfekte Minute: Ergebnisse und Punkte bleiben auf Leinwand und Team-Laptops verdeckt,
+bis alle Challenges gespielt sind. Dann gibt es das Gesamtergebnis.
+Schiedsrichter-Ring: Team 2 prüft Team 1, Team 3 prüft Team 2 ... Team 1 prüft das letzte Team.
 """
 
 import json
@@ -21,22 +25,20 @@ import time
 
 SPIEL_TITEL = {"minute": "Perfekte Minute", "bau": "Bau-Challenge"}
 PHASEN = ("bereit", "gezogen", "laeuft", "eingabe", "aufgeloest", "ende")
+VERDECKT_BIS_ENDE = ("minute",)
 
 RUNDEN = {
     "minute": [
-        {"id": "pyramide", "titel": "Post-it-Pyramide", "spieler": 1, "timer": True,
-         "text": "Die gezogene Person baut in {sek} Sekunden allein eine Pyramide aus Post-its. "
-                 "Gezählt werden die Etagen, die danach 3 Sekunden stehen bleiben.",
-         "einheit": "Etagen", "wertung": "hoch", "ganzzahl": True, "hinweis_eingabe": "Anzahl Etagen"},
-        {"id": "kette", "titel": "Büroklammer-Kette", "spieler": 2, "timer": True,
+        {"id": "kette", "titel": "Büroklammer-Kette", "spieler": 2, "timer": True, "sek": 60,
          "text": "Die zwei gezogenen Personen hängen in {sek} Sekunden so viele Büroklammern wie möglich "
                  "zu einer Kette. Gezählt wird, was beim Hochheben zusammenhält.",
          "einheit": "Büroklammern", "wertung": "hoch", "ganzzahl": True, "hinweis_eingabe": "Anzahl Büroklammern"},
-        {"id": "flieger", "titel": "Papierflieger", "spieler": 1, "alle_bauen": True, "timer": True,
-         "text": "Das ganze Team baut in {sek} Sekunden einen Papierflieger. Danach wirft die gezogene "
-                 "Person ihn in die Zonen im Gang. Die Zone zählt 1 bis 5.",
+        {"id": "flieger", "titel": "Papierflieger", "spieler": 1, "alle_bauen": True, "timer": True, "sek": 90,
+         "text": "Das ganze Team baut in {sek} Sekunden einen Papierflieger und schreibt die Teamnummer darauf. "
+                 "Danach wirft die gezogene Person ihn in die Zonen im Gang. Die Zone zählt 1 bis 5.",
          "einheit": "Zone", "wertung": "hoch", "ganzzahl": True, "max": 5,
-         "hinweis_eingabe": "Zone 1 bis 5, 0 = keine Zone"},
+         "hinweis_eingabe": "Zone 1 bis 5, 0 = keine Zone",
+         "merke": "Teamnummer auf den Flieger schreiben – der Stift liegt auf dem Tisch."},
         {"id": "schaetzen", "titel": "60 Sekunden schätzen", "spieler": 1, "timer": False,
          "text": "Die gezogene Person geht zum Tisch des Teams, das euch prüft, steht mit geschlossenen "
                  "Augen auf und setzt sich still hin, wenn sie glaubt, dass 60 Sekunden um sind. "
@@ -52,10 +54,11 @@ RUNDEN = {
 }
 
 STANDARD_REGELN = {
-    "minute": {"punkte": [7, 6, 5, 4, 3, 2, 1, 0], "sekunden": 60, "nummern_max": 0},
+    "minute": {"punkte": [9, 8, 7, 6, 5, 4, 2, 0], "sek_kette": 60, "sek_flieger": 90, "nummern_max": 0},
     "bau": {"punkte": [14, 12, 10, 8, 6, 4, 2, 0], "planung": 60, "bauzeit": 600},
 }
-REGEL_GRENZEN = {"sekunden": (5, 600), "nummern_max": (0, 50), "planung": (0, 900), "bauzeit": (30, 3600)}
+REGEL_GRENZEN = {"sek_kette": (5, 600), "sek_flieger": (5, 600), "sekunden": (5, 600), "nummern_max": (0, 50),
+                 "planung": (0, 900), "bauzeit": (30, 3600)}
 
 REGIE_AKTIONEN = ("ziehen", "start", "zeit_plus", "stopp", "abbrechen", "wert", "auswerten", "aufdecken",
                   "zur_eingabe", "naechste", "zurueck", "runde", "regeln", "reset")
@@ -109,6 +112,7 @@ class Challenges:
                 if f in g:
                     x[f] = g[f]
             x["ausgewertet"] = [int(i) for i in g.get("ausgewertet") or [] if str(i).lstrip("-").isdigit()]
+            x["ausgewertet"] = [i for i in x["ausgewertet"] if 0 <= i < len(RUNDEN[k])]
             x["regeln"] = dict(STANDARD_REGELN[k], **(g.get("regeln") or {}))
             try:
                 x["index"] = max(0, min(int(x.get("index") or 0), len(RUNDEN[k]) - 1))
@@ -127,6 +131,10 @@ class Challenges:
                 w.pop(tid, None)
 
     # ------------------------------------------------------------ Zeit
+    def sekunden(self, G, r):
+        R = G["regeln"]
+        return int(R.get("sek_" + r["id"], r.get("sek", R.get("sekunden", 60))))
+
     def segmente(self, k, G, idx):
         r = RUNDEN[k][idx]
         R = G["regeln"]
@@ -134,9 +142,9 @@ class Challenges:
             return []
         if k == "bau":
             segs = [{"name": "Planung", "s": int(R["planung"]), "halbzeit": False},
-                    {"name": "Bauen", "s": int(R["bauzeit"]), "halbzeit": True}]
+                    {"name": "Bauen", "s": int(R["bauzeit"]), "halbzeit": False}]
         else:
-            segs = [{"name": "Los", "s": int(R["sekunden"]), "halbzeit": False}]
+            segs = [{"name": "Los", "s": self.sekunden(G, r), "halbzeit": False}]
         return [s for s in segs if s["s"] > 0]
 
     def pruefe_zeit(self, C):
@@ -172,6 +180,13 @@ class Challenges:
             if i != ausser:
                 s.update(nums)
         return s
+
+    # ------------------------------------------------------------ Schiedsrichter-Ring
+    def ring(self, teams):
+        nrs = sorted({x.get("nr") for x in teams if x.get("nr")})
+        if len(nrs) < 2:
+            return []
+        return [{"team": n, "pruefer": nrs[(i + 1) % len(nrs)]} for i, n in enumerate(nrs)]
 
     # ------------------------------------------------------------ Wertung
     def ranking(self, k, G, idx, teams):
@@ -226,8 +241,9 @@ class Challenges:
     def runde_info(self, k, G, idx):
         r = RUNDEN[k][idx]
         segs = self.segmente(k, G, idx)
-        sek = int(G["regeln"].get("sekunden", 60))
+        sek = self.sekunden(G, r) if k == "minute" else 0
         return {"id": r["id"], "titel": r["titel"], "text": r["text"].replace("{sek}", str(sek)),
+                "merke": r.get("merke", ""),
                 "spieler": r["spieler"], "alle_bauen": bool(r.get("alle_bauen")), "einheit": r["einheit"],
                 "wertung": r["wertung"], "ziel": r.get("ziel"), "max": r.get("max"),
                 "ganzzahl": bool(r.get("ganzzahl")), "einsturz": bool(r.get("einsturz")),
@@ -242,10 +258,13 @@ class Challenges:
         if G["phase"] == "laeuft" and segs and G["segment"] < len(segs):
             seg = dict(segs[G["segment"]], nr=G["segment"] + 1, anzahl=len(segs))
         werte = G["werte"].get(str(idx), {})
+        nxt = RUNDEN[k][idx + 1]["titel"] if idx + 1 < len(RUNDEN[k]) else None
         return {"spiel": k, "spiel_titel": SPIEL_TITEL[k], "index": idx, "anzahl": len(RUNDEN[k]),
-                "phase": G["phase"], "runde": self.runde_info(k, G, idx),
+                "phase": G["phase"], "runde": self.runde_info(k, G, idx), "naechste_titel": nxt,
                 "gezogen": list(G["gezogen"].get(str(idx), [])), "rest": self.rest(G), "segment": seg,
-                "eingetragen": sum(1 for t in teams if t["id"] in werte), "teams": len(teams)}
+                "eingetragen": sum(1 for t in teams if t["id"] in werte), "teams": len(teams),
+                "verdeckt_bis_ende": k in VERDECKT_BIS_ENDE and G["phase"] != "ende",
+                "ring": self.ring(teams)}
 
     def _sichtbar_ab(self, G, idx, n):
         """Die Rangliste wird von unten aufgedeckt. Liefert den Index der ersten sichtbaren Zeile."""
@@ -258,7 +277,7 @@ class Challenges:
         out = self._basis(k, C, teams)
         G = C[k]
         idx = G["index"]
-        if G["phase"] == "aufgeloest":
+        if G["phase"] == "aufgeloest" and not out["verdeckt_bis_ende"]:
             rk = self.ranking(k, G, idx, teams)
             ab = self._sichtbar_ab(G, idx, len(rk))
             out["ranking"] = [{"verdeckt": True} if i < ab else dict(z, verdeckt=False) for i, z in enumerate(rk)]
@@ -272,21 +291,23 @@ class Challenges:
         idx = G["index"]
         namen = {i + 1: n for i, n in enumerate(_personen(t))}
         out["gezogen_namen"] = [{"nr": n, "name": namen.get(n, "")} for n in out["gezogen"]]
-        nrs = sorted(x.get("nr") or 0 for x in teams)
-        out["pruefer"] = None
-        if t.get("nr") in nrs and len(nrs) > 1:
-            out["pruefer"] = nrs[(nrs.index(t["nr"]) + 1) % len(nrs)]
+        out["pruefer"], out["pruefe"] = None, None
+        for x in out["ring"]:
+            if x["team"] == t.get("nr"):
+                out["pruefer"] = x["pruefer"]
+            if x["pruefer"] == t.get("nr"):
+                out["pruefe"] = x["team"]
         w = G["werte"].get(str(idx), {}).get(t["id"])
         out["wert"] = {"wert": w["wert"], "einsturz": bool(w.get("einsturz")),
                        "von_regie": bool(w.get("von_regie"))} if w else None
         out["ergebnis"] = None
-        if G["phase"] == "aufgeloest":
+        if G["phase"] == "aufgeloest" and not out["verdeckt_bis_ende"]:
             rk = self.ranking(k, G, idx, teams)
             ab = self._sichtbar_ab(G, idx, len(rk))
             for i, z in enumerate(rk):
                 if z["team_id"] == t["id"]:
                     out["ergebnis"] = {"verdeckt": True} if i < ab else z
-        out["total"] = self.punkte(C, teams).get(t["id"], {}).get(k, 0)
+        out["total"] = None if out["verdeckt_bis_ende"] else self.punkte(C, teams).get(t["id"], {}).get(k, 0)
         return out
 
     def sicht_regie(self, C, teams):
@@ -294,7 +315,8 @@ class Challenges:
         for k, G in C.items():
             idx = G["index"]
             b = self._basis(k, C, teams)
-            b["runden"] = [{"titel": r["titel"], "ausgewertet": i in G["ausgewertet"]} for i, r in enumerate(RUNDEN[k])]
+            b["runden"] = [{"id": r["id"], "titel": r["titel"], "ausgewertet": i in G["ausgewertet"]}
+                           for i, r in enumerate(RUNDEN[k])]
             b["regeln"] = G["regeln"]
             b["nummern_max"] = self.nummern_max(G, teams)
             b["benutzt"] = sorted(self.benutzt(G, ausser=str(idx)))
@@ -436,7 +458,7 @@ class Challenges:
         G["phase"], G["deadline"] = "aufgeloest", None
         if idx not in G["ausgewertet"]:
             G["ausgewertet"].append(idx)
-        if b.get("schrittweise"):
+        if b.get("schrittweise") and k not in VERDECKT_BIS_ENDE:
             G["aufgedeckt"][str(idx)] = 0
         else:
             G["aufgedeckt"].pop(str(idx), None)

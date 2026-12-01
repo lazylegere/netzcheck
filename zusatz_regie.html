@@ -4,6 +4,8 @@
 .chwert input{width:110px}
 tr.chok{background:#eaf7ee}
 .rlknopf button{min-width:150px}
+.chschritt{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--sc-navy);color:#fff;text-align:center;line-height:24px;font-weight:800;margin-right:6px;font-size:.85em}
+.chschritt.ok{background:#1a7f37}
 </style>
 <script>
 /* Reiter «Perfekte Minute», «Bau-Challenge» und «Rangliste» in der Regie */
@@ -20,20 +22,27 @@ function chA(k,a,b){ return aktion('ch_'+a,Object.assign({spiel:k},b||{})); }
 function chZeit(s){ s=Math.round(s); return s>=120?(Math.round(s/6)/10)+' Min.':s+' s'; }
 function chWert(k,tid,idx,v){ chA(k,'wert',{team_id:tid,index:idx,wert:v}); }
 function chEinsturz(k,tid,idx){ if(confirm('Turm als eingestürzt eintragen (0 Punkte)?')) chA(k,'wert',{team_id:tid,index:idx,einsturz:true}); }
+/* Merkt sich in diesem Browser, ob die Challenge-Erklärung schon auf der Leinwand war */
+function chIntroKey(k,c){ return 'chIntro_'+k+'_'+c.index; }
+function chIntroGezeigt(k,c){ try{ return localStorage.getItem(chIntroKey(k,c))==='1'; }catch(e){ return false; } }
+async function chErklaeren(k){ const c=S.ch[k]; if(await chA(k,'zeigen')){ try{ localStorage.setItem(chIntroKey(k,c),'1'); }catch(e){} render(true); } }
+function chIntroReset(){ try{ Object.keys(localStorage).filter(x=>x.startsWith('chIntro_')).forEach(x=>localStorage.removeItem(x)); }catch(e){} }
 async function chRegelnSpeichern(k){
-  const r={punkte:$('#chr_punkte').value};
-  if(k==='minute'){ r.sekunden=$('#chr_sek').value; r.nummern_max=$('#chr_nmax').value; }
+  const c=S.ch[k], r={punkte:$('#chr_punkte').value};
+  if(k==='minute'){ Object.keys(c.regeln).filter(x=>x.startsWith('sek_')).forEach(x=>{ const el=$('#chr_'+x); if(el) r[x]=el.value; }); r.nummern_max=$('#chr_nmax').value; }
   else { r.planung=$('#chr_plan').value; r.bauzeit=$('#chr_bau').value; }
   if(await chA(k,'regeln',{regeln:r})) toast('Einstellungen gespeichert.');
 }
 function chRegelnHTML(k,c){
   const R=c.regeln;
+  const titel=id=>((c.runden||[]).find(x=>x.id===id)||{titel:id}).titel;
+  const sek=Object.keys(R).filter(x=>x.startsWith('sek_')).map(x=>`<label for="chr_${x}">Zeit ${esc(titel(x.slice(4)))}</label><input type="number" id="chr_${x}" value="${R[x]}"><span class="muted">Sekunden</span>`).join('');
   return `<div class="karte"><h3 style="margin-top:0">Einstellungen ${esc(c.spiel_titel)}</h3><div class="formgrid">
     <label for="chr_punkte">Rangpunkte (Platz 1, 2, 3 …)</label><input id="chr_punkte" value="${esc((R.punkte||[]).join(', '))}"><span class="muted">mit Komma getrennt · Gleichstand = besserer Rang</span>
-    ${k==='minute'?`<label for="chr_sek">Zeit pro Challenge</label><input type="number" id="chr_sek" value="${R.sekunden}"><span class="muted">Sekunden (gilt nicht für «60 Sekunden schätzen»)</span>
+    ${k==='minute'?`${sek}
     <label for="chr_nmax">Höchste Personennummer für die Losziehung</label><input type="number" id="chr_nmax" value="${R.nummern_max||0}"><span class="muted">0 = automatisch (aktuell 1–${c.nummern_max}, kleinstes Team im Tischplan)</span>`
     :`<label for="chr_plan">Planung</label><input type="number" id="chr_plan" value="${R.planung}"><span class="muted">Sekunden (0 = ohne Planung)</span>
-    <label for="chr_bau">Bauzeit</label><input type="number" id="chr_bau" value="${R.bauzeit}"><span class="muted">Sekunden (600 = 10 Min.) · Halbzeit-Signal auf der Leinwand</span>`}</div>
+    <label for="chr_bau">Bauzeit</label><input type="number" id="chr_bau" value="${R.bauzeit}"><span class="muted">Sekunden (600 = 10 Min.)</span>`}</div>
     <div class="knopf"><button onclick="chRegelnSpeichern('${k}')">Speichern</button></div></div>`;
 }
 function ist60R(c){ return !!(c&&c.runde&&(c.runde.id==='schaetzen'||c.runde.wertung==='ziel')); }
@@ -44,16 +53,17 @@ function tonZeile(){
 function tCh(k){
   const c=S.ch&&S.ch[k];
   if(!c){ $('#inhalt').innerHTML='<div class="karte">Keine Daten – fehlt challenges.py auf GitHub?</div>'; return; }
-  const r=c.runde, ph=c.phase, lw=E.leinwand, T=c.spiel_titel, s60=k==='minute'&&ist60R(c);
+  const r=c.runde, ph=c.phase, lw=E.leinwand, T=c.spiel_titel, s60=k==='minute'&&ist60R(c), verd=k==='minute';
   let h=`<div class="karte"><div class="zeile">
     <button class="${lw.modus==='erklaerung'&&lw.erklaerung===k?'':'sek'}" onclick="aktion('leinwand',{modus:'erklaerung',erklaerung:'${k}'})">Erklärung ${esc(T)} zeigen</button>
     <button class="${lw.modus===k?'':'sek'}" onclick="chA('${k}','zeigen')">Leinwand auf ${esc(T)}</button>
     <span style="flex:1"></span>
-    <button class="warn" onclick="if(confirm('${esc(T)} neu starten? Gezogene Nummern und alle Ergebnisse dieses Spiels werden gelöscht.')) chA('${k}','reset')">${esc(T)} neu starten</button></div>`;
+    <button class="warn" onclick="if(confirm('${esc(T)} neu starten? Gezogene Nummern und alle Ergebnisse dieses Spiels werden gelöscht.')){ chIntroReset(); chA('${k}','reset'); }">${esc(T)} neu starten</button></div>`;
   if(c.anzahl>1) h+=`<div class="chips" style="margin-top:10px">${c.runden.map((x,i)=>`<span class="chip ${i===c.index&&ph!=='ende'?'cur':x.ausgewertet?'done':''}" style="cursor:pointer" title="Zu dieser Challenge springen" onclick="chA('${k}','runde',{index:${i}})">${i+1}. ${esc(x.titel)}${x.ausgewertet?' ✓':''}</span>`).join('')}</div>`;
+  if(k==='minute'&&(c.ring||[]).length>1) h+=`<div class="muted" style="margin-top:10px;font-size:.9em"><b>Schiedsrichter-Ring:</b> ${c.ring.map(x=>'Team '+x.pruefer+' prüft '+x.team).join(' · ')}</div>`;
   h+='</div>';
   if(ph==='ende'){
-    h+=`<div class="karte"><h2 style="margin-top:0">${esc(T)} beendet</h2><p>Die Leinwand zeigt das Ergebnis. Die Punkte sind automatisch in der Gesamtwertung.</p>
+    h+=`<div class="karte"><h2 style="margin-top:0">${esc(T)} beendet</h2><p>Die Leinwand zeigt jetzt das Gesamtergebnis. Die Punkte sind automatisch in der Gesamtwertung.</p>
       <table><tr><th>Rang</th><th>Team</th><th>Punkte</th></tr>${c.gesamt.map(g=>`<tr><td>${g.rang}.</td><td class="name"><b>${esc(g.name)}</b></td><td><b>${fmt(g.punkte)}</b></td></tr>`).join('')}</table>
       <div class="knopf"><button class="ok" onclick="aktion('leinwand',{rangliste:true,rangliste_spiel:'${k}'})">Rangliste ${esc(T)} zeigen</button>
       <button class="sek" onclick="aktion('leinwand',{rangliste:true,rangliste_spiel:'gesamt'})">Gesamtstand zeigen${lw.verdeckt?' (verdeckt)':''}</button>
@@ -66,30 +76,40 @@ function tCh(k){
   let b='', b2='';
   const abbr=`<button class="sek" onclick="if(confirm('Runde abbrechen? Die Eingaben dieser Runde werden gelöscht.')) chA('${k}','abbrechen')">Runde abbrechen</button>`;
   const startText=s60?'Start – Ton und unsichtbare Uhr':(r.timer?'Timer starten ('+chZeit(r.zeit_total)+')':'Start (ohne Timer)');
-  if(ph==='bereit') b= r.spieler?`<button class="gross" onclick="chA('${k}','ziehen')">🎲 Nummern ziehen</button>`:`<button class="gross" onclick="chA('${k}','start')">▶ ${startText}</button>`;
-  if(ph==='gezogen'){ b=`<button class="gross" onclick="chA('${k}','start')">▶ ${startText}</button>`;
+  const intro=chIntroGezeigt(k,c)||lw.modus===k;
+  if(ph==='bereit'){
+    const erkl=`<button class="${intro?'sek':'gross'}" onclick="chErklaeren('${k}')"><span class="chschritt ${intro?'ok':''}">${intro?'✓':'1'}</span>Challenge auf der Leinwand erklären</button>`;
+    const weiter= r.spieler?`<button class="${intro?'gross':'sek'}" onclick="chA('${k}','ziehen')"><span class="chschritt">2</span>🎲 Nummern ziehen</button>`
+      :`<button class="${intro?'gross':'sek'}" onclick="chA('${k}','start')"><span class="chschritt">2</span>▶ ${startText}</button>`;
+    b=erkl+weiter;
+  }
+  if(ph==='gezogen'){ b=`<button class="gross" onclick="chA('${k}','start')"><span class="chschritt">3</span>▶ ${startText}</button>`;
     b2+=`<button class="sek" onclick="if(confirm('Nochmals ziehen? Die gezogenen Nummern dieser Challenge kommen zurück in den Topf.')) chA('${k}','ziehen')">Neu ziehen</button>`; }
+  const auswertKnopf= verd ? `<button class="gross ok" onclick="chA('${k}','auswerten',{schrittweise:false})">Challenge abschliessen (Ergebnis bleibt verdeckt)</button>`
+    : `<button class="gross ok" onclick="chA('${k}','auswerten',{schrittweise:false})">Auswerten</button>`;
   if(ph==='laeuft'){ b= r.timer?`<button class="sek" onclick="chA('${k}','zeit_plus',{s:30})">+30 s</button><button onclick="chA('${k}','stopp')">Stopp – Eingabe öffnen</button>`
-      :`<button class="gross ok" onclick="chA('${k}','auswerten',{schrittweise:false})">Auswerten</button>`; b2+=abbr; }
-  if(ph==='eingabe'){ b=`<button class="gross ok" onclick="chA('${k}','auswerten',{schrittweise:false})">Auswerten</button><button class="sek" onclick="chA('${k}','auswerten',{schrittweise:true})">Auswerten, Schritt für Schritt aufdecken</button>`;
+      :auswertKnopf; b2+=abbr; }
+  if(ph==='eingabe'){ b=auswertKnopf+(verd?'':`<button class="sek" onclick="chA('${k}','auswerten',{schrittweise:true})">Auswerten, Schritt für Schritt aufdecken</button>`);
     if(r.timer) b2+=`<button class="sek" onclick="chA('${k}','zeit_plus',{s:30})">Timer nochmals 30 s</button>`; b2+=abbr; }
   if(ph==='aufgeloest'){
-    const n=c.ranking.length, a=c.aufgedeckt, offen=a!==null&&a!==undefined&&a<n;
+    const n=c.ranking.length, a=c.aufgedeckt, offen=!verd&&a!==null&&a!==undefined&&a<n;
     if(offen) b+=`<button class="gross" onclick="chA('${k}','aufdecken',{alle:true})">Alle aufdecken</button><button class="sek" onclick="chA('${k}','aufdecken')">Nächsten Platz aufdecken (noch ${n-a})</button>`;
     b+= c.index<c.anzahl-1?`<button class="${offen?'sek':'gross'}" onclick="chA('${k}','naechste')">▶ Nächste Challenge: ${esc(c.runden[c.index+1].titel)}</button>`
-       :`<button class="${offen?'sek':'gross ok'}" onclick="chA('${k}','naechste')">${esc(T)} abschliessen</button>`;
+       :`<button class="${offen?'sek':'gross ok'}" onclick="chA('${k}','naechste')">${verd?'Ergebnis '+esc(T)+' zeigen':esc(T)+' abschliessen'}</button>`;
     b2+=`<button class="sek" onclick="chA('${k}','zur_eingabe')">← Zurück zur Eingabe</button>`; }
   if(ph==='bereit'&&c.index>0) b2+=`<button class="sek" onclick="chA('${k}','zurueck')">← Vorherige Challenge</button>`;
   const gez=c.gezogen.length?`<span class="chnr">${c.gezogen.map(n=>`<span>${n}</span>`).join('')}</span>`:'';
   const s60box=s60?`<div class="banner" style="margin-top:10px"><b>60 Sekunden schätzen:</b> Die gezogene Person geht zum Tisch des prüfenden Teams. Beim Start ertönt auf der Leinwand ein Ton, die Uhr läuft unsichtbar.
-      Der Schiedsrichter-Tisch tippt auf seinem Laptop, sobald sich die Person setzt. Die Sekunden misst das System, sie erscheinen erst beim Auswerten.
-      ${ph==='laeuft'?`<div style="margin-top:8px;font-size:1.25em"><b>${c.eingetragen} von ${c.teams} sitzen</b>${c.teams&&c.eingetragen>=c.teams?' – jetzt auswerten':''}</div>`:''}
+      Der Schiedsrichter-Tisch tippt auf seinem Laptop, sobald sich die Person setzt. Die Sekunden misst das System.
+      ${ph==='laeuft'?`<div style="margin-top:8px;font-size:1.25em"><b>${c.eingetragen} von ${c.teams} sitzen</b>${c.teams&&c.eingetragen>=c.teams?' – jetzt abschliessen':''}</div>`:''}
       <div class="knopf">${tonZeile()}</div></div>`:'';
+  const merke=r.merke?`<div class="banner" style="margin-top:10px">✏️ <b>Ansagen:</b> ${esc(r.merke)}</div>`:'';
+  const verdInfo=verd?`<div class="muted" style="margin-top:6px">Leinwand und Teams sehen die Ergebnisse erst nach der letzten Challenge. Hier siehst du sie laufend.</div>`:'';
   h+=`<div class="karte"><div class="muted">${c.anzahl>1?'Challenge '+(c.index+1)+' von '+c.anzahl+' · ':''}<b>${CH_PH[ph]||ph}</b>${c.segment?' · '+esc(c.segment.name):''}<span id="chUhr" class="uhr"></span></div>
     <div class="fragegross">${esc(r.titel)}</div><div>${esc(r.text)}</div>
-    <div class="muted" style="margin-top:6px">${esc(wer)} · ${esc(zeit)} · ${esc(wertung)}</div>
+    <div class="muted" style="margin-top:6px">${esc(wer)} · ${esc(zeit)} · ${esc(wertung)}</div>${verdInfo}
     ${r.spieler?`<div class="muted" style="margin-top:4px">Losziehung aus Nummer 1–${c.nummern_max}${c.benutzt.length?' · schon gespielt: '+c.benutzt.join(', '):''}</div>`:''}
-    ${gez?`<div style="margin-top:10px"><b>Gezogen:</b>${gez}</div>`:''}${s60box}
+    ${gez?`<div style="margin-top:10px"><b>Gezogen:</b>${gez}</div>`:''}${merke}${s60box}
     <div class="knopf">${b}</div>${b2?`<div class="knopf">${b2}</div>`:''}</div>`;
   const rows=c.ranking.slice().sort((x,y)=>(x.nr||0)-(y.nr||0)), auf=ph==='aufgeloest';
   h+=`<div class="karte"><h3 style="margin-top:0">Ergebnisse · ${c.eingetragen} von ${c.teams} eingetragen</h3>
