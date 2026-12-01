@@ -250,7 +250,7 @@ function tSpiel(){
   if(!n){ $('#inhalt').innerHTML=h+`<div class="karte">Noch keine Fragen ausgewählt. Wähle sie unter <a href="#" onclick="setTab('vorb');return false">Vorbereitung</a> aus.</div>`; return; }
   h+=`<div class="karte"><div class="chips">${plan.map((fid,i)=>{ const d=sp.aufgedeckt.includes(fid), c=i===sp.index&&sp.phase!=='ende'; return `<span class="chip ${c?'cur':d?'done':''}" title="${esc(kurz(FM[fid]))}">${i+1}${d?' ✓':''}</span>`; }).join('')}</div></div>`;
   if(sp.phase==='ende'){
-    h+=`<div class="karte"><h2>Schätz-Börse beendet</h2><p>Die Rangliste ist auf der Leinwand eingeblendet. Weiter geht es mit dem Millionär.</p><div class="knopf"><button onclick="setTab('mio')">→ Zum Millionär</button><button class="sek" onclick="aktion('zurueck')">← Zurück zur letzten Frage</button></div></div>`;
+    h+=`<div class="karte"><h2>Schätz-Börse beendet</h2><p>Die Rangliste ist auf der Leinwand eingeblendet. Weiter geht es mit der Perfekten Minute.</p><div class="knopf"><button onclick="setTab('minute')">→ Zur Perfekten Minute</button><button class="sek" onclick="aktion('zurueck')">← Zurück zur letzten Frage</button></div></div>`;
     $('#inhalt').innerHTML=h; return;
   }
   const fid=plan[sp.index], f=FM[fid]||{id:fid,frage:'(Frage nicht im Katalog)',typ:'zahl'};
