@@ -11,7 +11,7 @@
    },
    {
     "titel": "Einloggen",
-    "text": "Ihr habt {antwortzeit} Sekunden. Eingeloggt ist endgültig – sobald alle Teams eingeloggt haben, geht es weiter."
+    "text": "Ihr habt {antwortzeit} Sekunden Zeit. Sobald alle Teams geantwortet haben, geht es weiter."
    },
    {
     "titel": "{jetons} Jetons",
