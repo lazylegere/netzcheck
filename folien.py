@@ -156,7 +156,7 @@ def t_ort_tipp(b, ip):
 
 def _team_angemeldet(t):
     """Zählt ein Team mit? Nur Teams, die sich eingeloggt haben (vorbereitete, leere Tische zählen nicht)."""
-    for k in ("belegt", "angemeldet"):
+    for k in ("name_gesetzt", "belegt", "angemeldet"):
         if k in t:
             return bool(t.get(k))
     return bool(t.get("token"))
