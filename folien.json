@@ -26,17 +26,18 @@
    {
     "icon": "🚌",
     "titel": "Mit dem Bus",
-    "text": "5 Min. zu Fuss zur Haltestelle «Ittigen, Pulverstutz». Bus 40 Richtung Allmendingen bis «Wankdorfplatz» (3 Min., 4 Haltestellen). Dann 2 Min. zu Fuss zum Stadion. Total ca. 10 Minuten."
+    "text": "5 Min. zu Fuss zur Haltestelle «Ittigen, Pulverstutz». Bus 40 Richtung Allmendingen bis «Wankdorfplatz» (3 Min., 4 Haltestellen). Dann 2 Min. zu Fuss zum VIP-Eingang / Papiermühlestrasse 71."
    },
    {
     "icon": "🚶",
     "titel": "Zu Fuss",
-    "text": "[BITTE PRÜFEN] ca. 2,5 km, rund 30 Minuten."
+    "text": "ca. 2,5 km, rund 30 Minuten zu Fuss zum VIP-Eingang / Papiermühlestrasse 71."
    },
    {
     "icon": "🚗",
     "titel": "Mit dem Auto",
-    "text": "[INFO FOLGT] Parkhaus und Weg zur Sky Lounge."
+    "text": "Parkhaus Wankdorf Center. VIP-Eingang: Beschilderung ab Parkhaus oder via Quartierplatz folgen / Papiermühlestrasse 71."
+"
    }
   ],
   "fuss": [
