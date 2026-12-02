@@ -1,0 +1,65 @@
+<style>
+#emj{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+#emj span{position:absolute;bottom:-9vh;line-height:1;will-change:transform,opacity;filter:drop-shadow(0 .5vh 1.2vh rgba(0,0,0,.35))}
+#emj-hw{position:fixed;left:3vw;bottom:3vh;z-index:71;display:flex;align-items:center;gap:1.4vh;padding:1.1vh 2.2vh 1.1vh 1.6vh;border-radius:999px;
+  background:rgba(0,17,85,.58);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 1.5vh 4vh -2vh rgba(0,0,0,.8);
+  color:#F5F7FF;font-size:1.75vh;font-weight:600;letter-spacing:-.005em;opacity:0;transform:translateY(1.2vh);transition:opacity .7s,transform .7s cubic-bezier(.22,1,.36,1);pointer-events:none}
+#emj-hw.an{opacity:1;transform:none}
+#emj-hw .i{font-size:2.3vh;letter-spacing:.2vh}
+#emj-hw b{color:#49A6E9;font-weight:700}
+#emj-hw .z{min-width:4.5vh;text-align:center;padding:.3vh 1vh;border-radius:999px;background:rgba(73,166,233,.2);color:#CBE7FB;font-variant-numeric:tabular-nums;font-weight:700;display:none}
+#emj-hw .z.an{display:inline-block}
+</style>
+<div id="emj"></div>
+<div id="emj-hw"><span class="i">🎉❤️👏</span><span>Reagiert live mit dem Handy: <b id="emj-url"></b></span><span class="z" id="emj-z"></span></div>
+<script>
+/* Live-Reaktionen vom Publikum: Emojis steigen über die Leinwand. Abschalten nur für diese Leinwand: &emoji=0 */
+(function(){
+  const box=document.getElementById('emj'), hw=document.getElementById('emj-hw'), zEl=document.getElementById('emj-z');
+  document.getElementById('emj-url').textContent=location.host+'/publikum';
+  const lokalAus=new URLSearchParams(location.search).get('emoji')==='0';
+  const ruhig=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seq=-1, an=false, warte=[], fliegen=0, zuletzt=[];
+  const MAX=120;
+  function steig(e){
+    if(fliegen>=MAX||!box.animate) return;
+    const s=document.createElement('span'); s.textContent=e;
+    const x=3+Math.random()*94, gr=4.2+Math.random()*4.6, dur=3400+Math.random()*2000, drift=(Math.random()-.5)*16, dreh=(Math.random()-.5)*50;
+    s.style.left=x+'vw'; s.style.fontSize=gr+'vh';
+    box.appendChild(s); fliegen++;
+    const anim=s.animate([
+      {transform:'translate(0,0) scale(.3) rotate(0deg)',opacity:0},
+      {transform:'translate('+(drift*.25)+'vw,-16vh) scale(1.2) rotate('+(dreh*.3)+'deg)',opacity:1,offset:.14},
+      {transform:'translate('+(drift*.8)+'vw,-62vh) scale(1) rotate('+(dreh*.8)+'deg)',opacity:.95,offset:.7},
+      {transform:'translate('+drift+'vw,-96vh) scale(.85) rotate('+dreh+'deg)',opacity:0}
+    ],{duration:dur,easing:'cubic-bezier(.2,.6,.3,1)'});
+    anim.onfinish=anim.oncancel=()=>{ s.remove(); fliegen--; };
+  }
+  setInterval(()=>{
+    if(!warte.length) return;
+    if(warte.length>90) warte=warte.slice(-90);
+    const n=warte.length>40?3:warte.length>12?2:1;
+    for(let i=0;i<n&&warte.length;i++) steig(warte.shift());
+  },70);
+  function zaehler(neu){
+    const jetzt=Date.now(); zuletzt=zuletzt.filter(t=>jetzt-t<10000);
+    for(let i=0;i<neu;i++) zuletzt.push(jetzt);
+    const n=zuletzt.length; zEl.textContent=n>99?'99+':String(n); zEl.classList.toggle('an',n>0);
+  }
+  async function holen(){
+    try{
+      const r=await fetch('/api/team/emoji_feed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seit:seq})});
+      const j=await r.json();
+      if(r.ok){
+        an=!!j.an && !lokalAus;
+        hw.classList.toggle('an',an);
+        let neu=0;
+        if(seq>=0 && Array.isArray(j.neu)) j.neu.forEach(x=>{ if(x[0]>seq){ neu++; if(an&&!ruhig) warte.push(x[1]); } });
+        seq=j.seq; zaehler(an?neu:0);
+      }
+    }catch(e){}
+    setTimeout(holen, an?650:2500);
+  }
+  holen();
+})();
+</script>

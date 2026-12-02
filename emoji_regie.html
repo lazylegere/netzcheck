@@ -1,0 +1,28 @@
+<style>
+#emr{position:fixed;right:14px;bottom:64px;z-index:41;background:#fff;border-radius:999px;box-shadow:0 8px 24px rgba(0,17,85,.22),0 0 0 1px rgba(0,17,85,.08);
+  display:none;align-items:center;gap:6px;padding:5px 6px 5px 12px;font-size:13px}
+#emr.da{display:flex}
+#emr .t{font-weight:700;color:var(--sc-navy);white-space:nowrap}
+#emr .s{color:#6b7385;white-space:nowrap;min-width:78px}
+#emr .s.live{color:#1a7f37;font-weight:700}
+#emr button{padding:5px 9px;font-size:.92em;background:#e3e8f0;color:#1d2433;border-radius:999px}
+#emr button.akt{background:var(--sc-navy);color:#fff}
+</style>
+<div id="emr" title="Live-Reaktionen vom Publikum (Handy, Seite /publikum)"><span class="t">😊 Reaktionen</span><span class="s" id="emr_s"></span>
+<button data-m="auto" title="An während Finale und Siegerehrung">Auto</button><button data-m="an">An</button><button data-m="aus">Aus</button></div>
+<script>
+/* Regie: Live-Reaktionen ein- und ausschalten */
+(function(){
+  const box=document.getElementById('emr'), st=document.getElementById('emr_s');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(typeof aktion==='function') aktion('emoji_modus',{modus:b.dataset.m}); });
+  function zeichnen(){
+    try{
+      if(typeof S==='undefined'||!S||!S.emoji){ box.classList.remove('da'); return; }
+      const e=S.emoji; box.classList.add('da');
+      box.querySelectorAll('button').forEach(b=>b.classList.toggle('akt',b.dataset.m===e.modus));
+      st.textContent=e.aktiv?('live · '+e.pro_min+'/Min.'):'aus'; st.className='s'+(e.aktiv?' live':'');
+    }catch(x){}
+  }
+  setInterval(zeichnen,800); zeichnen();
+})();
+</script>
