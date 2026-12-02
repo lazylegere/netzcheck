@@ -39,15 +39,15 @@
      "bleibt": "D"
     },
     {
-     "frage": "Wofür steht das «W» in WLAN?",
+     "frage": "Wofür steht das «H» in «HTTP»?",
      "antworten": [
-      "Web",
-      "Wide",
-      "Wireless",
-      "World"
+      "Hypertext",
+      "Hyperhost",
+      "Hyperport",
+      "Hyperlink"
      ],
-     "richtig": "C",
-     "bleibt": "B"
+     "richtig": "A",
+     "bleibt": "D"
     },
     {
      "frage": "Wie viele Arme hat eine typische Schneeflocke?",

@@ -1,5 +1,5 @@
 """
-folien.py - Folien für den Nachmittag: Hinweise 1-6, Dinner-Ort raten und auflösen, Wege, Apéro, Abschluss.
+folien.py - Folien für den Nachmittag: Hinweise 1-6, Dinner-Ort raten und auflösen, Wege, Apéro, Abschluss, Pause.
 Dazu: Erinnerungs-Banner für die Hinweise (nur zwischen den Spielen), Ort-Tipp der Teams und Rundown in der Regie.
 Ausserdem: Schätz-Börse «Einloggen ist endgültig» – sobald alle angemeldeten Teams eingeloggt haben, schliesst die Frage.
 
@@ -7,19 +7,26 @@ Wird von finale.py eingebunden (am Ende von finale.py). Inhalte stehen in folien
 Ansichten: folien_regie.html (Folien-Leiste + Banner), folien_leinwand.html (Leinwand),
 folien_team.html (Knopf «Wir wissen, wo wir essen!» auf den Team-Laptops),
 rundown_regie.html (Rundown-Plan in der Regie),
-schaetz_team.html (Schätz-Börse auf den Team-Laptops: Antwort einloggen statt ändern).
+schaetz_team.html (Schätz-Börse auf den Team-Laptops: Antwort einloggen statt ändern),
+ablauf_leinwand.html (Pause-Folie mit Countdown und Finalplan, Tischplan-Text «Nur Captains»),
+ablauf_team.html (Login-Text «Nur der Captain»).
+Optional: finale_plan.png (oder .jpg) - Bild des Finalplans für die Pause-Folie.
+Am Ende wird ton.py eingebunden (Jingle, Musik, Signale, Timer im Finale).
 
 Der Dinner-Ort steht nur in folien.json. Leinwand und Team-Laptops bekommen ihn erst,
 wenn eine Folie ab «Auflösung» gezeigt oder das Abendprogramm freigegeben wurde.
 
-Ort-Tipp: Jedes Team hat EINEN Versuch, ab Hinweis 1 bis zur Auflösung.
+Ort-Tipp: Jedes Team hat EINEN Versuch, ab Hinweis 1 bis zum Ende der Bau-Challenge
+(spätestens bis zur Auflösung).
 Punkte nach REIHENFOLGE der richtigen Tipps (Zeitpunkt der Abgabe auf dem Server):
 erster richtiger Tipp = 6, zweiter = 5, dritter = 4 ... mindestens 1. Falsche Tipps zählen nicht mit.
 Markiert die Regie einen frühen Tipp als falsch, rücken die späteren richtigen Tipps automatisch nach.
-Gezählt wird erst ab der Auflösung (vorher würde der Zwischenstand verraten, wer richtig liegt).
+Gezählt wird, sobald die Tipps geschlossen sind (Ende Bau-Challenge oder Auflösung) - also auch
+für die Auswahl der Finalteams.
 Bewertung: Die Regie markiert richtig/falsch. Ohne Bewertung gilt der Vorschlag (Stichwort-Erkennung).
 """
 
+import base64
 import copy
 import json
 import os
@@ -27,19 +34,20 @@ import time
 
 M = None
 INHALT = {}
+PLAN_BILD = None
 REIHENFOLGE = ["hinweis1", "hinweis2", "hinweis3", "hinweis4", "hinweis5", "hinweis6",
-               "raten", "ort", "tipps", "wege", "apero", "abschluss"]
+               "raten", "ort", "tipps", "wege", "apero", "abschluss", "pause"]
 TITEL = {"raten": "Wo essen wir?", "ort": "Auflösung Dinner-Ort", "tipps": "Wer wusste es?",
-         "wege": "Wege zum Wankdorf", "apero": "Apéro ist offen", "abschluss": "Abschluss"}
+         "wege": "Wege zum Wankdorf", "apero": "Apéro ist offen", "abschluss": "Abschluss", "pause": "Pause"}
 VERRATEN = ("ort", "tipps", "wege", "apero", "abschluss")   # diese Folien verraten den Ort
 STICHWORTE = ("wankdorf", "stade de suisse", "stadion", "sky lounge", "skylounge", "young boys", " yb", "yb ")
 WANN = {1: "nach der Anmoderation (Anmeldung geschlossen)", 2: "wenn die Schätz-Börse beendet ist",
         3: "wenn die Perfekte Minute beendet ist", 4: "wenn die Erklärung zum Millionär gezeigt wird",
-        5: "wenn der Millionär beendet ist", 6: "wenn die Bau-Challenge ausgewertet ist"}
+        5: "wenn der Millionär beendet ist", 6: "wenn die Erklärung zur Bau-Challenge gezeigt wird"}
 
 
 def lade(basis):
-    global INHALT
+    global INHALT, PLAN_BILD
     try:
         with open(os.path.join(basis, "folien.json"), encoding="utf-8") as fh:
             INHALT = json.load(fh)
@@ -49,6 +57,13 @@ def lade(basis):
     except ValueError as e:
         print("FEHLER: folien.json ist kein gültiges JSON (%s)." % e, flush=True)
         INHALT = {}
+    PLAN_BILD = None
+    for name, typ in (("finale_plan.png", "png"), ("finale_plan.jpg", "jpeg"), ("finale_plan.jpeg", "jpeg")):
+        p = os.path.join(basis, name)
+        if os.path.isfile(p):
+            with open(p, "rb") as fh:
+                PLAN_BILD = "data:image/%s;base64,%s" % (typ, base64.b64encode(fh.read()).decode())
+            break
 
 
 def anzahl_hinweise():
@@ -61,7 +76,7 @@ def max_punkte():
 
 
 def neu():
-    return {"aktiv": None, "ort_frei": False, "hinweise": 0, "tipps": {}}
+    return {"aktiv": None, "ort_frei": False, "hinweise": 0, "tipps": {}, "pause": None}
 
 
 def F():
@@ -108,9 +123,19 @@ def punkte_map():
     return out
 
 
+def tipps_zu():
+    """Tipps sind geschlossen nach der Auswertung der Bau-Challenge oder spätestens mit der Auflösung."""
+    if F()["ort_frei"]:
+        return True
+    try:
+        return _ch_phase("bau") in ("aufgeloest", "ende")
+    except Exception:
+        return False
+
+
 def ort_punkte(tid):
-    """Zählt erst ab der Auflösung."""
-    if not F()["ort_frei"]:
+    """Zählt, sobald die Tipps geschlossen sind."""
+    if not tipps_zu():
         return 0
     return punkte_map().get(tid, 0)
 
@@ -139,8 +164,8 @@ def tipps_liste(mit_text=True):
 def t_ort_tipp(b, ip):
     t = M.eigenes_team(b)
     G = F()
-    if G["ort_frei"]:
-        raise M.Fehler("Die Auflösung ist schon vorbei – Tipps sind geschlossen.", 409)
+    if tipps_zu():
+        raise M.Fehler("Die Tipps sind geschlossen – die Bau-Challenge ist vorbei.", 409)
     if G["hinweise"] < 1:
         raise M.Fehler("Getippt werden kann ab dem ersten Hinweis.", 409)
     if t["id"] in G["tipps"]:
@@ -227,14 +252,15 @@ def _bedingung(n):
     if n == 5:
         return _mio_phase() in ("ende", "beendet", "fertig")
     if n == 6:
-        return _ch_phase("bau") in ("aufgeloest", "ende")
+        return (lw.get("modus") == "erklaerung" and '"bau"' in json.dumps(lw, ensure_ascii=False)) \
+            or _ch_phase("bau") not in (None, "bereit")
     return False
 
 
 def faellig():
     G = F()
     n = G["hinweise"] + 1
-    if G["ort_frei"] or n > anzahl_hinweise():
+    if tipps_zu() or n > anzahl_hinweise():
         return None
     try:
         return n if _bedingung(n) else None
@@ -243,6 +269,19 @@ def faellig():
 
 
 # ------------------------------------------------------------------ Folien
+
+def _pause_folie(G):
+    P = G.get("pause") or {}
+    I = INHALT.get("pause") or {}
+    plan = bool(P.get("plan"))
+    bis = float(P.get("bis") or 0)
+    return {"typ": "pause", "bis": bis, "rest": max(0.0, bis - time.time()), "dauer": P.get("dauer") or 600,
+            "plan": PLAN_BILD if plan else None, "mit_plan": plan,
+            "kicker": I.get("kicker") or "Pause",
+            "titel": (I.get("titel_finale") or "Gleich kommt das Finale.") if plan else (I.get("titel") or "Kurze Pause."),
+            "text": (I.get("text_finale") or "So sieht das Finale aus – helft beim Aufbau mit!") if plan
+            else (I.get("text") or "Holt euch etwas zu trinken. Gleich geht es weiter.")}
+
 
 def folie(fid):
     I = INHALT
@@ -261,6 +300,8 @@ def folie(fid):
             for k in ("team_id", "vorschlag", "bewertung", "von_regie", "zeit"):
                 z.pop(k, None)
         return {"typ": "tipps", "tipps": liste, "teams": len(M.S.get("teams") or [])}
+    if fid == "pause":
+        return _pause_folie(G)
     if fid in ("ort", "wege", "apero", "abschluss"):
         return dict(copy.deepcopy(I.get(fid) or {}), typ=fid)
     return {"typ": "leer"}
@@ -295,6 +336,12 @@ def r_zeigen(b):
         G["hinweise"] = max(G["hinweise"], int(fid[-1]))
     if fid in VERRATEN:
         G["ort_frei"] = True
+    if fid == "pause":
+        try:
+            minuten = max(1, min(60, float(b.get("min") or 10)))
+        except (TypeError, ValueError):
+            minuten = 10
+        G["pause"] = {"bis": time.time() + minuten * 60, "dauer": int(minuten * 60), "plan": bool(b.get("plan"))}
     M.S["leinwand"].update(modus="folie", rangliste=False)
 
 
@@ -382,6 +429,8 @@ def einbauen(modul):
                 pass
             if isinstance(d.get("tipps"), dict):
                 G["tipps"] = {k: v for k, v in d["tipps"].items() if isinstance(v, dict)}
+            if isinstance(d.get("pause"), dict):
+                G["pause"] = d["pause"]
         M.S["folien"] = G
     M.REGIE_AKTIONEN["import"] = r_import
 
@@ -412,13 +461,13 @@ def einbauen(modul):
             _schaetz_alle_pruefen()
         M.REGIE_AKTIONEN["antwort_setzen"] = r_antwort_setzen
 
-    # Ort-Tipp-Punkte in den Gesamtstand (erst ab der Auflösung)
+    # Ort-Tipp-Punkte in den Gesamtstand (sobald die Tipps geschlossen sind - auch für die Finalteams)
     if hasattr(M, "punkte_tabelle"):
         alt_pt = M.punkte_tabelle
         def punkte_tabelle(*a, **k):
             rows = alt_pt(*a, **k)
             try:
-                pm = punkte_map() if F()["ort_frei"] else {}
+                pm = punkte_map() if tipps_zu() else {}
             except Exception:
                 pm = {}
             for r in rows:
@@ -454,9 +503,19 @@ def einbauen(modul):
     def sicht_team(t):
         out = alt_team(t)
         G = F()
+        # Erklärung (z. B. Millionär, Bau-Challenge) auch auf den Team-Laptops statt «Herzlich willkommen»
+        try:
+            if _modus() == "erklaerung" and out.get("szene") in (None, "willkommen", "erklaerung"):
+                lw = alt_lw()
+                if isinstance(lw.get("erklaerung"), dict) and lw["erklaerung"].get("titel"):
+                    out["szene"] = "erklaerung"
+                    out["erklaerung"] = lw["erklaerung"]
+        except Exception:
+            pass
         e = G["tipps"].get(t["id"])
-        o = {"offen": G["hinweise"] >= 1 and not G["ort_frei"], "hinweise": G["hinweise"],
-             "anzahl": anzahl_hinweise(), "frei": G["ort_frei"], "moeglich": max_punkte(),
+        zu = tipps_zu()
+        o = {"offen": G["hinweise"] >= 1 and not zu, "hinweise": G["hinweise"],
+             "anzahl": anzahl_hinweise(), "frei": zu, "moeglich": max_punkte(),
              "getippt": len(G["tipps"])}
         if e:
             rang = next((i for i, (tid, _) in enumerate(reihenfolge(), 1) if tid == t["id"]), None)
@@ -475,12 +534,12 @@ def einbauen(modul):
         G = F()
         n = G["hinweise"] + 1
         out["folien"] = {"aktiv": G["aktiv"] if _modus() == "folie" else None, "zuletzt": G["aktiv"],
-                         "ort_frei": G["ort_frei"], "hinweise": G["hinweise"],
+                         "ort_frei": G["ort_frei"], "tipps_zu": tipps_zu(), "hinweise": G["hinweise"],
                          "anzahl_hinweise": len(INHALT.get("hinweise") or []), "max_punkte": max_punkte(),
                          "titel": TITEL, "texte": {"hinweise": INHALT.get("hinweise") or []},
-                         "naechster": n if n <= anzahl_hinweise() and not G["ort_frei"] else None,
+                         "naechster": n if n <= anzahl_hinweise() and not tipps_zu() else None,
                          "wann": WANN.get(n, ""), "faellig": faellig(), "tipps": tipps_liste(),
-                         "teams": len(M.S.get("teams") or [])}
+                         "teams": len(M.S.get("teams") or []), "plan_bild": bool(PLAN_BILD)}
         return out
     M.sicht_regie = sicht_regie
 
@@ -494,7 +553,19 @@ def einbauen(modul):
 
     teile = [d for u, d in (("/regie", "folien_regie.html"), ("/leinwand", "folien_leinwand.html"),
                             ("/", "folien_team.html"), ("/regie", "rundown_regie.html"),
-                            ("/", "schaetz_team.html")) if _anhaengen(u, d)]
-    print("Folien: %d Hinweise, Ansichten: %s" % (len(INHALT.get("hinweise") or []), ", ".join(teile) or "noch keine"),
+                            ("/", "schaetz_team.html"), ("/leinwand", "ablauf_leinwand.html"),
+                            ("/", "ablauf_team.html")) if _anhaengen(u, d)]
+    print("Folien: %d Hinweise, Finalplan-Bild %s, Ansichten: %s"
+          % (len(INHALT.get("hinweise") or []), "ja" if PLAN_BILD else "fehlt", ", ".join(teile) or "noch keine"),
           flush=True)
     print("Schätz-Börse: Einloggen endgültig, Frage schliesst, sobald alle eingeloggt haben.", flush=True)
+
+
+_einbauen_ohne_ton = einbauen
+def einbauen(modul):
+    _einbauen_ohne_ton(modul)
+    try:
+        import ton
+        ton.einbauen(modul)
+    except Exception as e:
+        print("FEHLER: ton.py konnte nicht geladen werden (%s)." % e, flush=True)
