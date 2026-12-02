@@ -1,5 +1,5 @@
 {
- "_hinweis": "Inhalte fürs Finale. Das sind TESTINHALTE – vor dem Anlass ersetzen. publikum: 4 Entweder-oder-Fragen (a/b). preis: 3 Gegenstände mit geprüftem Preis in CHF und Quelle.",
+ "_hinweis": "Inhalte fürs Finale. publikum: Entweder-oder-Fragen (a/b) – noch Testfragen, bei Bedarf ersetzen. preis: Gegenstände mit geprüftem Preis in CHF. bild = Dateiname auf GitHub (z. B. produkt1.jpg).",
  "publikum": [
   {
    "frage": "Was passt besser zum Weihnachtsmarkt?",
@@ -7,7 +7,7 @@
    "b": "Punsch"
   },
   {
-   "frage": "Wann packt ihr Geschenke aus?",
+   "frage": "Wann packt ihr die Geschenke aus?",
    "a": "Am 24. Dezember",
    "b": "Am 25. Dezember"
   },
@@ -19,27 +19,37 @@
   {
    "frage": "Was gibt es bei euch an Weihnachten?",
    "a": "Fondue chinoise",
-   "b": "Etwas anderes"
+   "b": "Raclette"
   }
  ],
  "preis": [
   {
-   "name": "Testprodukt 1",
-   "text": "Ein Adventskalender mit Schokolade",
-   "preis": 24.9,
-   "quelle": "Testpreis – ersetzen"
+   "name": "Lindt Les Grandes Milch Nuss",
+   "text": "Tafelschokolade, 150 g",
+   "preis": 5.95,
+   "quelle": "",
+   "bild": "produkt1.jpg"
   },
   {
-   "name": "Testprodukt 2",
-   "text": "Eine Kiste Mandarinen, 5 kg",
-   "preis": 14.5,
-   "quelle": "Testpreis – ersetzen"
+   "name": "JURA A8",
+   "text": "Kaffeevollautomat",
+   "preis": 995,
+   "quelle": "Jura",
+   "bild": "produkt2.jpg"
   },
   {
-   "name": "Testprodukt 3",
-   "text": "Ein Paar Skihandschuhe",
-   "preis": 59.0,
-   "quelle": "Testpreis – ersetzen"
+   "name": "Fondue Moitié-Moitié",
+   "text": "Migros, 2 × 400 g",
+   "preis": 11.5,
+   "quelle": "Migros",
+   "bild": "produkt3.jpg"
+  },
+  {
+   "name": "Makita DLM330RM",
+   "text": "Akku-Rasenmäher",
+   "preis": 227,
+   "quelle": "Galaxus",
+   "bild": "produkt4.jpg"
   }
  ]
 }

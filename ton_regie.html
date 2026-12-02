@@ -1,0 +1,50 @@
+<style>
+#ton-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:39;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;
+  width:max-content;max-width:min(640px,calc(100vw - 600px));min-width:280px;background:#fff;border-radius:14px;padding:7px 10px;
+  box-shadow:0 10px 30px rgba(0,17,85,.25),0 0 0 1px rgba(0,17,85,.08);font-size:13px}
+#ton-bar b{color:var(--sc-navy)}
+#ton-bar button{padding:6px 9px;font-size:.95em;background:#e3e8f0;color:#1d2433}
+#ton-bar button.an{background:var(--sc-navy);color:#fff}
+#ton-bar button.gross{background:var(--sc-navy);color:#fff}
+#ton-bar .sep{width:1px;height:22px;background:#e3e8f0;margin:0 2px}
+#ton-bar .tz{font-weight:800;font-variant-numeric:tabular-nums;color:var(--sc-navy);padding:0 4px;min-width:52px;text-align:center}
+#ton-bar .tz.knapp{color:var(--sc-rot)}
+#ton-bar .info{color:#6b7385;font-size:.9em}
+</style>
+<script>
+/* Ton-Leiste unten in der Mitte der Regie: Jingle, Musik, Test-Signal, Timer im Finale (ton.py) */
+(function(){
+  const bar=document.createElement('div'); bar.id='ton-bar'; document.body.appendChild(bar);
+  let sig='', tInfo={R:null,t:0,r:null,was:null};
+  function st(){ try{ return (typeof S==='object'&&S)?S:null; }catch(e){ return null; } }
+  function zeichnen(){
+    const R=st(), T=R&&R.ton;
+    if(!T){ bar.style.display='none'; return; }
+    bar.style.display='flex';
+    const tm=T.timer||{}, was=tm.pub!=null?'pub':(tm.preis!=null?'preis':null);
+    if(R!==tInfo.R) tInfo={R:R,t:Date.now(),r:was?tm[was]:null,was:was};
+    const s=JSON.stringify([T.musik,T.musik_manuell,T.medien,tInfo.was]);
+    if(s!==sig){
+      sig=s;
+      const m=T.musik_manuell||'auto', has=k=>(T.medien||[]).includes(k);
+      const mb=(w,txt)=>`<button class="${m===w?'an':''}" onclick="tonMusik('${w}')" ${(w==='pause'||w==='lift')&&!has(w)?'disabled title="Datei fehlt auf GitHub"':''}>${txt}</button>`;
+      let h=`<b>🔊</b><button class="gross" onclick="tonJingle(false)" ${has('jingle')?'':'disabled title="jingle.mp3 fehlt auf GitHub"'}>▶ Jingle</button>
+        <button onclick="tonJingle(true)" title="Jingle stoppen">■</button><span class="sep"></span>
+        <b>Musik</b>${mb('auto','Auto')}${mb('pause','Pause')}${mb('lift','Lift')}${mb('aus','Aus')}
+        <span class="info">${T.musik?'läuft: '+(T.musik==='lift'?'Lift':'Pause'):'still'}</span><span class="sep"></span>
+        <button onclick="tonSignal()" title="Spielt das Start-Signal auf der Leinwand">Signal testen</button>`;
+      if(tInfo.was) h+=`<span class="sep"></span><b>⏱ ${tInfo.was==='pub'?'Publikums-Tipp':'Preisschätzen'}</b><span class="tz" id="ton-tz"></span>
+        <button onclick="tonPlus('${tInfo.was}')">+15 s</button>`;
+      bar.innerHTML=h;
+    }
+    const z=document.getElementById('ton-tz');
+    if(z&&tInfo.r!=null){ const r=Math.max(0,tInfo.r-(Date.now()-tInfo.t)/1000), sec=Math.ceil(r), txt=r<=0?'Zeit um':sec+' s';
+      if(z.textContent!==txt) z.textContent=txt; z.className='tz'+(sec<=10?' knapp':''); }
+  }
+  window.tonJingle=s=>aktion('ton_jingle',{stop:!!s});
+  window.tonMusik=w=>aktion('ton_musik',{wert:w});
+  window.tonSignal=()=>aktion('ton_signal',{});
+  window.tonPlus=w=>aktion('ton_zeit_plus',{was:w,s:15});
+  setInterval(zeichnen,250); zeichnen();
+})();
+</script>
