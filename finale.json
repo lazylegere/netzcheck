@@ -1,5 +1,5 @@
 {
- "_hinweis": "Inhalte fürs Finale. publikum: Entweder-oder-Fragen (a/b) – noch TESTFRAGEN, vor dem Anlass ersetzen. preis: Gegenstände mit geprüftem Preis in CHF. bild = Dateiname auf GitHub (produkt1.jpg …).",
+ "_hinweis": "Inhalte fürs Finale. publikum: Entweder-oder-Fragen (a/b) – noch Testfragen, bei Bedarf ersetzen. preis: Gegenstände mit geprüftem Preis in CHF. bild = Dateiname auf GitHub (z. B. produkt1.jpg).",
  "publikum": [
   {
    "frage": "Was passt besser zum Weihnachtsmarkt?",
@@ -7,7 +7,7 @@
    "b": "Punsch"
   },
   {
-   "frage": "Wann packt ihr Geschenke aus?",
+   "frage": "Wann packt ihr die Geschenke aus?",
    "a": "Am 24. Dezember",
    "b": "Am 25. Dezember"
   },
@@ -32,20 +32,20 @@
   },
   {
    "name": "JURA A8",
-   "text": "Kaffeemaschine",
+   "text": "Kaffeevollautomat",
    "preis": 995,
    "quelle": "Jura",
    "bild": "produkt2.jpg"
   },
   {
-   "name": "Migros Fondue Moitié-Moitié",
-   "text": "2 × 400 g",
+   "name": "Fondue Moitié-Moitié",
+   "text": "Migros, 2 × 400 g",
    "preis": 11.5,
    "quelle": "Migros",
    "bild": "produkt3.jpg"
   },
   {
-   "name": "Makita Akku-Rasenmäher DLM330RM",
+   "name": "Makita DLM330RM",
    "text": "Akku-Rasenmäher",
    "preis": 227,
    "quelle": "Galaxus",
