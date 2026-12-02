@@ -530,7 +530,7 @@ def platzhalter():
         "joker_text": ("die Joker " + _liste_text(joker)) if joker else "keine Joker",
         "joker_anzahl": len(joker), "telefon_s": M["telefon_s"], "schatten_bonus": M["schatten_bonus"],
         "zeit_text": ("%d Sekunden" % zeiten[0]) if len(zeiten) == 1 else ("%d bis %d Sekunden" % (zeiten[0], zeiten[-1])),
-        "mp_anzahl": len(CH_RUNDEN["minute"]), "mp_sek": MP["sekunden"],
+        "mp_anzahl": len(CH_RUNDEN["minute"]), "mp_sek": MP.get("sekunden", 60),
         "mp_max": MP["punkte"][0] if MP["punkte"] else 0, "mp_punkte_text": " · ".join(str(x) for x in MP["punkte"]),
         "bau_planung": BR["planung"], "bau_min": zahl(round(BR["bauzeit"] / 60.0, 1)),
         "bau_max": BR["punkte"][0] if BR["punkte"] else 0, "bau_punkte_text": " · ".join(str(x) for x in BR["punkte"]),
