@@ -1,0 +1,118 @@
+<style>
+/* ---------- Awards des Nachmittags (beim Dinner, vor der Siegerehrung) ---------- */
+.aw-root{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;isolation:isolate}
+.aw-strahl{position:absolute;left:50%;top:5.2em;width:52em;height:52em;margin:-26em 0 0 -26em;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(rgba(73,166,233,.17) 0deg 5deg,transparent 5deg 15deg);
+  -webkit-mask-image:radial-gradient(circle,#000 12%,transparent 64%);mask-image:radial-gradient(circle,#000 12%,transparent 64%);
+  animation:awDreh 40s linear infinite}
+.aw-root.gold .aw-strahl{background:repeating-conic-gradient(rgba(255,214,10,.16) 0deg 5deg,transparent 5deg 15deg)}
+@keyframes awDreh{to{transform:rotate(360deg)}}
+.aw-dots{display:flex;gap:.45em;justify-content:center;margin-bottom:1.1em}
+.aw-dots span{width:.62em;height:.62em;border-radius:50%;background:rgba(255,255,255,.18)}
+.aw-dots span.fertig{background:rgba(73,166,233,.55)}
+.aw-dots span.jetzt{background:var(--blau);box-shadow:0 0 1em rgba(73,166,233,.9);transform:scale(1.25)}
+.aw-icon{font-size:7.2em;line-height:1;margin:.05em 0 .18em;filter:drop-shadow(0 .18em .5em rgba(0,0,0,.45));animation:awIcon 1.1s var(--weich) both}
+@keyframes awIcon{0%{transform:scale(.2) rotate(-28deg);opacity:0}60%{transform:scale(1.14) rotate(5deg);opacity:1}100%{transform:none;opacity:1}}
+.aw-titel{font-size:4em;font-weight:800;letter-spacing:-.04em;line-height:1.04;margin:0}
+.aw-geht{color:var(--t2);font-size:1.3em;font-weight:600;margin-top:1em;animation:awWeg .5s ease both;animation-delay:1.25s}
+@keyframes awWeg{to{opacity:0;transform:translateY(-.4em)}}
+.aw-sieger{position:relative;display:flex;gap:.8em;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:-1.2em;max-width:100%}
+.aw-team{display:flex;align-items:center;gap:.65em;padding:.5em 1.5em .5em .5em;border-radius:999px;font-size:2.3em;font-weight:750;letter-spacing:-.025em;
+  background:linear-gradient(90deg,rgba(255,214,10,.3),rgba(255,214,10,.08));box-shadow:inset 0 0 0 2px rgba(255,214,10,.8),0 1.4em 3.4em -1.6em rgba(255,214,10,.95);
+  animation:awReveal 1s var(--weich) both;animation-delay:1.45s;max-width:100%}
+.aw-team .n{width:1.75em;height:1.75em;border-radius:50%;background:#FFD60A;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.78em;flex:0 0 auto}
+.aw-team .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@keyframes awReveal{0%{opacity:0;filter:blur(16px);transform:scale(.82)}100%{opacity:1;filter:none;transform:none}}
+.aw-wert{font-size:2.6em;font-weight:800;color:var(--blau);letter-spacing:-.03em;margin-top:.6em;animation:awReveal .8s var(--weich) both;animation-delay:1.85s}
+.aw-detail{color:var(--t2);font-size:1.25em;margin-top:.55em;max-width:38em;line-height:1.4;animation:awReveal .8s var(--weich) both;animation-delay:2.05s}
+.aw-funken{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+.aw-funken i{position:absolute;left:-.3em;top:-.3em;width:.6em;height:.6em;border-radius:50%;background:#FFD60A;opacity:0;
+  transform:rotate(var(--a)) translateY(0);animation:awFunke 1.1s cubic-bezier(.15,.8,.3,1) both;animation-delay:1.5s}
+.aw-funken i:nth-child(3n){background:var(--blau)} .aw-funken i:nth-child(4n){background:#fff;width:.4em;height:.4em}
+@keyframes awFunke{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-11em) scale(.3)}}
+.aw-hero{font-size:6.2em}
+.aw-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1em;width:100%;max-width:72em;margin-top:1.8em}
+.aw-grid.zwei{grid-template-columns:repeat(2,minmax(0,1fr));max-width:52em}
+.aw-k{padding:1.2em 1.3em 1.35em;border-radius:1.25em;text-align:left;display:flex;flex-direction:column;gap:.3em;min-width:0}
+.aw-k .i{font-size:2.3em;line-height:1;margin-bottom:.2em}
+.aw-k b{font-size:1.25em;letter-spacing:-.02em}
+.aw-k .tm{color:#FFD60A;font-weight:750;font-size:1.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aw-k .w{color:var(--blau);font-weight:700}
+</style>
+<script>
+/* Awards des Nachmittags auf der Leinwand. Steuerung: Regie, Panel «🏆 Awards». */
+KONTEXT.awards='Awards';
+function awSieger(a){
+  const s=a.sieger||[];
+  let funken=''; for(let i=0;i<18;i++) funken+=`<i style="--a:${i*20}deg"></i>`;
+  return `<div class="aw-sieger">${s.map(t=>`<span class="aw-team"><span class="n zahl">${esc(t.nr)}</span><span class="t name">${esc(t.name)}</span></span>`).join('')}<span class="aw-funken">${funken}</span></div>`;
+}
+function awDots(A){
+  let h=''; for(let i=1;i<=A.anzahl;i++) h+=`<span class="${i<A.pos?'fertig':i===A.pos?'jetzt':''}"></span>`;
+  return `<div class="aw-dots rein">${h}</div>`;
+}
+SZENEN.awards=function(){
+  try{
+    const A=S.awards||{zeige:'intro',liste:[],anzahl:0,pos:0}, z=A.zeige;
+    if(z==='intro'||!A.liste.length){
+      return [`<div class="aw-root"><div class="aw-strahl"></div><div class="kicker rein">Bevor wir die Sieger küren</div>
+        <h1 class="hero aw-hero rein" style="--i:1">Die Awards.</h1>
+        <p class="lead rein" style="--i:2;margin-top:.7em">${A.anzahl?A.anzahl+' Auszeichnungen für die besten Momente des Nachmittags.':'Gleich geht es los.'}</p></div>`,'aw-intro'+A.anzahl];
+    }
+    if(z==='alle'){
+      return [`<div class="aw-root"><div class="kicker rein">Die Awards des Nachmittags</div><h1 class="h1 rein" style="--i:1">Gratulation!</h1>
+        <div class="aw-grid ${A.liste.length===4||A.liste.length===2?'zwei':''}">${A.liste.map((a,i)=>`<div class="aw-k glas rein" style="--i:${i+2}">
+        <span class="i">${a.icon}</span><b>${esc(a.titel)}</b><span class="tm name">${(a.sieger||[]).map(t=>'Team '+esc(t.nr)+' · '+esc(t.name)).join(' & ')}</span>
+        <span class="w">${esc(a.wert)}</span></div>`).join('')}</div></div>`,'aw-alle'+JSON.stringify(A.liste.map(a=>[a.id,a.wert,a.sieger]))];
+    }
+    const a=A.liste.find(x=>x.id===z); if(!a) return ['<div class="aw-root"></div>','aw-x'];
+    return [`<div class="aw-root gold"><div class="aw-strahl"></div>${awDots(A)}
+      <div class="kicker rein">Award ${A.pos} von ${A.anzahl}</div>
+      <div class="aw-icon">${a.icon}</div>
+      <h1 class="aw-titel rein" style="--i:1">${esc(a.titel)}</h1>
+      <div class="aw-geht">Und der Award geht an …</div>
+      ${awSieger(a)}
+      <div class="aw-wert">${esc(a.wert)}</div>
+      <div class="aw-detail">${esc(a.detail||'')}</div></div>`,'aw-'+a.id+JSON.stringify([a.wert,a.sieger])];
+  }catch(e){ console.error(e); return [`<div class="aw-root"><h1 class="h1">Awards</h1><p class="lead">Anzeigefehler: ${esc(e.message)}</p></div>`,'aw-err'+e.message]; }
+};
+/* Sicherheitsnetz wie beim Finale: nur falls die Grundseite die Szene nicht zeichnet */
+(function(){
+  const vorher=render;
+  render=function(){
+    vorher.apply(this,arguments);
+    try{
+      if(!S||S.szene!=='awards') return;
+      const el=document.getElementById('app'); if(!el||el.querySelector('.aw-root')) return;
+      const r=SZENEN.awards();
+      if(typeof zeichne==='function') zeichne(el,r[0],'awards|'+r[1]); else el.innerHTML=r[0];
+      if(typeof fit==='function'){ fit(); setTimeout(fit,600); setTimeout(fit,2300); }
+    }catch(e){ console.error(e); }
+  };
+})();
+/* Ton: Trommelwirbel, dann Glocke beim Aufdecken. Braucht wie alle Töne einen Klick auf die Leinwand. */
+let awCtx=null, awLetzt='', awStumm=new URLSearchParams(location.search).get('drama')==='0';
+function awAudio(){
+  if(awCtx) return awCtx;
+  try{ const C=window.AudioContext||window.webkitAudioContext; if(C) awCtx=new C(); }catch(e){}
+  return awCtx;
+}
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{ const c=awAudio(); if(c&&c.state==='suspended') c.resume(); },{passive:true}));
+function awTon(){
+  const c=awAudio(); if(!c||awStumm||c.state!=='running') return;
+  const t0=c.currentTime+.05, len=Math.floor(c.sampleRate*.08), buf=c.createBuffer(1,len,c.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+  const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=900; bp.Q.value=.7; bp.connect(c.destination);
+  for(let i=0;i<22;i++){ const s=c.createBufferSource(), g=c.createGain(); s.buffer=buf; s.connect(g); g.connect(bp);
+    g.gain.value=.12+.5*(i/22); s.start(t0+i*.058); }
+  [[880,.0],[1318.5,.03],[1760,.06]].forEach(([f,dl])=>{ const o=c.createOscillator(), g=c.createGain(), t=t0+1.35+dl;
+    o.type='sine'; o.frequency.value=f; o.connect(g); g.connect(c.destination);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.22,t+.01); g.gain.exponentialRampToValueAtTime(.0008,t+2.2);
+    o.start(t); o.stop(t+2.3); });
+}
+setInterval(()=>{
+  if(!S||S.szene!=='awards'||!S.awards) return;
+  const z=S.awards.zeige; if(z===awLetzt) return;
+  awLetzt=z; if(z!=='intro'&&z!=='alle') awTon();
+},250);
+</script>

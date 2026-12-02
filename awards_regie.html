@@ -1,0 +1,45 @@
+<style>
+#aw-dock{position:fixed;left:14px;top:96px;z-index:39;width:400px;max-width:calc(100vw - 28px);background:#fff;border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,17,85,.22),0 0 0 1px rgba(0,17,85,.08);font-size:14px;overflow:hidden}
+#aw-dock .aw-kopf{display:flex;align-items:center;gap:8px;background:var(--sc-navy);color:#fff;padding:9px 12px;cursor:pointer;user-select:none}
+#aw-dock .aw-kopf b{flex:1}
+#aw-dock .aw-kopf .st{font-size:.82em;background:rgba(255,255,255,.16);padding:2px 8px;border-radius:99px;white-space:nowrap}
+#aw-dock .aw-in{padding:10px 12px 12px;max-height:calc(100vh - 220px);overflow:auto}
+#aw-dock .aw-z{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#aw-dock button{padding:7px 10px;font-size:.92em}
+#aw-dock button.sek{background:#e3e8f0;color:#1d2433}
+#aw-dock table{width:100%;border-collapse:collapse}
+#aw-dock td{padding:6px 4px;border-bottom:1px solid #eef0f4;vertical-align:middle}
+#aw-dock td.i{font-size:1.3em;width:26px}
+#aw-dock td.t b{display:block}
+#aw-dock td.t span{color:#5b6577;font-size:.88em}
+#aw-dock tr.leer td.t{opacity:.5}
+#aw-dock tr.jetzt{background:#e7f3fc}
+#aw-dock .tip{color:#6b7385;font-size:.82em;line-height:1.4;margin-top:8px}
+</style>
+<div id="aw-dock"><div class="aw-kopf" onclick="awAuf()"><b>🏆 Awards</b><span class="st" id="aw-st">–</span><span id="aw-pf">▾</span></div><div class="aw-in" id="aw-in" style="display:none"></div></div>
+<script>
+/* Panel «🏆 Awards» in der Regie: Awards des Nachmittags vor der Siegerehrung zeigen */
+let awOffen=localStorage.getItem('awOffen')==='1', awKey='';
+function awAuf(){ awOffen=!awOffen; localStorage.setItem('awOffen',awOffen?'1':'0'); awKey=''; awZeichnen(); }
+function awSiegerText(a){ return (a.sieger||[]).map(t=>'T'+t.nr+' · '+t.name).join(' & '); }
+function awZeichnen(){
+  const A=(typeof S!=='undefined'&&S&&S.awards)||null; if(!A) return;
+  const key=JSON.stringify(A)+awOffen; if(key===awKey) return; awKey=key;
+  const an=(A.liste||[]).filter(a=>a.daten&&a.an);
+  $('#aw-st').textContent=A.auf_leinwand?('Leinwand: '+(A.zeige==='intro'?'Intro':A.zeige==='alle'?'Übersicht':((A.liste.find(a=>a.id===A.zeige)||{}).titel||'–'))):(an.length+' bereit');
+  $('#aw-pf').textContent=awOffen?'▴':'▾';
+  const el=$('#aw-in'); el.style.display=awOffen?'block':'none'; if(!awOffen) return;
+  let h=`<div class="aw-z"><button class="sek" onclick="aktion('awards',{zeige:'intro'})">Intro</button>
+    <button onclick="aktion('awards_weiter',{})" ${an.length?'':'disabled'}>▶ Nächster Award</button>
+    <button class="sek" onclick="aktion('awards',{zeige:'alle'})" ${an.length?'':'disabled'}>Alle auf einen Blick</button></div><table>`;
+  (A.liste||[]).forEach(a=>{
+    h+=`<tr class="${a.daten?'':'leer'} ${A.auf_leinwand&&A.zeige===a.id?'jetzt':''}"><td><input type="checkbox" ${a.an?'checked':''} title="Award zeigen" onchange="aktion('awards',{aus:'${a.id}',an:this.checked})"></td>
+      <td class="i">${a.icon}</td><td class="t"><b>${esc(a.titel)}</b><span>${a.daten?esc(awSiegerText(a))+' – '+esc(a.wert):'noch keine Daten'}</span></td>
+      <td><button class="sek" ${a.daten&&a.an?'':'disabled'} onclick="aktion('awards',{zeige:'${a.id}'})">Zeigen</button></td></tr>`;
+  });
+  h+=`</table><div class="tip">Beim Dinner, vor der Siegerehrung: <b>Intro</b>, dann <b>▶ Nächster Award</b> bis zur Übersicht. Jeder Award deckt den Sieger nach ca. 2 Sekunden auf – mit Trommelwirbel. Danach im Reiter <b>Finale</b> die Siegerehrung starten. Awards ohne Daten fallen automatisch weg.</div>`;
+  el.innerHTML=h;
+}
+setInterval(awZeichnen,700);
+</script>
