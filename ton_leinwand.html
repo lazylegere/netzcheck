@@ -1,0 +1,85 @@
+<style>
+#ton-timer{position:fixed;top:3vh;left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:1.4vh;
+  padding:1vh 2.6vh;border-radius:999px;background:rgba(0,17,85,.8);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 1.5vh 4vh -1.5vh rgba(0,0,0,.8);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:800;font-size:4.6vh;font-variant-numeric:tabular-nums;color:#F5F7FF;letter-spacing:-.02em}
+#ton-timer small{font-size:.42em;font-weight:650;color:rgba(229,236,255,.74);letter-spacing:.14em;text-transform:uppercase}
+#ton-timer.knapp{color:#FF6B78;box-shadow:0 0 0 2px rgba(221,11,26,.75),0 1.5vh 4vh -1.5vh rgba(0,0,0,.8)}
+#ton-timer.um{color:#49A6E9}
+</style>
+<script>
+/* Ton, Musik und Timer auf der Leinwand (ton.py). Einmal auf die Leinwand klicken, damit der Browser Ton abspielt. */
+(function(){
+  const MED=window.MEDIEN||{};
+  function esc2(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function mach(k,loop,vol){ if(!MED[k]) return null; const a=new Audio(MED[k]); a.loop=loop; a.volume=vol; a.preload='auto'; return a; }
+  const VOL={pause:.55,lift:.6};
+  const A={jingle:mach('jingle',false,1),pause:mach('pause',true,VOL.pause),lift:mach('lift',true,VOL.lift)};
+  let ctx=null;
+  function ac(){ try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); }catch(e){} return ctx; }
+  ['pointerdown','keydown','touchstart'].forEach(e=>document.addEventListener(e,ac,{capture:true,passive:true}));
+  /* Laute Signale: start = Start Becher-Flip / Test, ende = Ende Bauzeit, kurz = Finale-Timer abgelaufen */
+  function signal(art){
+    const c=ac(); if(!c) return;
+    const t0=c.currentTime+.05, out=c.createGain(); out.gain.value=.85; out.connect(c.destination);
+    const T=art==='ende'?[[784,0,.38],[659,.42,.38],[523,.84,1.2]]:art==='kurz'?[[880,0,.25],[660,.3,.55]]:[[523,0,.2],[523,.35,.2],[1047,.7,.85]];
+    T.forEach(([f,s,d])=>[1,2].forEach(h=>{ const o=c.createOscillator(), g=c.createGain(); o.type=h===1?'square':'sawtooth'; o.frequency.value=f*h;
+      o.connect(g); g.connect(out); const v=h===1?.45:.12;
+      g.gain.setValueAtTime(0,t0+s); g.gain.linearRampToValueAtTime(v,t0+s+.02); g.gain.setValueAtTime(v,t0+s+d-.06); g.gain.linearRampToValueAtTime(0,t0+s+d);
+      o.start(t0+s); o.stop(t0+s+d+.05); }));
+  }
+  function ducken(an){ ['pause','lift'].forEach(k=>{ if(A[k]) A[k].volume=an?VOL[k]*.25:VOL[k]; }); }
+  let jStop=null, jFade=null;
+  function jingle(){ const a=A.jingle; if(!a) return; clearTimeout(jStop); clearInterval(jFade); a.volume=1; try{ a.currentTime=0; }catch(e){}
+    a.play().catch(()=>{}); ducken(true); jStop=setTimeout(()=>jingleAus(1500),13500); }
+  function jingleAus(ms){ const a=A.jingle; if(!a) return; clearTimeout(jStop); clearInterval(jFade);
+    const n=Math.max(1,Math.round(ms/50)); let i=0; const v0=a.volume;
+    jFade=setInterval(()=>{ i++; a.volume=Math.max(0,v0*(1-i/n)); if(i>=n){ clearInterval(jFade); a.pause(); a.volume=1; ducken(false); } },50); }
+  let musikJetzt=null;
+  function musik(k){
+    if(k!==musikJetzt){ ['pause','lift'].forEach(n=>{ const a=A[n]; if(!a) return; if(n===k){ try{ a.currentTime=0; }catch(e){} a.play().catch(()=>{}); } else a.pause(); }); musikJetzt=k; }
+    else if(k&&A[k]&&A[k].paused) A[k].play().catch(()=>{});
+  }
+  /* Timer im Finale (Publikums-Tipp, Preisschätzen) */
+  const tEl=document.createElement('div'); tEl.id='ton-timer'; document.body.appendChild(tEl);
+  let tInfo={st:null,rest:0,t:0,key:''}, tEnde=true;
+  function timer(st){
+    const f=(st.szene==='finale'&&st.fin)?st.fin.timer:null;
+    if(!f||f.rest==null){ tEl.style.display='none'; tInfo.key=''; return; }
+    const key=f.was+'|'+f.index;
+    if(st!==tInfo.st){ if(key!==tInfo.key) tEnde=f.rest<=0; tInfo={st:st,rest:f.rest,t:Date.now(),key:key}; }
+    const r=Math.max(0,tInfo.rest-(Date.now()-tInfo.t)/1000), s=Math.ceil(r);
+    if(r>0) tEnde=false; else if(!tEnde){ tEnde=true; signal('kurz'); }
+    tEl.style.display='flex'; tEl.className=r<=0?'um':(s<=10?'knapp':'');
+    const html='<small>'+esc2(f.label)+'</small><span>'+(r<=0?'Zeit ist um':'⏱ '+s+' s')+'</span>';
+    if(tEl.innerHTML!==html) tEl.innerHTML=html;
+  }
+  /* Produktbilder fürs Preisschätzen aus den eingebetteten Medien */
+  try{
+    if(typeof SZENEN!=='undefined'&&typeof SZENEN.finale==='function'){
+      const alt=SZENEN.finale;
+      SZENEN.finale=function(){
+        try{ const it=S&&S.fin&&S.fin.preis&&S.fin.preis.item; if(it&&it.bild&&MED[it.bild]) it.bild=MED[it.bild]; }catch(e){}
+        return alt.apply(this,arguments);
+      };
+    }
+  }catch(e){}
+  let L=null;
+  function pruefen(){
+    let st=null; try{ st=(typeof S!=='undefined'&&S)?S:null; }catch(e){}
+    if(!st) return;
+    const T=st.ton||{};
+    const jetzt={j:T.jingle||0,s:T.stop||0,g:T.signal||0,bau:T.bau||null,b:T.becher_start||null};
+    if(L){
+      if(jetzt.j!==L.j&&T.jingle_alter!=null&&T.jingle_alter<6) jingle();
+      if(jetzt.s!==L.s&&jetzt.s) jingleAus(800);
+      if(jetzt.g!==L.g&&T.signal_alter!=null&&T.signal_alter<6) signal('start');
+      if(L.bau==='laeuft'&&jetzt.bau&&jetzt.bau!=='laeuft'&&jetzt.bau!=='bereit') signal('ende');
+      if(jetzt.b&&jetzt.b!==L.b&&(T.becher_seit==null||T.becher_seit<5)) signal('start');
+    }else if(T.jingle_alter!=null&&T.jingle_alter<3) jingle();
+    L=jetzt;
+    musik(T.musik||null);
+    timer(st);
+  }
+  setInterval(pruefen,300);
+})();
+</script>
