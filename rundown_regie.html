@@ -1,7 +1,7 @@
 <style>
 #rd-knopf{position:fixed;right:14px;bottom:14px;z-index:41;padding:10px 16px;border-radius:999px;background:var(--sc-navy);color:#fff;font-weight:700;
   box-shadow:0 8px 24px rgba(0,17,85,.3)}
-#rd-panel{position:fixed;top:0;right:0;bottom:0;width:min(660px,100vw);z-index:48;background:#fff;box-shadow:-12px 0 40px rgba(0,17,85,.25);
+#rd-panel{position:fixed;top:0;right:0;bottom:0;width:min(680px,100vw);z-index:48;background:#fff;box-shadow:-12px 0 40px rgba(0,17,85,.25);
   transform:translateX(105%);transition:transform .3s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;font-size:14px}
 #rd-panel.offen{transform:none}
 #rd-panel .rd-kopf{display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--sc-navy);color:#fff}
@@ -20,151 +20,244 @@
 .rd-bk .t{flex:1;font-weight:700}
 .rd-bk .w{color:#6b7385;font-size:.88em;white-space:nowrap}
 .rd-bk .j{background:var(--sc-blau);color:var(--sc-navy);font-weight:800;font-size:.72em;letter-spacing:.08em;padding:2px 7px;border-radius:99px;text-transform:uppercase}
+.rd-stich{margin:8px 12px 2px;padding:7px 10px;background:#fff6dd;border:1px solid #f0d27a;border-radius:8px;line-height:1.38}
+.rd-stich b{color:#7a5a00}
 .rd-sch{list-style:none;margin:0;padding:6px 12px 10px}
 .rd-sch li{display:flex;gap:9px;align-items:flex-start;padding:4px 0;line-height:1.38}
 .rd-sch li input{margin-top:2px;width:17px;height:17px;flex:0 0 auto;cursor:pointer}
 .rd-sch li.ok span{color:#8a909c;text-decoration:line-through}
 .rd-sch li .hn{display:inline-block;background:#fff3cd;border:1px solid #e0b84a;border-radius:6px;padding:0 5px;font-weight:700;font-size:.9em}
 .rd-sch li .wg{display:inline-block;background:#fbe0e2;color:var(--sc-dunkelrot);border-radius:6px;padding:0 5px;font-weight:700;font-size:.9em}
+.rd-sch li .tn{display:inline-block;background:#e7f3fc;color:var(--sc-navy);border-radius:6px;padding:0 5px;font-weight:700;font-size:.9em}
 .rd-sch li .sa{color:#5b6577;font-style:italic}
-.rd-sch li button.rd-a{padding:3px 9px;margin:0 0 0 4px;font-size:.88em;background:var(--sc-navy);color:#fff;border-radius:7px}
+.rd-a{padding:3px 9px;margin:0 0 0 4px;font-size:.88em;background:var(--sc-navy);color:#fff;border-radius:7px}
+.rd-a.warn{background:var(--sc-rot)}
 .rd-tab{width:100%;border-collapse:collapse;margin:4px 0 14px}
 .rd-tab td,.rd-tab th{padding:7px 8px;border-bottom:1px solid #e6e9ef;vertical-align:top;text-align:left;line-height:1.38}
 .rd-tab th{font-size:.82em;color:#5b6577}
 .rd-h{font-size:1em;margin:14px 0 6px}
+.rd-info{color:#5b6577;font-size:.92em;line-height:1.4;margin:0 0 10px}
 .rd-fuss{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .rd-fuss button{background:#e3e8f0;color:#1d2433}
-@media print{.rd-sch li button.rd-a{display:none}}
+.rd-status{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:700;font-size:.85em}
+.rd-status.an{background:#d7f0de;color:#145c2a} .rd-status.aus{background:#fbe0e2;color:var(--sc-dunkelrot)}
+@media print{.rd-a{display:none}}
 </style>
 <script>
 /* Rundown-Plan in der Regie: Knopf unten rechts. Häkchen werden in diesem Browser gespeichert.
-   Knöpfe «▶ …» lösen direkt eine Folie auf der Leinwand aus. */
+   Reiter: Ablauf (alle) · Mein Drehbuch (Lars) · Punkte · Notfälle.
+   Knöpfe «▶ …» lösen direkt eine Folie oder Aktion aus. */
 (function(){
-  const H=(t)=>`<span class="hn">${t}</span>`, W=(t)=>`<span class="wg">${t}</span>`, SA=(t)=>`<span class="sa">${t}</span>`;
+  const H=t=>`<span class="hn">${t}</span>`, W=t=>`<span class="wg">${t}</span>`, SA=t=>`<span class="sa">${t}</span>`, T=t=>`<span class="tn">${t}</span>`;
   const FO=(id,txt,min,plan)=>`<button class="rd-a" data-folie="${id}"${min?` data-min="${min}"`:''}${plan?' data-plan="1"':''}>▶ ${txt}</button>`;
+  const AK=(ak,txt,b,warn)=>`<button class="rd-a${warn?' warn':''}" data-ak="${ak}" data-b="${JSON.stringify(b||{}).replace(/"/g,'&quot;')}">${txt}</button>`;
+
+  /* ---------- Ablauf für alle */
   const BLOECKE=[
     {id:'vorher',z:'Vorher',t:'Vor dem Anlass',w:'Elena / Lars / Sandro',s:[
       'Tischkarten drucken: grosse Teamnummer, Namen mit Personennummer, Team-Adresse',
-      'Moderationsdrehbücher: All-in-One, Elena, Lars, Sandro',
+      'Moderationsdrehbücher (Word) gegenlesen: Gesamtablauf, Elena, Sandro',
       'Zusammenfassung aller Schätzfragen mit Lösung und Fun Facts (für Elena / Sandro)',
       'Schätz-Börse: Frage 8 («Twelve Days of Christmas») in der Regie unter «Vorbereitung» ersetzen',
-      'finale.json: Publikums-Fragen und Preise eintragen · Bilder der Produkte hochladen',
+      'finale.json: eigene Publikums-Fragen eintragen (Preisschätzen mit 4 Produkten ist drin)',
       'finale_plan.png hochladen (Tische auf einer Höhe, Linie für den Becher-Flip)',
-      'Sound: jingle.mp3, pause.wav, lift.wav auf GitHub',
       'Material: Büroklammern (mind. 50 pro Team, Empfang fragen), Papier, Klebeband, Malerband, Schere, Massband, Becher, Schreibmaterial, Stifte für die Papierflieger',
       'Apéro einkaufen',
       'Regie-Passwort (REGIE_KEY) bei Render ändern – danach Leinwand-Link neu aus «Teams & Links» kopieren',
+      'Kompletter Testlauf auf dem echten Beamer-Laptop (Opener, Intros, Auflösungen, Rangliste flüssig?)',
       W('Letzter Upload auf GitHub spätestens vor dem Technik-Check')]},
     {id:'t1430',z:'14:30',t:'Technik-Check',w:'Lars',s:[
       'Render: Service ist <b>Live</b>. '+W('Ab jetzt nichts mehr hochladen'),
       'Sicherung → «Alles zurücksetzen» (Testdaten weg), dann Tischplan unter «Teams & Tischplan» einfügen',
-      'Leinwand-Laptop per Bluetooth mit den Boxen verbinden · Leinwand-Link öffnen · <b>einmal auf die Leinwand klicken</b> · «🔊 Ton testen»',
+      'Spannung zurücksetzen (Ranglisten-Vergleich aus den Tests löschen) '+AK('drama_reset','Spannung zurücksetzen'),
+      '✨ Show-Panel: «↺ Zurücksetzen» (Intros laufen wieder) und «🥁 Effekt-Test»',
+      'Leinwand-Laptop per Bluetooth mit den Boxen verbinden · Leinwand-Link öffnen · <b>einmal auf die Leinwand klicken</b>',
+      T('Ton-Leiste')+' «Signal testen» und kurz «▶ Jingle» · Musik auf «Auto»',
       'Regeln prüfen: Millionär nur 50:50, Bedenkzeit 20 · 20 · 40 · 40 · 40 · 60 · 60 · 60',
-      'Hotspot für Regie- und Leinwand-Laptop läuft · Anmeldung ist offen'],},
+      'Hotspot für Regie- und Leinwand-Laptop läuft · Anmeldung ist offen']},
     {id:'t1500',z:'15:00',t:'Einlass',w:'Lars',s:[
       'Leinwand: Tischplan – <b>nur die Captains</b> loggen ein',
       'In «Teams & Tischplan» zählen: <b>x von 8 angemeldet</b> (inkl. Teamname)',
-      'Falsche Nummer erwischt → bei dem Team «Login zurücksetzen»'],},
-    {id:'t1515',z:'15:15',t:'Begrüssung',w:'Elena',s:[
-      'Jingle abspielen, dann übernimmt Elena',
-      'Was machen wir am Nachmittag? Programm zeigen, im Programm «Jetzt» klicken',
+      'Falsche Nummer erwischt → bei dem Team «Login zurücksetzen»']},
+    {id:'t1515',z:'15:15',t:'Begrüssung (ca. 10 Min.)',w:'Elena',s:[
+      'Ca. 15:10 Musik aus · «Bitte setzt euch» · Licht dimmen (wenn möglich)',
+      '✨ Show-Panel: <b>▶ Show starten</b> – Opener mit Jingle (ca. 15 s), endet auf «Willkommen»',
+      'Elena begrüsst · Programm zeigen, im Programm «Jetzt» klicken',
       'Captains alle angemeldet, inkl. Teamname? Dann <b>Anmeldung schliessen</b>',
       SA('Elena: «Über den Nachmittag verteilt gibt es 6 Hinweise, wo wir heute Abend essen. Jedes Team hat nur einen einzigen Tipp – auf dem Laptop. Wer zuerst richtig liegt, bekommt am meisten Punkte. Tipps sind möglich bis zum Ende der Bau-Challenge.»'),
-      'Banner '+H('Hinweis 1')+' → Jetzt zeigen'],},
+      'Banner '+H('Hinweis 1')+' → Jetzt zeigen']},
     {id:'t1525',z:'15:25',t:'Spiel 1 · Schätz-Börse',w:'Elena teasert, Sandro erklärt, Lars',s:[
-      'Reiter Schätz-Börse: «Erklärung Schätz-Börse zeigen»',
+      'Reiter Schätz-Börse: «Erklärung Schätz-Börse zeigen» – beim ersten Mal läuft automatisch das Intro (ca. 3 s)',
       'Pro Frage: ▶ Frage zeigen → Teams loggen ein (schliesst automatisch, wenn alle drin sind) → Auflösen → Nächste Frage',
-      'Am Ende: Rangliste Schätz-Börse zeigen',
-      'Banner '+H('Hinweis 2')+' → Jetzt zeigen'],},
+      'Auflösung mit Spannung (ca. 5 s): Tipps fliegen auf den Zahlenstrahl, Trommelwirbel, dann fällt die Lösung – erst danach weiter',
+      'Am Ende: Rangliste Schätz-Börse zeigen (baut sich vom letzten zum ersten Platz auf)',
+      'Banner '+H('Hinweis 2')+' → Jetzt zeigen',
+      SA('Wenn es knapp wird: 7 statt 8 Fragen spielen (spart ca. 1½ Min.)')]},
     {id:'t1543',z:'15:43',t:'Spiel 2 · Perfekte Minute',w:'Elena teasert, Sandro erklärt, Lars startet',s:[
-      'Erklärung Perfekte Minute zeigen · '+SA('wer spielt, wird ausgelost'),
-      'Pro Challenge: zeigen → 🎲 Nummern ziehen → ▶ Countdown (Lars) → Schiedsrichter tragen auf dem Laptop des geprüften Teams ein → Auswerten',
-      'Büroklammer-Kette · Papierflieger (90 s, Teamnummer oder -name auf den Flieger schreiben) · 60 Sekunden schätzen',
+      'Erklärung Perfekte Minute zeigen (Intro) · '+SA('wer spielt, wird ausgelost'),
+      'Pro Challenge: «Challenge erklären» → 🎲 «Nummern ziehen» → ▶ «Timer starten» → Schiedsrichter tragen auf dem Laptop des geprüften Teams ein → Auswerten',
+      'Büroklammer-Kette (60 s, Liftmusik läuft automatisch) · Papierflieger (90 s, Teamnummer auf den Flieger) · 60 Sekunden schätzen',
       '«60 Sekunden schätzen»: Person geht zum Nachbartisch, Augen zu · ▶ Start (Ton) · der Tisch tippt «hat sich gesetzt»',
-      'Danach: Rangliste <b>Gesamt</b> zeigen (letztes Mal öffentlich)',
+      'Nach der 3. Challenge: «Ergebnis Perfekte Minute zeigen»',
+      'Rangliste <b>Gesamt</b> zeigen (letztes Mal öffentlich) – mit Überholmanövern: erst wachsen die Punkte, dann ziehen die Teams an ihren Platz',
       'Banner '+H('Hinweis 3')+' → Jetzt zeigen',
-      'Reiter Rangliste: Schalter <b>«Stand ab jetzt verdecken»</b> einschalten'],},
-    {id:'t1600',z:'16:00',t:'Pause',w:'Lars',s:['Pause-Folie mit Countdown '+FO('pause','Pause 6 Min.',6)],},
-    {id:'t1606',z:'16:06',t:'Spiel 3 · Millionär',w:'Elena teasert, Sandro erklärt, Lars',s:[
-      'Erklärung Millionär zeigen → Banner '+H('Hinweis 4')+' → Jetzt zeigen',
+      'Reiter Rangliste: Schalter <b>«Stand ab jetzt verdecken»</b> einschalten']},
+    {id:'t1600',z:'16:00',t:'Pause (10 Min.)',w:'Lars',s:['Pause-Folie mit Countdown, Pausenmusik läuft automatisch '+FO('pause','Pause 10 Min.',10)]},
+    {id:'t1610',z:'16:10',t:'Spiel 3 · Millionär',w:'Elena teasert, Sandro erklärt, Lars',s:[
+      'Erklärung Millionär zeigen (Intro) → Banner '+H('Hinweis 4')+' → Jetzt zeigen',
       SA('Sandro: «Wer eine Frage falsch beantwortet, spielt im Schattenmodus weiter: pro richtige Antwort noch einen Punkt, aber nicht mehr die volle Punktzahl.»'),
-      'Pro Frage: Frage zeigen («Es geht um … Punkte») → Auflösen → Weiter · nur 50:50-Joker',
+      'Pro Frage: Frage zeigen («Es geht um … Punkte») → Teams loggen ein → Auflösen (Scheinwerfer + Trommelwirbel, ca. 3 s) → Weiter · nur 50:50-Joker',
       'Fällt ein Laptop aus: Antwort für das Team in der Regie eintragen',
-      'Am Ende: Banner '+H('Hinweis 5')+' → Jetzt zeigen'],},
-    {id:'t1621',z:'16:21',t:'Spiel 4 · Bau-Challenge',w:'Elena teasert, Sandro erklärt, Lars',s:[
-      'Erklärung Bau-Challenge zeigen → Banner '+H('Hinweis 6')+' → Jetzt zeigen',
+      'Am Ende: Banner '+H('Hinweis 5')+' → Jetzt zeigen']},
+    {id:'t1625',z:'16:25',t:'Spiel 4 · Bau-Challenge',w:'Elena teasert, Sandro erklärt, Lars',s:[
+      'Erklärung Bau-Challenge zeigen (Intro) → Banner '+H('Hinweis 6')+' → Jetzt zeigen',
       SA('Elena: «Letzte Chance für euren Ort-Tipp – bis die Bau-Challenge ausgewertet ist!»'),
-      'Start: 1 Min. Planung, danach 10 Min. Bauen · Ton am Schluss',
+      'Start: 1 Min. Planung, danach automatisch 10 Min. Bauen · Signal am Schluss',
       'Sandro misst, Lars trägt die Höhe in cm ein (eingestürzt = 0)',
-      'Auswerten = Enthüllung der Top 3 · '+W('damit sind die Ort-Tipps geschlossen')],},
-    {id:'t1641',z:'16:41',t:'Auflösung Dinner-Ort',w:'Elena / Lars',s:[
+      'Auswerten = Enthüllung der Top 3 · '+W('damit sind die Ort-Tipps geschlossen')]},
+    {id:'t1645',z:'16:45',t:'Auflösung Dinner-Ort',w:'Elena / Lars',s:[
       'Folien-Leiste: Ort-Tipps prüfen, falls nötig mit ✓ / ✗ korrigieren',
-      'Folien: «Wo essen wir?» (Publikum rät) → 🎉 Auflösung → «Wer wusste es?» → «Wege»'],},
-    {id:'t1647',z:'16:47',t:'Bekanntgabe Finalteams',w:'Elena / Lars',s:[
+      'Folien: «Wo essen wir?» (Publikum rät) → 🎉 Auflösung → «Wer wusste es?» → «Wege»']},
+    {id:'t1651',z:'16:51',t:'Bekanntgabe Finalteams',w:'Elena / Lars',s:[
       'Reiter Finale: Vorschlag Top 3 prüfen (Ort-Tipp-Punkte sind dabei · Warnung bei Gleichstand um Platz 3)',
-      '<b>Finalteams bestätigen</b> – die Leinwand zeigt die 3 Finalteams'],},
-    {id:'t1649',z:'16:49',t:'Pause / Umbau (10 Min.)',w:'Team Umbau',s:[
+      '<b>Finalteams bestätigen</b> – die Leinwand zeigt die 3 Finalteams']},
+    {id:'t1653',z:'16:53',t:'Pause / Umbau (10 Min.)',w:'Team Umbau',s:[
       'Pause-Folie mit Countdown und Finalplan '+FO('pause','Pause + Finalplan 10 Min.',10,true),
       'Alle helfen beim Umbau nach Plan · Finalteams zu den Inseln, Publikum auf die Stühle',
-      'Danach '+FO('apero','Apéro offen')],},
-    {id:'t1659',z:'16:59',t:'Finale',w:'Elena / Sandro / Lars',s:[
-      'Becher-Flip: zeigen → ▶ Start (Ton) → «Team X im Ziel» in Reihenfolge · bei Gleichstand entscheidet Sandro',
-      'Publikums-Tipp (4 Fragen): Abstimmung öffnen (QR-Code) → Tipps zeigen → Resultat zeigen',
-      'Preisschätzen: Tippen öffnen → Einsätze und Tipps aufdecken → Preis zeigen',
-      W('Stand bleibt geheim')+' – nicht auf die Leinwand'],},
-    {id:'t1720',z:'~17:20',t:'Abschluss',w:'Elena',s:['Folie «Abschluss» '+FO('abschluss','Abschluss'),SA('Elena: «Wer gewonnen hat, erfahrt ihr heute Abend beim Dinner. Jetzt: Apéro geniessen!»')],},
+      'Danach '+FO('apero','Apéro offen')]},
+    {id:'t1703',z:'17:03',t:'Finale',w:'Elena / Sandro / Lars',s:[
+      'Intro Finale läuft beim ersten Klick auf «Erklärung Finale» bzw. beim Start automatisch',
+      'Becher-Flip: zeigen → ▶ Start (Startsignal) → «Team X im Ziel» in Reihenfolge · bei Gleichstand entscheidet Sandro',
+      'Publikums-Tipp (4 Fragen, je 40 s): Abstimmung öffnen (QR-Code) → Tipps zeigen → Resultat zeigen',
+      'Preisschätzen (4 Runden, je 45 s): Tippen öffnen → Einsätze und Tipps aufdecken → Preis zeigen',
+      T('Ton-Leiste')+' «+15 s», wenn ein Timer zu kurz ist',
+      W('Stand bleibt geheim')+' – nicht auf die Leinwand']},
+    {id:'t1726',z:'~17:26',t:'Abschluss',w:'Elena',s:['Folie «Abschluss» '+FO('abschluss','Abschluss'),SA('Elena: «Wer gewonnen hat, erfahrt ihr heute Abend beim Dinner. Jetzt: Apéro geniessen!»')]},
     {id:'t1730',z:'17:30',t:'Apéro',w:'',s:['Falls früher fertig: Apéro ab 17:15',
-      'Regie-Laptop: <b>gleicher Browser, Regie offen lassen</b> · '+W('nichts hochladen')],},
-    {id:'t1800',z:'18:00',t:'Aufbruch',w:'Lars',s:['Regie-Laptop mitnehmen (gleicher Browser) · Leinwand-Link griffbereit'],},
+      'Regie-Laptop: <b>gleicher Browser, Regie offen lassen</b> · '+W('nichts hochladen')]},
+    {id:'t1800',z:'18:00',t:'Aufbruch',w:'Lars',s:['Regie-Laptop mitnehmen (gleicher Browser) · Leinwand-Link griffbereit']},
     {id:'dinner',z:'Dinner',t:'Siegerehrung (zwischen Hauptgang und Dessert)',w:'Head ofs / Lars',s:[
-      'Sky Lounge: Beamer-Laptop mit Internet (WLAN oder Hotspot), Leinwand-Link öffnen',
-      'Regie → Finale → Siegerehrung: Schritte 0 bis 4 (4 bis 8 · Platz 3 · Platz 2 · 🏆 Platz 1)'],}
+      'Sky Lounge: Beamer-Laptop mit Internet (WLAN oder Hotspot), Leinwand-Link öffnen, einmal auf die Leinwand klicken (Ton)',
+      'Regie → Finale → Siegerehrung: Schritte 0 bis 4 (4 bis 8 · Platz 3 · Platz 2 · 🏆 Platz 1)']}
   ];
+
+  /* ---------- Mein Drehbuch (Lars): Stichwort und Klicks der Reihe nach */
+  const DREHBUCH=[
+    {id:'d1430',z:'14:30',t:'Technik-Check',st:'Bevor die ersten Leute kommen.',k:[
+      'Render <b>Live</b> · '+W('ab jetzt nichts hochladen'),
+      'Sicherung → <b>Alles zurücksetzen</b> · Tischplan einfügen',
+      AK('drama_reset','Spannung zurücksetzen')+' · ✨ Show-Panel <b>↺ Zurücksetzen</b> · <b>🥁 Effekt-Test</b>',
+      'Leinwand öffnen, <b>einmal draufklicken</b> · '+T('Ton-Leiste')+' <b>Signal testen</b>, kurz <b>▶ Jingle</b>, Musik <b>Auto</b>',
+      'Leinwand: <b>Tischplan</b> · Anmeldung offen']},
+    {id:'d1500',z:'15:00',t:'Einlass',st:'Leute kommen rein.',k:[
+      'Teams & Tischplan: zählen, bis <b>8 von 8</b> mit Teamnamen angemeldet sind',
+      'Falsche Nummer → <b>Login zurücksetzen</b>']},
+    {id:'d1515',z:'15:15',t:'Show-Start und Begrüssung',st:'Musik aus, «Bitte setzt euch».',k:[
+      '✨ Show-Panel <b>▶ Show starten</b> (Opener + Jingle, ca. 15 s)',
+      'Elena redet · Abend & Leinwand: <b>Programm</b> → bei «Begrüssung» <b>Jetzt</b>',
+      'Alle 8 drin → Teams & Tischplan: <b>Anmeldung schliessen</b>',
+      'Banner '+H('Hinweis 1')+' → <b>Jetzt zeigen</b> (nach Elenas Ort-Tipp-Erklärung)']},
+    {id:'d1525',z:'15:25',t:'Spiel 1 · Schätz-Börse',st:'Elena: «Spiel 1 – die Schätz-Börse!»',k:[
+      'Reiter Schätz-Börse: <b>Erklärung zeigen</b> (Intro läuft automatisch) · Sandro erklärt',
+      'Pro Frage: <b>▶ Frage zeigen</b> → warten (schliesst automatisch) → <b>Auflösen</b> → ca. 5 s Spannung abwarten → <b>Nächste Frage</b>',
+      'Ende: Rangliste → <b>Schätz-Börse</b> zeigen',
+      'Banner '+H('Hinweis 2')+' → <b>Jetzt zeigen</b>']},
+    {id:'d1543',z:'15:43',t:'Spiel 2 · Perfekte Minute',st:'Elena: «Spiel 2 – die Perfekte Minute!»',k:[
+      'Reiter Perfekte Minute: <b>Erklärung zeigen</b> (Intro) · Sandro erklärt',
+      'Pro Challenge: <b>1 Challenge erklären</b> → <b>2 🎲 Nummern ziehen</b> → <b>3 ▶ Timer starten</b> → Einträge prüfen → <b>Auswerten</b>',
+      'Kette: Liftmusik kommt von selbst · Flieger: Ansage «Teamnummer auf den Flieger»',
+      '60 Sekunden: auf Sandros Zeichen <b>▶ Start</b> – Tische tippen «hat sich gesetzt»',
+      'Nach der 3. Challenge: <b>Ergebnis Perfekte Minute zeigen</b>',
+      'Rangliste → <b>Gesamt</b> zeigen (Überholmanöver, ca. 6 s laufen lassen)',
+      'Banner '+H('Hinweis 3')+' → <b>Jetzt zeigen</b> · Rangliste: <b>Stand ab jetzt verdecken</b>']},
+    {id:'d1600',z:'16:00',t:'Pause',st:'Elena: «10 Minuten Pause!»',k:[FO('pause','Pause 10 Min.',10)+' · Pausenmusik kommt von selbst']},
+    {id:'d1610',z:'16:10',t:'Spiel 3 · Millionär',st:'Elena: «Spiel 3 – Wer wird Millionär!»',k:[
+      'Reiter Millionär: <b>Erklärung zeigen</b> (Intro) · Banner '+H('Hinweis 4')+' → <b>Jetzt zeigen</b>',
+      'Pro Frage: <b>Frage zeigen</b> → warten bis alle eingeloggt → <b>Auflösen</b> → ca. 3 s Spannung abwarten → <b>Weiter</b>',
+      'Laptop aus? Antwort für das Team in der Regie eintragen',
+      'Ende: Banner '+H('Hinweis 5')+' → <b>Jetzt zeigen</b>']},
+    {id:'d1625',z:'16:25',t:'Spiel 4 · Bau-Challenge',st:'Elena: «Spiel 4 – die Bau-Challenge!»',k:[
+      'Reiter Bau-Challenge: <b>Erklärung zeigen</b> (Intro) · Banner '+H('Hinweis 6')+' → <b>Jetzt zeigen</b>',
+      '<b>▶ Start</b> (1 Min. Planung, dann 10 Min. Bauen automatisch) · Signal am Schluss',
+      'Sandro misst → Höhen in cm eintragen (eingestürzt = 0) → <b>Auswerten</b> (Top 3)']},
+    {id:'d1645',z:'16:45',t:'Dinner-Ort',st:'Elena: «Wo essen wir heute Abend?»',k:[
+      'Folien-Leiste: Ort-Tipps prüfen (✓ / ✗)',
+      FO('raten','Wo essen wir?')+' → '+FO('ort','🎉 Auflösung')+' → '+FO('tipps','Wer wusste es?')+' → '+FO('wege','Wege')]},
+    {id:'d1651',z:'16:51',t:'Finalteams',st:'Elena: «Wer steht im Finale?»',k:[
+      'Reiter Finale: Vorschlag prüfen → <b>Finalteams bestätigen</b>']},
+    {id:'d1653',z:'16:53',t:'Umbau',st:'Elena: «10 Minuten Umbau – alle helfen!»',k:[
+      FO('pause','Pause + Finalplan 10 Min.',10,true),'Danach '+FO('apero','Apéro offen')]},
+    {id:'d1703',z:'17:03',t:'Finale',st:'Elena: «Das Finale!»',k:[
+      'Becher-Flip: <b>zeigen</b> → <b>▶ Start</b> → «Team X im Ziel» in Reihenfolge',
+      'Publikums-Tipp: pro Frage <b>Abstimmung öffnen</b> (40 s) → <b>Tipps zeigen</b> → <b>Resultat zeigen</b>',
+      'Preisschätzen: pro Runde <b>Tippen öffnen</b> (45 s) → <b>Aufdecken</b> → <b>Preis zeigen</b>',
+      T('Ton-Leiste')+' <b>+15 s</b> bei Bedarf · '+W('Stand nie auf die Leinwand')]},
+    {id:'d1726',z:'~17:26',t:'Abschluss',st:'Elena verabschiedet.',k:[FO('abschluss','Abschluss')+' · Ton-Leiste Musik nach Wunsch',
+      W('Regie-Laptop: gleicher Browser, nichts hochladen')]},
+    {id:'ddinner',z:'Dinner',t:'Siegerehrung',st:'Zwischen Hauptgang und Dessert, Head ofs übernehmen.',k:[
+      'Leinwand-Link am Beamer öffnen, einmal draufklicken',
+      'Reiter Finale → Siegerehrung: Schritte <b>0 → 4</b> im Takt der Head ofs']}
+  ];
+
   const PUNKTE=[['Schätz-Börse','automatisch – Teams loggen auf dem Laptop ein'],['Perfekte Minute','automatisch – Schiedsrichter tragen auf dem Laptop ein'],
     ['Millionär','automatisch – Teams loggen ein'],['Bau-Challenge','Lars trägt die cm ein, Rangpunkte rechnet das System'],
     ['Ort-Tipp','automatisch nach der Bau-Challenge (6, 5, 4 … nach Reihenfolge der richtigen Tipps) – zählt für die Finalteams'],
     ['Finale','Lars klickt Becher-Flip, Publikums-Tipp und Preisschätzen in der Regie an'],
     ['Von Hand','nur <b>Punkte → Korrektur</b> (z. B. Strafpunkte). Spalte «Finale» nur, wenn das digitale Finale ausfällt – sonst doppelt!']];
-  const NOT=[['Team-Laptop fällt aus','Antwort in der Regie für das Team eintragen – oder Captain meldet sich mit dem Handy (Mobilnetz) an: Nummer wählen, zweimal tippen'],
-    ['Kein Ton','Bluetooth-Box prüfen, einmal auf die Leinwand klicken, «🔊 Ton testen» · sonst ruft Elena «Start»'],
-    ['Server neu gestartet','Oben in der Regie «Jetzt wiederherstellen»'],
-    ['Banner kommt nicht','Hinweis in der Folien-Leiste (unten links) anklicken'],
-    ['Folie geht nicht','«Text …» auf der Leinwand zeigen'],
-    ['Finale geht nicht','Punkte unter Punkte → Finale von Hand eintragen und notieren'],
-    ['Team-Laptop zeigt alten Stand','Seite neu laden – das Team bleibt angemeldet']];
+  function notfaelle(){
+    const d=(typeof S!=='undefined'&&S&&S.drama)||null;
+    const status=d?`<span class="rd-status ${d.an===false?'aus':'an'}">${d.an===false?'aus':'an'}</span> `:'';
+    return [['Team-Laptop fällt aus','Antwort in der Regie für das Team eintragen – oder Captain meldet sich mit dem Handy (Mobilnetz) an: Nummer wählen, zweimal tippen'],
+      ['Kein Ton','Bluetooth-Box prüfen, einmal auf die Leinwand klicken, '+T('Ton-Leiste')+' «Signal testen» · sonst ruft Elena «Start»'],
+      ['Musik läuft weiter','Ton-Leiste: Musik «Aus», danach wieder «Auto»'],
+      ['Timer im Finale zu kurz','Ton-Leiste: «+15 s»'],
+      ['Effekte ruckeln oder stören',status+'Spannungs-Effekte (Auflösungen, Rangliste) '+AK('drama_an','Effekte aus',{an:false},true)+AK('drama_an','Effekte an',{an:true})+' · Show-Panel: Intros/Countdown aus'],
+      ['Rangliste zeigt komische Überholmanöver','Vergleich stammt noch aus einem Test '+AK('drama_reset','Spannung zurücksetzen')],
+      ['Server neu gestartet','Oben in der Regie «Jetzt wiederherstellen»'],
+      ['Banner kommt nicht','Hinweis in der Folien-Leiste (unten links) anklicken'],
+      ['Folie geht nicht','«Text …» auf der Leinwand zeigen'],
+      ['Finale geht nicht','Punkte unter Punkte → Finale von Hand eintragen und notieren'],
+      ['Team-Laptop zeigt alten Stand','Seite neu laden – das Team bleibt angemeldet'],
+      ['Es wird knapp','Schätz-Börse 7 statt 8 Fragen · Pausen kürzer (Countdown einfach früher beenden)']];
+  }
 
   let haken={}; try{ haken=JSON.parse(localStorage.getItem('rundownHaken')||'{}')||{}; }catch(e){}
   let ansicht=localStorage.getItem('rundownAnsicht')||'ablauf';
+  if(!['ablauf','drehbuch','punkte','not'].includes(ansicht)) ansicht='ablauf';
   const knopf=document.createElement('button'); knopf.id='rd-knopf'; knopf.textContent='📋 Rundown'; document.body.appendChild(knopf);
   const panel=document.createElement('div'); panel.id='rd-panel'; document.body.appendChild(panel);
   knopf.onclick=()=>{ panel.classList.toggle('offen'); zeichne(); };
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') panel.classList.remove('offen'); });
 
   function minuten(z){ const m=/(\d{1,2}):(\d{2})/.exec(z||''); return m?(+m[1])*60+(+m[2]):null; }
-  function jetztId(){
+  function jetztId(liste){
     const d=new Date(), n=d.getHours()*60+d.getMinutes(); let id=null;
-    for(const b of BLOECKE){ const m=minuten(b.z); if(m!=null&&m<=n) id=b.id; }
     if(n>minuten('18:30')||n<minuten('14:00')) return null;
+    for(const b of liste){ const m=minuten(b.z); if(m!=null&&m<=n) id=b.id; }
     return id;
   }
-  function ablaufHTML(druck){
-    const jid=druck?null:jetztId();
-    return BLOECKE.map(b=>{
-      const alle=b.s.length&&b.s.every((_,i)=>haken[b.id+'_'+i]);
-      return `<div class="rd-block ${b.id===jid?'jetzt':''} ${alle&&!druck?'fertig':''}"><div class="rd-bk"><span class="z">${b.z}</span><span class="t">${b.t}</span>${b.id===jid?'<span class="j">Jetzt</span>':''}<span class="w">${b.w}</span></div>
-        <ul class="rd-sch">${b.s.map((s,i)=>{ const k=b.id+'_'+i, ok=!!haken[k];
-          return `<li class="${ok&&!druck?'ok':''}">${druck?'<span style="width:14px;height:14px;border:1.5px solid #888;border-radius:3px;display:inline-block;flex:0 0 auto;margin-top:2px"></span>':`<input type="checkbox" data-k="${k}" ${ok?'checked':''}>`}<span>${s}</span></li>`; }).join('')}</ul></div>`; }).join('');
+  function blockHTML(b,schritte,jid,druck,stich){
+    const alle=schritte.length&&schritte.every((_,i)=>haken[b.id+'_'+i]);
+    return `<div class="rd-block ${b.id===jid?'jetzt':''} ${alle&&!druck?'fertig':''}"><div class="rd-bk"><span class="z">${b.z}</span><span class="t">${b.t}</span>${b.id===jid?'<span class="j">Jetzt</span>':''}<span class="w">${b.w||''}</span></div>
+      ${stich?`<div class="rd-stich"><b>Stichwort:</b> ${stich}</div>`:''}
+      <ul class="rd-sch">${schritte.map((s,i)=>{ const k=b.id+'_'+i, ok=!!haken[k];
+        return `<li class="${ok&&!druck?'ok':''}">${druck?'<span style="width:14px;height:14px;border:1.5px solid #888;border-radius:3px;display:inline-block;flex:0 0 auto;margin-top:2px"></span>':`<input type="checkbox" data-k="${k}" ${ok?'checked':''}>`}<span>${s}</span></li>`; }).join('')}</ul></div>`;
   }
+  function ablaufHTML(druck){ const jid=druck?null:jetztId(BLOECKE); return BLOECKE.map(b=>blockHTML(b,b.s,jid,druck)).join(''); }
+  function drehbuchHTML(druck){ const jid=druck?null:jetztId(DREHBUCH);
+    return `<p class="rd-info">Dein Ablauf als Regie: pro Block das Stichwort und deine Klicks der Reihe nach. Fett = Knopf in der Regie, ${T('Ton-Leiste')} = unten in der Mitte, gelb = Hinweis-Banner.</p>`
+      +DREHBUCH.map(b=>blockHTML(b,b.k,jid,druck,b.st)).join(''); }
   function tabHTML(rows,k1,k2){ return `<table class="rd-tab"><tr><th>${k1}</th><th>${k2}</th></tr>${rows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table>`; }
   function zeichne(){
     if(!panel.classList.contains('offen')) return;
     let inhalt='';
     if(ansicht==='ablauf') inhalt=ablaufHTML(false)+`<div class="rd-fuss"><button id="rd-reset">Häkchen zurücksetzen</button></div>`;
+    else if(ansicht==='drehbuch') inhalt=drehbuchHTML(false)+`<div class="rd-fuss"><button id="rd-reset">Häkchen zurücksetzen</button></div>`;
     else if(ansicht==='punkte') inhalt=`<h3 class="rd-h">Welche Punkte zählen wie?</h3>`+tabHTML(PUNKTE,'Spiel','So wird gezählt');
-    else inhalt=`<h3 class="rd-h">Wenn etwas schiefgeht</h3>`+tabHTML(NOT,'Problem','Lösung');
+    else inhalt=`<h3 class="rd-h">Wenn etwas schiefgeht</h3>`+tabHTML(notfaelle(),'Problem','Lösung');
     const scroll=panel.querySelector('.rd-inhalt'), y=scroll?scroll.scrollTop:0;
     panel.innerHTML=`<div class="rd-kopf"><b>📋 Rundown · 10.12.</b><button id="rd-druck">🖨 Drucken</button><button id="rd-zu">✕</button></div>
-      <div class="rd-tabs">${[['ablauf','Ablauf'],['punkte','Punkte'],['not','Notfälle']].map(([k,n])=>`<button class="${k===ansicht?'akt':''}" data-a="${k}">${n}</button>`).join('')}</div>
+      <div class="rd-tabs">${[['ablauf','Ablauf'],['drehbuch','Mein Drehbuch'],['punkte','Punkte'],['not','Notfälle']].map(([k,n])=>`<button class="${k===ansicht?'akt':''}" data-a="${k}">${n}</button>`).join('')}</div>
       <div class="rd-inhalt">${inhalt}</div>`;
     panel.querySelector('.rd-inhalt').scrollTop=y;
     panel.querySelector('#rd-zu').onclick=()=>panel.classList.remove('offen');
@@ -174,18 +267,26 @@
       localStorage.setItem('rundownHaken',JSON.stringify(haken)); zeichne(); });
     panel.querySelectorAll('button[data-folie]').forEach(b=>b.onclick=()=>{
       const d={id:b.dataset.folie}; if(b.dataset.min) d.min=+b.dataset.min; if(b.dataset.plan) d.plan=true;
+      if(['ort','tipps','wege'].includes(d.id)&&!confirm('Diese Folie verrät den Dinner-Ort. Jetzt zeigen?')) return;
       if(typeof aktion==='function') aktion('folie_zeigen',d); });
+    panel.querySelectorAll('button[data-ak]').forEach(b=>b.onclick=async()=>{
+      let d={}; try{ d=JSON.parse(b.dataset.b||'{}'); }catch(e){}
+      if(b.dataset.ak==='drama_reset'&&!confirm('Spannung zurücksetzen? Der nächste Gesamtstand baut sich dann neu auf (ohne Vergleich mit vorher).')) return;
+      if(typeof aktion==='function'){ const ok=await aktion(b.dataset.ak,d); if(ok!==false&&typeof toast==='function') toast(b.dataset.ak==='drama_reset'?'Spannung zurückgesetzt.':(d.an===false?'Effekte aus.':'Effekte an.')); }
+      setTimeout(zeichne,500); });
     const r=panel.querySelector('#rd-reset'); if(r) r.onclick=()=>{ if(!confirm('Alle Häkchen im Rundown zurücksetzen?')) return; haken={}; localStorage.setItem('rundownHaken','{}'); zeichne(); };
   }
   function drucken(){
     const css=Array.from(document.querySelectorAll('style')).map(s=>s.textContent).join('\n');
     const w=window.open('','_blank'); if(!w){ alert('Bitte Pop-ups für diese Seite erlauben.'); return; }
+    const nurDrehbuch=ansicht==='drehbuch';
+    const inhalt=nurDrehbuch
+      ? `<h1>Drehbuch Regie (Lars) · Weihnachts-Gala 10.12.</h1>${drehbuchHTML(true)}<h3 class="rd-h">Notfälle</h3>${tabHTML(notfaelle(),'Problem','Lösung')}`
+      : `<h1>Rundown Weihnachts-Gala · 10.12.</h1>${ablaufHTML(true)}<h3 class="rd-h">Punkte</h3>${tabHTML(PUNKTE,'Spiel','So wird gezählt')}<h3 class="rd-h">Notfälle</h3>${tabHTML(notfaelle(),'Problem','Lösung')}`;
     w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Rundown 10.12.</title><style>${css}
-      body{background:#fff;padding:18px;font-size:12px} .rd-block{break-inside:avoid} h1{font-size:18px;margin:0 0 10px} button.rd-a{display:none}</style></head><body>
-      <h1>Rundown Weihnachts-Gala · 10.12.</h1>${ablaufHTML(true)}<h3 class="rd-h">Punkte</h3>${tabHTML(PUNKTE,'Spiel','So wird gezählt')}
-      <h3 class="rd-h">Notfälle</h3>${tabHTML(NOT,'Problem','Lösung')}</body></html>`);
+      body{background:#fff;padding:18px;font-size:12px} .rd-block{break-inside:avoid} h1{font-size:18px;margin:0 0 10px} .rd-a{display:none}</style></head><body>${inhalt}</body></html>`);
     w.document.close(); setTimeout(()=>{ w.focus(); w.print(); },300);
   }
-  setInterval(()=>{ if(panel.classList.contains('offen')&&ansicht==='ablauf') zeichne(); },30000);
+  setInterval(()=>{ if(panel.classList.contains('offen')&&(ansicht==='ablauf'||ansicht==='drehbuch')) zeichne(); },30000);
 })();
 </script>
