@@ -1,0 +1,347 @@
+<style>
+/* ================= Show-Effekte (show.py) ================= */
+#sv{position:fixed;inset:0;z-index:60;display:none;overflow:hidden;pointer-events:none;color:#F5F7FF;
+  font-family:var(--schrift);-webkit-font-smoothing:antialiased;background:#00061C;opacity:1;transition:opacity 1.3s cubic-bezier(.22,1,.36,1)}
+#sv.an{display:block}
+#sv.weg{opacity:0}
+#sv.halb{background:rgba(0,6,28,.94)}
+#sv canvas{position:absolute;inset:0;width:100%;height:100%}
+#sv .sv-glow{position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 42%,rgba(73,166,233,.28),transparent 70%);opacity:0;transition:opacity 2s}
+#sv .sv-glow.an{opacity:1}
+/* Lichtstrahl */
+#sv .sv-beam{position:absolute;left:0;right:0;top:50%;height:.35vh;margin-top:-.175vh;transform:scaleX(0);transform-origin:50% 50%;
+  background:linear-gradient(90deg,transparent,rgba(73,166,233,.4) 18%,#E9F6FF 50%,rgba(73,166,233,.4) 82%,transparent);
+  box-shadow:0 0 2.4vh 1vh rgba(73,166,233,.55),0 0 9vh 3vh rgba(73,166,233,.25);opacity:0}
+#sv .sv-beam.an{animation:svBeam 1.9s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes svBeam{0%{transform:scaleX(0);opacity:0}25%{opacity:1}55%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1.05) scaleY(.3);opacity:0}}
+/* Logo (scharf, nach den Lichtpunkten) */
+#sv .sv-logo{position:absolute;left:50%;top:34%;height:24vh;transform:translate(-50%,-50%);opacity:0;transition:opacity 1.2s,transform 2.2s cubic-bezier(.22,1,.36,1);
+  filter:drop-shadow(0 0 4vh rgba(73,166,233,.55))}
+#sv .sv-logo.an{opacity:1}
+#sv .sv-logo.hoch{transform:translate(-50%,-62%) scale(.82)}
+/* Titel */
+#sv .sv-titel{position:absolute;left:0;right:0;top:56%;text-align:center;line-height:1}
+#sv .sv-kick{font-size:2.1vh;font-weight:700;letter-spacing:.5em;text-transform:uppercase;color:#49A6E9;opacity:0;transition:opacity 1s,letter-spacing 2.4s cubic-bezier(.22,1,.36,1)}
+#sv .sv-kick.an{opacity:1;letter-spacing:.32em}
+#sv .sv-gross{font-size:10.5vh;font-weight:800;letter-spacing:-.04em;margin-top:2.2vh;white-space:nowrap}
+#sv .sv-gross span{display:inline-block;opacity:0;transform:translateY(.35em) scale(.96);filter:blur(1.4vh);
+  background:linear-gradient(180deg,#FFFFFF 15%,#BFE2FF 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#sv .sv-gross span.an{animation:svBuchst .95s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes svBuchst{to{opacity:1;transform:none;filter:none}}
+#sv .sv-lead{font-size:3.6vh;font-weight:500;color:rgba(229,236,255,.8);margin-top:3vh;opacity:0;transform:translateY(1vh);transition:opacity 1.2s,transform 1.4s cubic-bezier(.22,1,.36,1)}
+#sv .sv-lead.an{opacity:1;transform:none}
+/* Lichtreflex quer über den Bildschirm */
+#sv .sv-flare{position:absolute;top:-30%;bottom:-30%;width:28vw;left:-40vw;transform:rotate(14deg);opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.18) 40%,rgba(233,246,255,.55) 50%,rgba(255,255,255,.18) 60%,transparent);mix-blend-mode:screen}
+#sv .sv-flare.an{animation:svFlare 1.6s cubic-bezier(.55,.06,.25,1) forwards}
+@keyframes svFlare{0%{left:-40vw;opacity:0}15%{opacity:1}100%{left:120vw;opacity:0}}
+
+/* ---------- Spiel-Intro ---------- */
+#sv .si-zahl{position:absolute;left:50%;top:44%;font-size:46vh;font-weight:900;letter-spacing:-.06em;line-height:1;transform:translate(-50%,-50%) scale(2.6);
+  opacity:0;filter:blur(3vh);background:linear-gradient(180deg,#FFFFFF 10%,#49A6E9 95%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:none}
+#sv .si-zahl.an{animation:siZahl .8s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes siZahl{to{transform:translate(-50%,-50%) scale(1);opacity:1;filter:none}}
+#sv .si-zahl.weg{transition:transform .8s cubic-bezier(.7,0,.84,0),opacity .7s;transform:translate(-50%,-50%) scale(1.12);opacity:0}
+#sv .si-halo{position:absolute;left:50%;top:44%;width:70vh;height:70vh;margin:-35vh 0 0 -35vh;border-radius:50%;
+  background:radial-gradient(circle,rgba(73,166,233,.5),transparent 62%);opacity:0;transform:scale(.4)}
+#sv .si-halo.an{animation:siHalo 1.3s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes siHalo{0%{opacity:0;transform:scale(.4)}35%{opacity:1}100%{opacity:.55;transform:scale(1.15)}}
+#sv .si-streak{position:absolute;left:-60vw;top:44%;width:60vw;height:1.2vh;margin-top:-.6vh;border-radius:999px;
+  background:linear-gradient(90deg,transparent,rgba(233,246,255,.9),transparent);box-shadow:0 0 3vh 1vh rgba(73,166,233,.6);opacity:0}
+#sv .si-streak.an{animation:siStreak .9s cubic-bezier(.55,.06,.25,1) forwards}
+@keyframes siStreak{0%{left:-60vw;opacity:0}20%{opacity:1}100%{left:110vw;opacity:0}}
+#sv .si-unten{position:absolute;left:0;right:0;top:73%;text-align:center}
+#sv .si-kick{font-size:2.2vh;font-weight:700;letter-spacing:.42em;text-transform:uppercase;color:#49A6E9;opacity:0;transform:translateY(1vh);transition:opacity .6s,transform .8s cubic-bezier(.22,1,.36,1)}
+#sv .si-kick.an{opacity:1;transform:none}
+#sv .si-titel{font-size:9vh;font-weight:800;letter-spacing:-.04em;margin-top:1.4vh;white-space:nowrap}
+#sv .si-titel span{display:inline-block;opacity:0;transform:translateX(-.6em);filter:blur(.8vh)}
+#sv .si-titel span.an{animation:siBuchst .5s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes siBuchst{to{opacity:1;transform:none;filter:none}}
+
+/* ---------- Siegerehrung ---------- */
+#sv .sg-spot{position:absolute;top:-20vh;width:70vh;height:150vh;margin-left:-35vh;transform-origin:50% 0;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(50% 60% at 50% 100%,rgba(255,240,200,.42),transparent 70%),linear-gradient(180deg,rgba(255,244,214,.0),rgba(255,244,214,.16));
+  clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);transition:opacity .6s}
+#sv .sg-spot.an{opacity:1}
+#sv .sg-spot.l{left:22%;animation:sgSchwenkL 2.2s ease-in-out infinite alternate}
+#sv .sg-spot.r{left:78%;animation:sgSchwenkR 2.2s ease-in-out infinite alternate}
+#sv.schnell .sg-spot.l,#sv.schnell .sg-spot.r{animation-duration:.9s}
+#sv.mitte .sg-spot.l{animation:none;transform:rotate(-17deg);transition:transform 1s cubic-bezier(.22,1,.36,1),opacity .6s}
+#sv.mitte .sg-spot.r{animation:none;transform:rotate(17deg);transition:transform 1s cubic-bezier(.22,1,.36,1),opacity .6s}
+@keyframes sgSchwenkL{0%{transform:rotate(-34deg)}100%{transform:rotate(22deg)}}
+@keyframes sgSchwenkR{0%{transform:rotate(34deg)}100%{transform:rotate(-22deg)}}
+#sv .sg-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#sv .sg-kick{font-size:2.4vh;font-weight:700;letter-spacing:.42em;text-transform:uppercase;color:#FFD60A;opacity:0;transition:opacity .8s}
+#sv .sg-kick.an{opacity:1}
+#sv .sg-frage{font-size:9vh;font-weight:800;letter-spacing:-.04em;margin-top:2vh;opacity:0;transform:scale(.94);transition:opacity .9s,transform 2.6s cubic-bezier(.22,1,.36,1)}
+#sv .sg-frage.an{opacity:1;transform:scale(1)}
+#sv .sg-blitz{position:absolute;inset:0;background:#fff;opacity:0}
+#sv .sg-blitz.an{animation:sgBlitz .9s ease-out forwards}
+@keyframes sgBlitz{0%{opacity:.95}100%{opacity:0}}
+#sv .sg-sieger{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0}
+#sv .sg-sieger.an{opacity:1}
+#sv .sg-pokal{font-size:13vh;line-height:1;transform:scale(.2) rotate(-12deg);opacity:0}
+#sv .sg-sieger.an .sg-pokal{animation:sgPokal 1.1s cubic-bezier(.34,1.56,.64,1) forwards}
+@keyframes sgPokal{to{transform:none;opacity:1}}
+#sv .sg-nr{margin-top:2vh;font-size:2.6vh;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#FFD60A;opacity:0}
+#sv .sg-sieger.an .sg-nr{animation:svBuchst .8s .35s cubic-bezier(.22,1,.36,1) forwards}
+#sv .sg-name{font-size:13vh;font-weight:900;letter-spacing:-.045em;line-height:1.02;margin-top:1vh;padding:0 4vw;max-width:94vw;overflow-wrap:anywhere;
+  background:linear-gradient(180deg,#FFF6C8 5%,#FFD60A 55%,#F0A800 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 3.4vh rgba(255,214,10,.55));opacity:0;transform:scale(.7)}
+#sv .sg-sieger.an .sg-name{animation:sgName 1.2s .25s cubic-bezier(.16,1,.3,1) forwards,sgGluehen 2.4s 1.5s ease-in-out infinite}
+@keyframes sgName{to{opacity:1;transform:none}}
+@keyframes sgGluehen{0%,100%{filter:drop-shadow(0 0 3vh rgba(255,214,10,.45))}50%{filter:drop-shadow(0 0 7vh rgba(255,214,10,.95))}}
+#sv .sg-pers{margin-top:2.4vh;font-size:2.4vh;color:rgba(229,236,255,.75);max-width:80vw;line-height:1.4;opacity:0}
+#sv .sg-sieger.an .sg-pers{animation:svBuchst 1s .9s cubic-bezier(.22,1,.36,1) forwards}
+
+/* ---------- Konfetti-Sturm (eigene Ebene, bleibt nach dem Overlay) ---------- */
+#sv-fx{position:fixed;inset:0;width:100%;height:100%;z-index:61;pointer-events:none;display:none}
+
+/* ---------- Countdown-Spannung ---------- */
+#sv-puls{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;
+  box-shadow:inset 0 0 0 .5vh rgba(221,11,26,.9),inset 0 0 14vh 2vh rgba(221,11,26,.55)}
+#sv-puls.an{animation:svPuls 1s ease-out}
+#sv-puls.an.hart{animation:svPulsHart 1s ease-out}
+@keyframes svPuls{0%{opacity:.85}100%{opacity:0}}
+@keyframes svPulsHart{0%{opacity:1}100%{opacity:.08}}
+@media (prefers-reduced-motion:reduce){#sv *{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+<div id="sv"></div><canvas id="sv-fx"></canvas><div id="sv-puls"></div>
+<script>
+/* Show-Effekte auf der Leinwand: Opener, Spiel-Intros, Countdown-Spannung, Siegerehrung.
+   Läuft komplett im Browser. Fehler hier dürfen die Leinwand nie stören – darum überall try/catch. */
+(function(){
+  const ov=document.getElementById('sv'), fx=document.getElementById('sv-fx'), puls=document.getElementById('sv-puls');
+  const BLAU='#49A6E9', ROT='#DD0B1A', GOLD='#FFD60A';
+  let laeuft=null, timeouts=[], raf=0;
+  function e2(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function spaeter(fn,ms){ const t=setTimeout(()=>{ try{ fn(); }catch(e){ console.error(e); } },ms); timeouts.push(t); return t; }
+  function q(sel){ return ov.querySelector(sel); }
+  function an(sel){ const el=q(sel); if(el) el.classList.add('an'); return el; }
+  function buchstaben(text,cls){ return [...String(text)].map(ch=>ch===' '?'<span class="'+(cls||'')+'">&nbsp;</span>':'<span class="'+(cls||'')+'">'+e2(ch)+'</span>').join(''); }
+  function buchstabenAn(sel,start,abstand){ ov.querySelectorAll(sel+' span').forEach((s,i)=>spaeter(()=>s.classList.add('an'),start+i*abstand)); }
+  function beenden(sofort){
+    timeouts.forEach(clearTimeout); timeouts=[]; cancelAnimationFrame(raf);
+    if(sofort){ ov.className=''; ov.innerHTML=''; laeuft=null; return; }
+    ov.classList.add('weg');
+    const t=setTimeout(()=>{ ov.className=''; ov.innerHTML=''; laeuft=null; },1350); timeouts.push(t);
+  }
+  function starten(art,klasse){ beenden(true); laeuft=art; ov.innerHTML=''; ov.className='an '+(klasse||''); }
+
+  /* ================= Ton (eigener AudioContext; wird beim ersten Klick auf die Leinwand freigegeben) ================= */
+  let AC=null, NB=null;
+  function ac(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch(e){} return AC; }
+  ['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,ac,{capture:true,passive:true}));
+  function rauschen(c){ if(NB&&NB.sampleRate===c.sampleRate) return NB; const n=Math.floor(c.sampleRate*2.5), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return NB=b; }
+  function ziel(c,vol){ const g=c.createGain(); g.gain.value=vol; g.connect(c.destination); return g; }
+  function whoosh(t,dur,vol){ const c=ac(); if(!c||c.state!=='running') return; t=c.currentTime+t;
+    const n=c.createBufferSource(); n.buffer=rauschen(c); const f=c.createBiquadFilter(); f.type='bandpass'; f.Q.value=.9;
+    f.frequency.setValueAtTime(250,t); f.frequency.exponentialRampToValueAtTime(4200,t+dur*.85);
+    const g=c.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+dur*.8); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    n.connect(f); f.connect(g); g.connect(c.destination); n.start(t,Math.random()); n.stop(t+dur+.05); }
+  function schlag(t,vol){ const c=ac(); if(!c||c.state!=='running') return; t=c.currentTime+t;
+    const o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.setValueAtTime(120,t); o.frequency.exponentialRampToValueAtTime(34,t+.7);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+.9); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+.95);
+    const n=c.createBufferSource(); n.buffer=rauschen(c); const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1400;
+    const g2=c.createGain(); g2.gain.setValueAtTime(vol*.7,t); g2.gain.exponentialRampToValueAtTime(.0001,t+.28); n.connect(f); f.connect(g2); g2.connect(c.destination); n.start(t,Math.random()); n.stop(t+.3); }
+  function glanz(t,vol){ const c=ac(); if(!c||c.state!=='running') return; t=c.currentTime+t; const out=ziel(c,vol);
+    [1046.5,1318.5,1568,2093].forEach((fr,i)=>{ const o=c.createOscillator(), g=c.createGain(); o.type='triangle'; o.frequency.value=fr;
+      g.gain.setValueAtTime(.0001,t+i*.06); g.gain.exponentialRampToValueAtTime(.25,t+i*.06+.03); g.gain.exponentialRampToValueAtTime(.0001,t+i*.06+1.6);
+      o.connect(g); g.connect(out); o.start(t+i*.06); o.stop(t+i*.06+1.7); }); }
+  function wirbel(t,dur,vol){ const c=ac(); if(!c||c.state!=='running') return; t=c.currentTime+t;
+    const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2100; f.Q.value=.7; const out=ziel(c,1); f.connect(out);
+    const rate=24, n=Math.floor(dur*rate);
+    for(let i=0;i<n;i++){ const ts=t+i/rate+(Math.random()-.5)*.006, s=c.createBufferSource(); s.buffer=rauschen(c); const g=c.createGain();
+      const v=vol*(.18+.82*Math.pow(i/n,1.6))*(i%2?.8:1); g.gain.setValueAtTime(v,ts); g.gain.exponentialRampToValueAtTime(.0001,ts+.07);
+      s.connect(g); g.connect(f); s.start(ts,Math.random()*2); s.stop(ts+.08); } }
+  function becken(t,vol){ const c=ac(); if(!c||c.state!=='running') return; t=c.currentTime+t;
+    const n=c.createBufferSource(); n.buffer=rauschen(c); const f=c.createBiquadFilter(); f.type='highpass'; f.frequency.value=4800;
+    const g=c.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+2.4); n.connect(f); f.connect(g); g.connect(c.destination); n.start(t); n.stop(t+2.45);
+    schlag(t,vol*1.1); }
+  function tickTon(hoch){ const c=ac(); if(!c||c.state!=='running') return; const t=c.currentTime+.01, o=c.createOscillator(), g=c.createGain();
+    o.type='sine'; o.frequency.value=hoch?1760:1320; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(hoch?.32:.2,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+.09);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+.1); }
+
+  /* ================= Konfetti-Sturm ================= */
+  let fxRaf=0;
+  function konfetti(dauerMs){
+    const ctx=fx.getContext('2d'); if(!ctx) return; const dpr=Math.min(2,window.devicePixelRatio||1);
+    const W=innerWidth, H=innerHeight; fx.width=W*dpr; fx.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); fx.style.display='block';
+    const farben=[GOLD,BLAU,ROT,'#F5F7FF','#FFE58A','#8FD0FF']; const P=[];
+    const schuss=(x,richtung)=>{ for(let i=0;i<150;i++){
+      P.push({x:x+(Math.random()-.5)*W*.04,y:H+10,vx:richtung*H*(.002+Math.random()*.009),vy:-H*(.012+Math.random()*.022)*(.75+Math.random()*.6),
+        r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,w:4+Math.random()*7,h:7+Math.random()*9,c:farben[(Math.random()*farben.length)|0],t:Math.random()*Math.PI*2}); } };
+    schuss(W*.05,1); schuss(W*.95,-1);
+    const t0=performance.now();
+    cancelAnimationFrame(fxRaf);
+    (function loop(now){
+      const el=now-t0; ctx.clearRect(0,0,W,H);
+      if(el<dauerMs*.5 && Math.random()<.5) for(let k=0;k<3;k++) P.push({x:Math.random()*W,y:-20,vx:(Math.random()-.5)*2,vy:1+Math.random()*2,r:Math.random()*3,vr:(Math.random()-.5)*.25,
+        w:4+Math.random()*6,h:7+Math.random()*8,c:farben[(Math.random()*farben.length)|0],t:Math.random()*6});
+      const alpha=el>dauerMs-1200?Math.max(0,(dauerMs-el)/1200):1;
+      for(const p of P){ p.vy+=H*.00042; p.vx*=.992; p.vy*=.992; p.x+=p.vx+Math.sin(p.t+el/300)*.6; p.y+=p.vy; p.r+=p.vr;
+        if(p.y>H+40) continue; ctx.save(); ctx.globalAlpha=alpha; ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.scale(1,Math.cos(el/180+p.t));
+        ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); }
+      if(el<dauerMs) fxRaf=requestAnimationFrame(loop); else { ctx.clearRect(0,0,W,H); fx.style.display='none'; }
+    })(t0);
+  }
+
+  /* ================= Opener (15 s, zum Jingle) ================= */
+  function logoZiele(img,cx,cy,zielH){
+    try{
+      if(!img||!img.naturalWidth) return null;
+      const s=zielH/img.naturalHeight, w=Math.max(1,Math.round(img.naturalWidth*s)), h=Math.max(1,Math.round(zielH));
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const g=cv.getContext('2d'); g.drawImage(img,0,0,w,h);
+      const d=g.getImageData(0,0,w,h).data, schritt=Math.max(2,Math.round(Math.sqrt(w*h/2200))), out=[];
+      for(let y=0;y<h;y+=schritt) for(let x=0;x<w;x+=schritt){ const i=(y*w+x)*4; if(d[i+3]>140) out.push({x:cx-w/2+x,y:cy-h/2+y,c:'rgb('+d[i]+','+d[i+1]+','+d[i+2]+')'}); }
+      return out.length>40?out:null;
+    }catch(e){ return null; }
+  }
+  function sternZiele(cx,cy,R){ const out=[]; for(let i=0;i<1400;i++){ const a=Math.random()*Math.PI*2, k=5, rr=R*(.45+.55*Math.abs(Math.cos(a*k/2)))*Math.sqrt(Math.random());
+      out.push({x:cx+Math.cos(a)*rr,y:cy+Math.sin(a)*rr,c:i%5?'#F5F7FF':BLAU}); } return out; }
+  function opener(){
+    const w=(S&&S.abend&&S.abend.willkommen)||{};
+    const titel=(w.kicker||'Weihnachts-Gala').trim(), lead=(w.titel||'Herzlich willkommen.').trim();
+    starten('opener');
+    ov.innerHTML='<canvas></canvas><div class="sv-glow"></div><div class="sv-beam"></div><img class="sv-logo" alt="">'
+      +'<div class="sv-titel"><div class="sv-kick">Swisscom präsentiert</div><div class="sv-gross">'+buchstaben(titel)+'</div><div class="sv-lead">'+e2(lead)+'</div></div><div class="sv-flare"></div>';
+    const cv=q('canvas'), ctx=cv.getContext('2d'), dpr=Math.min(2,window.devicePixelRatio||1), W=innerWidth, H=innerHeight;
+    cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+    const logo=q('.sv-logo'); let ziele=null;
+    const stars=Array.from({length:160},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.3+.2,p:Math.random()*6}));
+    let teilchen=[];
+    function aufbauen(){
+      const cx=W/2, cy=H*.34, zh=H*.24;
+      ziele=logoZiele(logo,cx,cy,zh)||sternZiele(cx,cy,zh*.55);
+      if(ziele.length>2400){ const k=ziele.length/2400; ziele=ziele.filter((_,i)=>Math.floor(i/k)!==Math.floor((i-1)/k)); }
+      teilchen=ziele.map(z=>{ const sx=Math.random()*W; return {sx,sy:H/2+(Math.random()-.5)*H*.012,tx:z.x,ty:z.y,c:z.c,
+        d:600+Math.random()*1500+Math.abs(sx-W/2)/W*500,dur:1500+Math.random()*900,tw:Math.random()*6}; });
+    }
+    logo.onload=()=>{ if(!ziele) aufbauen(); }; logo.onerror=()=>{ if(!ziele) aufbauen(); };
+    if(S&&S.logo) logo.src='/logo'; else aufbauen();
+    spaeter(()=>{ if(!ziele) aufbauen(); },900);
+    const t0=performance.now(), ease=x=>1-Math.pow(1-x,3);
+    (function loop(now){
+      const el=now-t0; ctx.clearRect(0,0,W,H);
+      for(const s of stars){ ctx.globalAlpha=Math.min(1,el/2500)*(.25+.35*Math.sin(s.p+el/700)); ctx.fillStyle='#CFE7FF'; ctx.fillRect(s.x,s.y,s.r,s.r); }
+      if(teilchen.length&&el>1000){
+        const pa=el<5600?1:Math.max(0,1-(el-5600)/900);
+        ctx.globalCompositeOperation='lighter';
+        for(const p of teilchen){ const k=Math.max(0,Math.min(1,(el-1000-p.d)/p.dur)), e=ease(k);
+          const x=p.sx+(p.tx-p.sx)*e, y=p.sy+(p.ty-p.sy)*e+Math.sin(k*Math.PI)*-H*.06;
+          ctx.globalAlpha=pa*(k<1?.55+.45*k:.8+.2*Math.sin(p.tw+el/180)); ctx.fillStyle=k<1?(k<.5?'#E9F6FF':p.c):p.c;
+          const g=k<1?2.2:1.8; ctx.fillRect(x-g/2,y-g/2,g,g); }
+        ctx.globalCompositeOperation='source-over';
+      }
+      ctx.globalAlpha=1;
+      if(laeuft==='opener'&&el<16000) raf=requestAnimationFrame(loop);
+    })(t0);
+    spaeter(()=>an('.sv-beam'),250);
+    spaeter(()=>an('.sv-glow'),1400);
+    spaeter(()=>{ if(S&&S.logo&&logo.naturalWidth) logo.classList.add('an'); },5100);
+    spaeter(()=>logo.classList.add('hoch'),6000);
+    spaeter(()=>an('.sv-kick'),6200);
+    buchstabenAn('.sv-gross',6700,75);
+    spaeter(()=>an('.sv-lead'),6700+titel.length*75+600);
+    spaeter(()=>an('.sv-flare'),12000);
+    spaeter(()=>beenden(false),13700);
+  }
+
+  /* ================= Spiel-Intro (ca. 4 s) ================= */
+  function intro(kicker,titel){
+    const m=String(kicker||'').match(/(\d+)/), zahl=m?m[1]:'★';
+    starten('intro','halb');
+    ov.innerHTML='<div class="si-halo"></div><div class="si-streak"></div><div class="si-zahl">'+e2(zahl)+'</div>'
+      +'<div class="si-unten"><div class="si-kick">'+e2(kicker||'')+'</div><div class="si-titel">'+buchstaben(titel||'')+'</div></div>';
+    whoosh(0,.75,.55); schlag(.62,.9); glanz(.7,.35);
+    spaeter(()=>an('.si-zahl'),20); spaeter(()=>an('.si-halo'),380); spaeter(()=>an('.si-streak'),520);
+    spaeter(()=>an('.si-kick'),900); buchstabenAn('.si-titel',1000,32);
+    spaeter(()=>{ const z=q('.si-zahl'); if(z){ z.classList.remove('an'); z.style.transform='translate(-50%,-50%) scale(1)'; z.style.opacity='1'; z.style.filter='none'; void z.offsetWidth; z.classList.add('weg'); } },3000);
+    spaeter(()=>beenden(false),3150);
+  }
+
+  /* ================= Siegerehrung ================= */
+  function siegerPlatz(Sg,pl){ return (Sg.plaetze||[]).find(p=>p.platz===pl)||null; }
+  function sieger(stufe){
+    const Sg=(S&&S.fin&&S.fin.sieger)||{};
+    if(stufe===2||stufe===3){
+      const pl=stufe===2?3:2;
+      starten('sieger','halb');
+      ov.innerHTML='<div class="sg-spot l"></div><div class="sg-spot r"></div><div class="sg-text"><div class="sg-kick">Siegerehrung</div><div class="sg-frage">Platz '+pl+' …</div></div><div class="sg-blitz"></div>';
+      spaeter(()=>{ an('.sg-spot.l'); an('.sg-spot.r'); an('.sg-kick'); an('.sg-frage'); },30);
+      wirbel(.1,1.9,.55); becken(2.05,.55);
+      spaeter(()=>an('.sg-blitz'),2050);
+      spaeter(()=>beenden(false),2150);
+      return;
+    }
+    if(stufe!==4) return;
+    const p=siegerPlatz(Sg,1);
+    starten('sieger','halb');
+    ov.innerHTML='<div class="sg-spot l"></div><div class="sg-spot r"></div><div class="sg-text"><div class="sg-kick">Siegerehrung</div><div class="sg-frage">Und die Sieger sind …</div></div>'
+      +'<div class="sg-sieger"><div class="sg-pokal">🏆</div><div class="sg-nr">'+(p?'Team '+e2(p.nr):'Platz 1')+'</div><div class="sg-name">'+e2(p?p.name:'')+'</div>'
+      +(p&&p.personen&&p.personen.length?'<div class="sg-pers">'+p.personen.map(e2).join(' · ')+'</div>':'')+'</div><div class="sg-blitz"></div>';
+    spaeter(()=>{ an('.sg-spot.l'); an('.sg-spot.r'); an('.sg-kick'); an('.sg-frage'); },30);
+    spaeter(()=>ov.classList.add('schnell'),1700);
+    wirbel(.1,3.3,.6); becken(3.45,.75); glanz(3.55,.45);
+    spaeter(()=>{ const t=q('.sg-text'); if(t) t.style.display='none'; ov.classList.remove('schnell'); ov.classList.add('mitte'); an('.sg-blitz'); an('.sg-sieger'); konfetti(9000); },3450);
+    spaeter(()=>beenden(false),8600);
+  }
+  function testEffekt(){
+    starten('test','halb');
+    ov.innerHTML='<div class="sg-spot l"></div><div class="sg-spot r"></div><div class="sg-text"><div class="sg-kick">Effekt-Test</div><div class="sg-frage">Ton &amp; Licht ok?</div></div><div class="sg-blitz"></div>';
+    spaeter(()=>{ an('.sg-spot.l'); an('.sg-spot.r'); an('.sg-kick'); an('.sg-frage'); },30);
+    wirbel(.1,1.4,.5); becken(1.55,.6);
+    spaeter(()=>{ an('.sg-blitz'); konfetti(3500); },1550);
+    spaeter(()=>beenden(false),1700);
+  }
+
+  /* ================= Auslöser: vor jedem Zeichnen der Leinwand prüfen ================= */
+  let L=null;
+  function pruefen(){
+    if(typeof S==='undefined'||!S) return;
+    const sh=S.show||{};
+    const sgSt=(S.szene==='finale'&&S.fin&&S.fin.teil==='sieger'&&S.fin.bestaetigt&&S.fin.sieger)?(S.fin.sieger.stufe||0):-1;
+    if(!L){ L={opener:sh.opener||0,intro:sh.intro||0,test:sh.test||0,sg:sgSt};
+      if(sh.opener&&sh.opener_alter!=null&&sh.opener_alter<2.5) opener();
+      else if(sh.intro&&sh.intro_alter!=null&&sh.intro_alter<2.5&&S.szene==='erklaerung') intro(sh.intro_kicker,sh.intro_titel);
+      return; }
+    if(sh.opener&&sh.opener!==L.opener){ L.opener=sh.opener; if(sh.opener_alter==null||sh.opener_alter<6) opener(); }
+    if(sh.intro&&sh.intro!==L.intro){ L.intro=sh.intro; if((sh.intro_alter==null||sh.intro_alter<5)&&laeuft!=='opener') intro(sh.intro_kicker,sh.intro_titel); }
+    if(sh.test&&sh.test!==L.test){ L.test=sh.test; if(sh.test_alter==null||sh.test_alter<6) testEffekt(); }
+    const vorher=L.sg; L.sg=sgSt;
+    if(vorher!=null&&vorher>=0&&sgSt>vorher&&sgSt>=2) sieger(sgSt);
+    /* Leinwand wechselt weg (z. B. andere Szene), während ein Intro läuft: Intro sauber beenden */
+    if(laeuft==='intro'&&S.szene!=='erklaerung') beenden(false);
+  }
+  try{
+    if(typeof render==='function'){
+      const vorher=render;
+      render=function(){ try{ pruefen(); }catch(e){ console.error(e); } return vorher.apply(this,arguments); };
+    }
+  }catch(e){ console.error(e); }
+  setInterval(()=>{ try{ pruefen(); }catch(e){} },250);
+
+  /* ================= Countdown-Spannung: letzte 10 Sekunden ================= */
+  let letzteSek=null;
+  function restJetzt(){
+    if(typeof S==='undefined'||!S) return null;
+    const dt=(Date.now()-(typeof t0!=='undefined'?t0:Date.now()))/1000;
+    try{
+      if(S.szene==='schaetz'&&S.schaetz&&S.schaetz.phase==='frage'&&S.schaetz.rest!=null) return S.schaetz.rest-dt;
+      if(S.szene==='millionaer'&&S.mio&&S.mio.phase==='frage'&&S.mio.rest!=null) return S.mio.rest-dt;
+      if(S.szene==='finale'&&S.fin&&S.fin.timer&&S.fin.timer.rest!=null) return S.fin.timer.rest-dt;
+    }catch(e){}
+    return null;
+  }
+  setInterval(()=>{
+    try{
+      const r=restJetzt(), aktiv=r!=null&&r>0&&r<=10&&!laeuft&&!(S.show&&S.show.tick===false);
+      if(!aktiv){ letzteSek=null; return; }
+      const s=Math.ceil(r);
+      if(s!==letzteSek){ letzteSek=s; puls.classList.remove('an','hart'); void puls.offsetWidth; puls.classList.add('an'); if(s<=3) puls.classList.add('hart'); tickTon(s<=3); }
+    }catch(e){}
+  },100);
+})();
+</script>

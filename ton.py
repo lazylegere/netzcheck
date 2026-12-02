@@ -1,5 +1,6 @@
 """
 ton.py - Ton, Musik und Timer. Wird am Ende von folien.py eingebunden.
+Am Ende bindet ton.py die Show-Effekte ein (show.py: Opener, Spiel-Intros, Countdown, Siegerehrung).
 
 Medien (optional, im selben Ordner wie spiel.py):
   jingle.mp3                Intro. Regie: «▶ Jingle» spielt 15 s und blendet aus, beliebig oft.
@@ -395,3 +396,10 @@ def einbauen(modul):
           % (", ".join(k for k in TONSPUREN if k in MEDIEN) or "keine Musik",
              ", ".join(sorted(k for k in MEDIEN if k not in TONSPUREN)) or "keine",
              STANDARD_ZEITEN["pub"], STANDARD_ZEITEN["preis"], ", ".join(teile) or "noch keine", groesse), flush=True)
+
+    # Show-Effekte (Opener, Spiel-Intros, Countdown, Siegerehrung). Fehler hier dürfen nichts anderes stören.
+    try:
+        import show
+        show.einbauen(M)
+    except Exception as e:
+        print("FEHLER: show.py konnte nicht geladen werden (%s). Alles andere läuft normal." % e, flush=True)

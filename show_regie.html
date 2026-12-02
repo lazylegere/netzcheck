@@ -1,0 +1,59 @@
+<style>
+#svr{position:fixed;top:92px;right:14px;z-index:39;width:300px;max-width:calc(100vw - 28px);background:#fff;border-radius:14px;font-size:14px;
+  box-shadow:0 10px 30px rgba(0,17,85,.22),0 0 0 1px rgba(0,17,85,.08);overflow:hidden}
+#svr .svr-k{display:flex;align-items:center;gap:8px;padding:9px 12px;background:linear-gradient(90deg,var(--sc-navy),#0B2E92);color:#fff;cursor:pointer;user-select:none}
+#svr .svr-k b{flex:1}
+#svr .svr-k span{font-size:.8em;opacity:.8}
+#svr .svr-i{padding:10px 12px 12px;display:none}
+#svr.offen .svr-i{display:block}
+#svr button{width:100%;margin:4px 0;padding:9px 10px;text-align:left}
+#svr button.gross{background:var(--sc-navy);color:#fff;font-weight:700;font-size:1.05em;padding:11px 12px}
+#svr button.sek{background:#e3e8f0;color:#1d2433}
+#svr .svr-z{display:flex;gap:6px}
+#svr .svr-z button{flex:1;text-align:center}
+#svr .svr-h{color:#6b7385;font-size:.82em;line-height:1.35;margin:2px 0 8px}
+#svr .svr-t{font-size:.78em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b7385;margin:10px 0 2px}
+#svr button.an{background:#d7f0de;color:#145c2a}
+#svr button.aus{background:#fbe0e2;color:#8a1520}
+</style>
+<div id="svr"><div class="svr-k" id="svr_k"><b>✨ Show</b><span id="svr_s"></span><span id="svr_p">▾</span></div><div class="svr-i" id="svr_i"></div></div>
+<script>
+/* Show-Steuerung in der Regie (show.py). */
+(function(){
+  const box=document.getElementById('svr'), inh=document.getElementById('svr_i');
+  if(localStorage.getItem('svrOffen')==='1') box.classList.add('offen');
+  document.getElementById('svr_k').onclick=()=>{ box.classList.toggle('offen'); localStorage.setItem('svrOffen',box.classList.contains('offen')?'1':'0'); zeichnen(true); };
+  function knopfMitText(t){ return Array.from(document.querySelectorAll('button')).find(b=>!box.contains(b)&&b.textContent.trim()===t); }
+  async function showStarten(){
+    const w=knopfMitText('Willkommen'); if(w){ w.click(); await new Promise(r=>setTimeout(r,450)); }
+    await aktion('show_opener');
+  }
+  window.svrStart=showStarten;
+  window.svrA=(a,b)=>aktion(a,b||{});
+  let key='';
+  function zeichnen(zwingend){
+    try{
+      const sh=(typeof S!=='undefined'&&S&&S.show)||null;
+      document.getElementById('svr_p').textContent=box.classList.contains('offen')?'▴':'▾';
+      if(!sh){ inh.innerHTML='<div class="svr-h">Show-Effekte werden geladen …</div>'; return; }
+      const k=JSON.stringify(sh)+box.className;
+      if(!zwingend&&k===key) return; key=k;
+      document.getElementById('svr_s').textContent=sh.intros?'Intros an':'Intros aus';
+      inh.innerHTML=`<button class="gross" onclick="svrStart()">▶ Show starten</button>
+        <div class="svr-h">Zeigt «Willkommen», spielt den Jingle und den 15-s-Opener. Vorher: Saal ruhig, Licht runter.</div>
+        <div class="svr-t">Spiel-Intros</div>
+        <div class="svr-h">Laufen automatisch beim ersten «Erklärung zeigen» (${sh.gesehen} schon gelaufen).</div>
+        <button class="sek" ${sh.aktuell?'':'disabled'} onclick="svrA('show_intro')">▶ Intro nochmals${sh.aktuell?' · '+esc(sh.aktuell):''}</button>
+        <div class="svr-z"><button class="${sh.intros?'an':'aus'}" onclick="svrA('show_einstellungen',{intros:${!sh.intros}})">Intros ${sh.intros?'an':'aus'}</button>
+          <button class="sek" onclick="if(confirm('Intros zurücksetzen? Danach laufen sie beim nächsten Zeigen wieder.')) svrA('show_reset')">↺ Zurücksetzen</button></div>
+        <div class="svr-t">Countdown</div>
+        <button class="${sh.tick?'an':'aus'}" onclick="svrA('show_einstellungen',{tick:${!sh.tick}})">Letzte 10 s: Puls + Ticken ${sh.tick?'an':'aus'}</button>
+        <div class="svr-t">Technik-Check</div>
+        <button class="sek" onclick="svrA('show_test')">🥁 Effekt-Test (Trommelwirbel + Konfetti)</button>
+        <div class="svr-h">Siegerehrung: Effekte laufen automatisch bei Platz 3, 2 und 1.</div>`;
+    }catch(e){ console.error(e); }
+  }
+  setInterval(()=>zeichnen(false),700);
+  zeichnen(true);
+})();
+</script>
