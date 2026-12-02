@@ -11,6 +11,10 @@ Die Medien werden einmal in die Leinwand-Seite eingebettet, nicht bei jeder Abfr
 Signale (auf der Leinwand erzeugt): Start Becher-Flip, Ende Bauzeit, Ende eines Finale-Timers.
 Timer im Finale: Publikums-Tipp 40 s, Preisschätzen 45 s (in der Regie +15 s).
 Nach Ablauf nimmt der Server keine Stimmen, Tipps oder Preise mehr an.
+
+Wichtig: S["ton"] gehört spiel.py (Signal bei «60 Sekunden schätzen»: id, art, zeit).
+Dieses Modul speichert seinen Zustand deshalb unter S["ton_lw"] und ERGÄNZT in der
+Leinwand-Sicht out["ton"], statt es zu ersetzen.
 """
 
 import base64
@@ -24,6 +28,8 @@ TONSPUREN = ("jingle", "pause", "lift")
 TYP = {".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "audio/ogg",
        ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 STANDARD_ZEITEN = {"pub": 40, "preis": 45}
+SCHLUESSEL = "ton_lw"
+MEINE_FELDER = ("jingle_zeit", "stop_zeit", "signal_zeit", "musik", "timer", "zeiten")
 
 
 def _data(pfad):
@@ -66,10 +72,22 @@ def lade():
 
 # ------------------------------------------------------------------ Zustand
 
+def _aufraeumen():
+    """Alter Fehler: Dieses Modul hat früher S["ton"] belegt. Das gehört spiel.py.
+    Liegt dort ein Eintrag ohne «id» (also von hier), wird er nach S["ton_lw"] verschoben."""
+    S = M.S
+    alt = S.get("ton")
+    if isinstance(alt, dict) and "id" not in alt:
+        if not isinstance(S.get(SCHLUESSEL), dict):
+            S[SCHLUESSEL] = {k: alt[k] for k in MEINE_FELDER if k in alt}
+        S["ton"] = None
+
+
 def T():
-    G = M.S.get("ton")
+    _aufraeumen()
+    G = M.S.get(SCHLUESSEL)
     if not isinstance(G, dict):
-        G = M.S["ton"] = {}
+        G = M.S[SCHLUESSEL] = {}
     for k, v in (("jingle_zeit", 0), ("stop_zeit", 0), ("signal_zeit", 0), ("musik", None)):
         G.setdefault(k, v)
     if not isinstance(G.get("timer"), dict):
@@ -306,9 +324,16 @@ def einbauen(modul):
 
     alt_lw = M.sicht_leinwand
     def sicht_leinwand():
+        try:
+            _aufraeumen()          # schützt spiel.py vor einem alten S["ton"] ohne «id»
+        except Exception:
+            pass
         out = alt_lw()
         try:
-            out["ton"] = _sicht_lw()
+            basis = out.get("ton") if isinstance(out.get("ton"), dict) else {}
+            ergaenzt = dict(basis)          # Signal von spiel.py (id, art, alter) bleibt erhalten
+            ergaenzt.update(_sicht_lw())
+            out["ton"] = ergaenzt
             if isinstance(out.get("fin"), dict):
                 out["fin"]["timer"] = _fin_timer()
         except Exception:
@@ -318,6 +343,10 @@ def einbauen(modul):
 
     alt_team = M.sicht_team
     def sicht_team(t):
+        try:
+            _aufraeumen()
+        except Exception:
+            pass
         out = alt_team(t)
         try:
             if isinstance(out.get("fin"), dict):
@@ -329,6 +358,10 @@ def einbauen(modul):
 
     alt_regie = M.sicht_regie
     def sicht_regie():
+        try:
+            _aufraeumen()
+        except Exception:
+            pass
         out = alt_regie()
         try:
             out["ton"] = _sicht_regie()
