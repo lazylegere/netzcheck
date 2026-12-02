@@ -1,6 +1,11 @@
 """
 ton.py - Ton, Musik und Timer. Wird am Ende von folien.py eingebunden.
-Am Ende bindet ton.py die Show-Effekte ein (show.py: Opener, Spiel-Intros, Countdown, Siegerehrung).
+Am Ende bindet ton.py die weiteren Pakete ein, in dieser Reihenfolge:
+  show.py   (Opener, Spiel-Intros, Countdown, Siegerehrung)
+  drama.py  (Spannung bei Auflösungen, Ranglisten mit Überholmanövern)
+  emoji.py  (Live-Reaktionen vom Publikum, Konfetti auf den Team-Laptops)
+  awards.py (Awards beim Dinner)
+Jedes Paket ist einzeln abgesichert: Fehlt eines oder hat es einen Fehler, laufen alle anderen weiter.
 
 Medien (optional, im selben Ordner wie spiel.py):
   jingle.mp3                Intro. Regie: «▶ Jingle» spielt 15 s und blendet aus, beliebig oft.
@@ -31,6 +36,10 @@ TYP = {".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "
 STANDARD_ZEITEN = {"pub": 40, "preis": 45}
 SCHLUESSEL = "ton_lw"
 MEINE_FELDER = ("jingle_zeit", "stop_zeit", "signal_zeit", "musik", "timer", "zeiten")
+PAKETE = (("show", "Opener, Spiel-Intros, Countdown, Siegerehrung"),
+          ("drama", "Spannung und Ranglisten"),
+          ("emoji", "Live-Reaktionen und Konfetti"),
+          ("awards", "Awards beim Dinner"))
 
 
 def _data(pfad):
@@ -114,8 +123,8 @@ def _timer(was):
     t = T()["timer"].get(was)
     if not isinstance(t, dict):
         return None
-    if G.get("teil") != ("publikum" if was == "pub" else "preis") or P.get("phase") != "offen" \
-            or t.get("index") != P.get("index"):
+    if (G.get("teil") != ("publikum" if was == "pub" else "preis") or P.get("phase") != "offen"
+            or t.get("index") != P.get("index")):
         return None
     return t
 
@@ -300,6 +309,28 @@ def _wrap_team(name, was, text):
     return True
 
 
+def _pakete_einbauen():
+    """Lädt show, drama, emoji und awards nacheinander. Jedes einzeln abgesichert."""
+    import importlib
+    for name, was in PAKETE:
+        try:
+            mod = importlib.import_module(name)
+        except ImportError as e:
+            print("FEHLER: %s.py nicht gefunden (%s) – %s fehlt, alles andere läuft normal." % (name, e, was), flush=True)
+            continue
+        except Exception as e:
+            print("FEHLER: %s.py hat einen Fehler (%s) – %s fehlt, alles andere läuft normal." % (name, e, was), flush=True)
+            continue
+        if getattr(mod, "_ton_eingebaut", False):
+            continue        # schon eingebaut (z. B. durch einen alten Block in einer anderen Datei)
+        try:
+            mod.einbauen(M)
+            mod._ton_eingebaut = True
+        except Exception as e:
+            print("FEHLER: %s.py konnte nicht eingebaut werden (%s) – %s fehlt, alles andere läuft normal."
+                  % (name, e, was), flush=True)
+
+
 def einbauen(modul):
     global M
     M = modul
@@ -397,9 +428,5 @@ def einbauen(modul):
              ", ".join(sorted(k for k in MEDIEN if k not in TONSPUREN)) or "keine",
              STANDARD_ZEITEN["pub"], STANDARD_ZEITEN["preis"], ", ".join(teile) or "noch keine", groesse), flush=True)
 
-    # Show-Effekte (Opener, Spiel-Intros, Countdown, Siegerehrung). Fehler hier dürfen nichts anderes stören.
-    try:
-        import show
-        show.einbauen(M)
-    except Exception as e:
-        print("FEHLER: show.py konnte nicht geladen werden (%s). Alles andere läuft normal." % e, flush=True)
+    # Weitere Pakete: Show, Drama, Emoji, Awards. Fehler hier dürfen nichts anderes stören.
+    _pakete_einbauen()
