@@ -11,6 +11,7 @@ schaetz_team.html (Schätz-Börse auf den Team-Laptops: Antwort einloggen statt 
 ablauf_leinwand.html (Pause-Folie mit Countdown und Finalplan, Tischplan-Text «Nur Captains»),
 ablauf_team.html (Login-Text «Nur der Captain»).
 Optional: finale_plan.png (oder .jpg) - Bild des Finalplans für die Pause-Folie.
+Am Ende wird ton.py eingebunden (Jingle, Musik, Signale, Timer im Finale).
 
 Der Dinner-Ort steht nur in folien.json. Leinwand und Team-Laptops bekommen ihn erst,
 wenn eine Folie ab «Auflösung» gezeigt oder das Abendprogramm freigegeben wurde.
@@ -558,3 +559,13 @@ def einbauen(modul):
           % (len(INHALT.get("hinweise") or []), "ja" if PLAN_BILD else "fehlt", ", ".join(teile) or "noch keine"),
           flush=True)
     print("Schätz-Börse: Einloggen endgültig, Frage schliesst, sobald alle eingeloggt haben.", flush=True)
+
+
+_einbauen_ohne_ton = einbauen
+def einbauen(modul):
+    _einbauen_ohne_ton(modul)
+    try:
+        import ton
+        ton.einbauen(modul)
+    except Exception as e:
+        print("FEHLER: ton.py konnte nicht geladen werden (%s)." % e, flush=True)

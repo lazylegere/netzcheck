@@ -1,5 +1,5 @@
 {
- "_hinweis": "Folien für den Nachmittag. Frei bearbeitbar. Der Dinner-Ort steht nur hier und wird erst nach der Auflösung an Leinwand und Teams geschickt. Stellen mit [BITTE PRÜFEN] oder [INFO FOLGT] vor dem Anlass ersetzen.",
+ "_hinweis": "Folien für den Nachmittag. Frei bearbeitbar. Der Dinner-Ort steht nur hier und wird erst nach der Auflösung an Leinwand und Teams geschickt.",
  "hinweise": [
   "Unser Dinner-Ort hat seinen Namen einmal hergegeben und vor ein paar Jahren zurückgeholt.",
   "Der Ort wurde neu gebaut, ohne seinen Platz zu verlassen.",
@@ -37,7 +37,6 @@
     "icon": "🚗",
     "titel": "Mit dem Auto",
     "text": "Parkhaus Wankdorf Center. VIP-Eingang: Beschilderung ab Parkhaus oder via Quartierplatz folgen / Papiermühlestrasse 71."
-"
    }
   ],
   "fuss": [
@@ -55,19 +54,63 @@
   "titel": "Das war der Nachmittag.",
   "text": "Wer gewonnen hat, erfahrt ihr heute Abend beim Dinner. Jetzt: Apéro geniessen.",
   "punkte": [
-   {"zeit": "Jetzt", "titel": "Apéro", "text": "Anstossen und geniessen"},
-   {"zeit": "18:00", "titel": "Aufbruch", "text": "Zur Sky Lounge im Stadion Wankdorf"},
-   {"zeit": "18:30", "titel": "Eintreffen", "text": "Sky Lounge"},
-   {"zeit": "19:00", "titel": "Dinner", "text": "Mit Rangverkündigung zwischen Hauptgang und Dessert"},
-   {"zeit": "22:00", "titel": "Feier", "text": "Letzte Runde um 22:30"},
-   {"zeit": "23:00", "titel": "Ende", "text": "Gute Heimkehr!"}
+   {
+    "zeit": "Jetzt",
+    "titel": "Apéro",
+    "text": "Anstossen und geniessen"
+   },
+   {
+    "zeit": "18:00",
+    "titel": "Aufbruch",
+    "text": "Zur Sky Lounge im Stadion Wankdorf"
+   },
+   {
+    "zeit": "18:30",
+    "titel": "Eintreffen",
+    "text": "Sky Lounge"
+   },
+   {
+    "zeit": "19:00",
+    "titel": "Dinner",
+    "text": "Mit Rangverkündigung zwischen Hauptgang und Dessert"
+   },
+   {
+    "zeit": "22:00",
+    "titel": "Feier",
+    "text": "Letzte Runde um 22:30"
+   },
+   {
+    "zeit": "23:00",
+    "titel": "Ende",
+    "text": "Gute Heimkehr!"
+   }
   ]
  },
  "abendprogramm": [
-  {"zeit": "18:00", "titel": "Aufbruch", "text": "Zur Sky Lounge im Stadion Wankdorf"},
-  {"zeit": "18:30", "titel": "Eintreffen", "text": "Sky Lounge"},
-  {"zeit": "19:00", "titel": "Dinner", "text": "Mit Rangverkündigung"},
-  {"zeit": "22:00", "titel": "Feier", "text": "Letzte Runde um 22:30"},
-  {"zeit": "23:00", "titel": "Ende", "text": ""}
+  {
+   "zeit": "18:00",
+   "titel": "Aufbruch",
+   "text": "Zur Sky Lounge im Stadion Wankdorf"
+  },
+  {
+   "zeit": "18:30",
+   "titel": "Eintreffen",
+   "text": "Sky Lounge"
+  },
+  {
+   "zeit": "19:00",
+   "titel": "Dinner",
+   "text": "Mit Rangverkündigung"
+  },
+  {
+   "zeit": "22:00",
+   "titel": "Feier",
+   "text": "Letzte Runde um 22:30"
+  },
+  {
+   "zeit": "23:00",
+   "titel": "Ende",
+   "text": ""
+  }
  ]
 }
