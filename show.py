@@ -1,8 +1,11 @@
 """
-show.py - Show-Effekte für die Leinwand. Wird am Ende von ton.py eingebunden.
+show.py - Show-Effekte für die Leinwand. Wird von ton.py eingebunden.
 
-  Opener       Regie «▶ Show starten»: Leinwand zeigt Willkommen, dazu Jingle und 15 s Opener
-               (Lichtstrahl, Logo aus Lichtpunkten, Titel Buchstabe für Buchstabe).
+  Opener       Regie «▶ Show starten»: Leinwand zeigt Willkommen, darüber läuft der Opener (ca. 31 s):
+               Countdown 5–1 (6 s) · Jingle startet (21 s) · Lichtpunkt · Explosion + Warp-Flug ·
+               Funken setzen das Logo zusammen · Lichtwellen · Logo kippt in 3D · Titel aus Glitzer ·
+               Titel steht · Überblendung ins Willkommen.
+               Der Jingle wird von der Leinwand selbst gestartet (nach dem Countdown), nicht vom Server.
   Spiel-Intros Beim ERSTEN Zeigen einer Spielerklärung läuft vorher ein 4-s-Intro
                (grosse Zahl, Lichtstreifen, Titel). Regie: «Intro nochmals», Intros an/aus.
   Countdown    Letzte 10 Sekunden (Schätz-Börse, Millionär, Finale-Timer): Rand pulsiert rot, leises Ticken.
@@ -68,12 +71,8 @@ def _intro_pruefen(out):
 # ------------------------------------------------------------------ Regie-Aktionen
 
 def r_opener(b):
+    # Nur Zeitstempel setzen. Die Leinwand spielt Countdown, Jingle und Opener selbst ab.
     G()["opener"] = time.time()
-    try:
-        import ton
-        ton.r_jingle({})
-    except Exception:
-        pass   # ohne jingle.mp3 läuft der Opener trotzdem
 
 
 def r_intro(b):
@@ -159,5 +158,5 @@ def einbauen(modul):
             i = html.rfind("</body>")
             M.SEITEN[url] = html[:i] + extra + html[i:] if i >= 0 else html + extra
             teile.append(datei)
-    print("Show: Opener, Spiel-Intros, Countdown, Siegerehrung · Ansichten: %s" % (", ".join(teile) or "noch keine"),
+    print("Show: Opener (31 s), Spiel-Intros, Countdown, Siegerehrung · Ansichten: %s" % (", ".join(teile) or "noch keine"),
           flush=True)

@@ -8,6 +8,7 @@
 #svr.offen .svr-i{display:block}
 #svr button{width:100%;margin:4px 0;padding:9px 10px;text-align:left}
 #svr button.gross{background:var(--sc-navy);color:#fff;font-weight:700;font-size:1.05em;padding:11px 12px}
+#svr button.gross.laeuft{background:#1a7f37}
 #svr button.sek{background:#e3e8f0;color:#1d2433}
 #svr .svr-z{display:flex;gap:6px}
 #svr .svr-z button{flex:1;text-align:center}
@@ -20,6 +21,7 @@
 <script>
 /* Show-Steuerung in der Regie (show.py). */
 (function(){
+  const OPENER_S=31;
   const box=document.getElementById('svr'), inh=document.getElementById('svr_i');
   if(localStorage.getItem('svrOffen')==='1') box.classList.add('offen');
   document.getElementById('svr_k').onclick=()=>{ box.classList.toggle('offen'); localStorage.setItem('svrOffen',box.classList.contains('offen')?'1':'0'); zeichnen(true); };
@@ -36,11 +38,13 @@
       const sh=(typeof S!=='undefined'&&S&&S.show)||null;
       document.getElementById('svr_p').textContent=box.classList.contains('offen')?'▴':'▾';
       if(!sh){ inh.innerHTML='<div class="svr-h">Show-Effekte werden geladen …</div>'; return; }
-      const k=JSON.stringify(sh)+box.className;
+      const alter=sh.opener_alter, laeuft=alter!=null&&alter<OPENER_S, rest=laeuft?Math.ceil(OPENER_S-alter):0;
+      const k=JSON.stringify([sh.intros,sh.tick,sh.gesehen,sh.aktuell,rest])+box.className;
       if(!zwingend&&k===key) return; key=k;
-      document.getElementById('svr_s').textContent=sh.intros?'Intros an':'Intros aus';
-      inh.innerHTML=`<button class="gross" onclick="svrStart()">▶ Show starten</button>
-        <div class="svr-h">Zeigt «Willkommen», spielt den Jingle und den 15-s-Opener. Vorher: Saal ruhig, Licht runter.</div>
+      document.getElementById('svr_s').textContent=laeuft?'Opener läuft · '+rest+' s':(sh.intros?'Intros an':'Intros aus');
+      inh.innerHTML=`<button class="gross ${laeuft?'laeuft':''}" onclick="svrStart()">${laeuft?'● Opener läuft – noch '+rest+' s':'▶ Show starten'}</button>
+        <div class="svr-h">Zeigt «Willkommen» und startet den Opener (ca. 31 s): Countdown 5–1, dann Jingle, Logo und Titel.
+          Vorher: Saal ruhig, Licht runter. <b>Elena beginnt, wenn der Titel steht und ins Willkommen überblendet.</b></div>
         <div class="svr-t">Spiel-Intros</div>
         <div class="svr-h">Laufen automatisch beim ersten «Erklärung zeigen» (${sh.gesehen} schon gelaufen).</div>
         <button class="sek" ${sh.aktuell?'':'disabled'} onclick="svrA('show_intro')">▶ Intro nochmals${sh.aktuell?' · '+esc(sh.aktuell):''}</button>

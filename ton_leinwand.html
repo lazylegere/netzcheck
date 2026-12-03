@@ -7,7 +7,8 @@
 #ton-timer.um{color:#49A6E9}
 </style>
 <script>
-/* Ton, Musik und Timer auf der Leinwand (ton.py). Einmal auf die Leinwand klicken, damit der Browser Ton abspielt. */
+/* Ton, Musik und Timer auf der Leinwand (ton.py). Einmal auf die Leinwand klicken, damit der Browser Ton abspielt.
+   Der Jingle läuft ganz durch (Original 21 s). Der Opener (show_leinwand.html) startet ihn selbst über window.TON_JINGLE. */
 (function(){
   const MED=window.MEDIEN||{};
   function esc2(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -29,11 +30,15 @@
   }
   function ducken(an){ ['pause','lift'].forEach(k=>{ if(A[k]) A[k].volume=an?VOL[k]*.25:VOL[k]; }); }
   let jStop=null, jFade=null;
+  /* Jingle ganz abspielen. Sicherheitsnetz: Ist die Datei länger als 26 s, wird nach 26 s ausgeblendet. */
   function jingle(){ const a=A.jingle; if(!a) return; clearTimeout(jStop); clearInterval(jFade); a.volume=1; try{ a.currentTime=0; }catch(e){}
-    a.play().catch(()=>{}); ducken(true); jStop=setTimeout(()=>jingleAus(1500),13500); }
+    a.onended=()=>{ clearTimeout(jStop); ducken(false); };
+    a.play().catch(()=>{}); ducken(true); jStop=setTimeout(()=>jingleAus(1500),26000); }
   function jingleAus(ms){ const a=A.jingle; if(!a) return; clearTimeout(jStop); clearInterval(jFade);
     const n=Math.max(1,Math.round(ms/50)); let i=0; const v0=a.volume;
     jFade=setInterval(()=>{ i++; a.volume=Math.max(0,v0*(1-i/n)); if(i>=n){ clearInterval(jFade); a.pause(); a.volume=1; ducken(false); } },50); }
+  window.TON_JINGLE=jingle;
+  window.TON_JINGLE_STOP=()=>jingleAus(800);
   let musikJetzt=null;
   function musik(k){
     if(k!==musikJetzt){ ['pause','lift'].forEach(n=>{ const a=A[n]; if(!a) return; if(n===k){ try{ a.currentTime=0; }catch(e){} a.play().catch(()=>{}); } else a.pause(); }); musikJetzt=k; }
