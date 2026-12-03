@@ -61,3 +61,258 @@
   zeichnen(true);
 })();
 </script>
+<script>
+/* Aufgeräumte Regie: Reiter in der Reihenfolge des Nachmittags, Vorbereitung hinter ⚙, Panels in den passenden Reitern,
+   feste Leiste unten, «Nächster Schritt», Status oben, gefährliche Knöpfe versteckt.
+   Ändert keine Spiel-Logik – ordnet nur die bestehende Regie um.
+   NOTAUSGANG: &ux=0 an den Regie-Link hängen, dann erscheint die alte Regie. */
+(function(){
+  if(new URLSearchParams(location.search).get('ux')==='0') return;
+  const CSS=`
+body.ux #tabs{display:none!important}
+body.ux{padding-bottom:84px}
+#ux-nav{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+#ux-nav button{background:transparent;color:#cfd8ea;padding:8px 12px;border-radius:8px;font-weight:600}
+#ux-nav button:hover{background:rgba(255,255,255,.1);filter:none}
+#ux-nav button.akt{background:#fff;color:var(--sc-navy)}
+#ux-nav .sep{width:1px;height:22px;background:rgba(255,255,255,.22);margin:0 6px}
+#ux-rechts{margin-left:auto;display:flex;align-items:center;gap:10px;position:relative}
+#ux-status{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
+#ux-status span{background:rgba(255,255,255,.12);color:#fff;padding:4px 10px;border-radius:99px;white-space:nowrap}
+#ux-status span.ok{background:rgba(52,199,89,.32)}
+#ux-status span.warn{background:rgba(221,11,26,.7)}
+#ux-status span.uhr{font-weight:800;font-variant-numeric:tabular-nums}
+#ux-gear{background:rgba(255,255,255,.14);color:#fff;padding:8px 12px;white-space:nowrap}
+#ux-gear.akt{background:#fff;color:var(--sc-navy)}
+#ux-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;color:#1d2433;border-radius:12px;box-shadow:0 14px 40px rgba(0,17,85,.3);padding:8px;min-width:270px;display:none;z-index:60}
+#ux-menu.offen{display:block}
+#ux-menu .t{font-size:.74em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b7385;margin:8px 8px 4px}
+#ux-menu button{display:block;width:100%;text-align:left;background:transparent;color:#1d2433;padding:8px 10px;border-radius:8px}
+#ux-menu button:hover{background:#eef1f6;filter:none}
+#ux-menu button.akt{background:#e7f3fc;font-weight:700}
+#ux-menu button.warn{color:var(--sc-rot)}
+#ux-kontext{max-width:1400px;margin:0 auto}
+#ux-kontext > div{display:none}
+#ux-kontext > div.an{display:block}
+#ux-kontext #svr,#ux-kontext #fo-dock,#ux-kontext #aw-dock{position:static!important;width:auto!important;max-width:none!important;max-height:none!important;
+  margin:0 0 14px!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important;border-radius:12px!important}
+#ux-kontext .svr-k,#ux-kontext .fo-kopf,#ux-kontext .aw-kopf{pointer-events:none;cursor:default}
+#ux-kontext #svr_p,#ux-kontext #aw-pf{display:none}
+#ux-kontext #aw-dock .aw-in{max-height:none!important}
+#ux-kontext .ux-zeile{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#ux-kontext .ux-gross{font-size:1.6em;font-weight:800;color:var(--sc-navy)}
+#ux-bar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:#fff;box-shadow:0 -6px 24px rgba(0,17,85,.14);display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:62px}
+#ux-bar .l{flex:0 1 300px;min-width:0;font-size:13px;color:#1d2433;line-height:1.35}
+#ux-bar .l b{color:var(--sc-navy)}
+#ux-bar .m{flex:1;display:flex;justify-content:center;min-width:0}
+#ux-bar .r{display:flex;align-items:center;gap:8px}
+#ux-bar .m > *,#ux-bar .r > #emr,#ux-bar .r > #rd-knopf{position:static!important;transform:none!important;left:auto!important;right:auto!important;
+  bottom:auto!important;top:auto!important;margin:0!important;max-width:100%!important}
+#ux-bar #rd-knopf{box-shadow:none!important}
+#ux-bar #emr{box-shadow:0 0 0 1px rgba(0,17,85,.14)!important}
+#ux-bar .r button.uxb{background:#e3e8f0;color:#1d2433;border-radius:999px;padding:9px 14px;font-weight:600}
+#ux-next{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:44;display:none;align-items:center;gap:10px;background:var(--sc-navy);color:#fff;
+  padding:7px 7px 7px 16px;border-radius:999px;box-shadow:0 10px 30px rgba(0,17,85,.35);max-width:calc(100vw - 40px)}
+#ux-next.an{display:flex}
+#ux-next span{font-size:.85em;opacity:.8;white-space:nowrap}
+#ux-next button{background:#fff;color:var(--sc-navy);font-weight:800;border-radius:999px;padding:9px 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.ux #inhalt button.gross{font-size:1.2em;padding:13px 24px;box-shadow:0 6px 18px rgba(0,17,85,.22)}
+.ux-weg{display:none!important}
+`;
+  const BL=[['14:30','Technik-Check'],['15:00','Einlass'],['15:15','Begrüssung'],['15:25','Spiel 1'],['15:43','Spiel 2'],['16:00','Pause'],
+    ['16:10','Spiel 3'],['16:25','Spiel 4'],['16:45','Dinner-Ort'],['16:51','Finalteams'],['16:53','Umbau'],['17:03','Finale'],['17:26','Abschluss'],['17:30','Apéro']];
+  const HAUPT=[
+    {id:'start',re:/abend/i,label:'Start'},
+    {id:'s1',re:/schätz/i,label:'1 · Schätz-Börse'},
+    {id:'s2',re:/perfekte/i,label:'2 · Perfekte Minute'},
+    {id:'s3',re:/million/i,label:'3 · Millionär'},
+    {id:'s4',re:/^bau/i,label:'4 · Bau-Challenge'},
+    {id:'ort',pseudo:true,label:'Dinner-Ort'},
+    {id:'fin',re:/^finale/i,label:'Finale'},
+    {id:'dinner',pseudo:true,label:'Dinner'},
+    {id:'rang',re:/rangliste/i,label:'Rangliste',trenner:true}
+  ];
+  function e2(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function realTab(){ try{ return tab; }catch(e){ return null; } }
+  function zuordnung(){
+    const used=new Set(), m={};
+    HAUPT.forEach(h=>{ if(h.pseudo) return; const t=TABS.find(x=>!used.has(x[0])&&h.re.test(String(x[1]))); if(t){ m[h.id]=t[0]; used.add(t[0]); } });
+    return {m, setup:TABS.filter(x=>!used.has(x[0]))};
+  }
+  let pseudo=localStorage.getItem('uxPseudo')||''; if(pseudo!=='ort'&&pseudo!=='dinner') pseudo='';
+  let gefahr=0, navKey='', nxZiel=null, foKlick=0, foVersuche=0, tonEl=null, lwBar=null;
+  let top, inhalt, nav, rechts, statusEl, gear, menu, kontext, sStart, sOrt, sDinner, bar, barL, barM, barR, next;
+
+  function go(key){
+    pseudo=''; localStorage.setItem('uxPseudo','');
+    try{
+      if(typeof setTab==='function') setTab(key);
+      else{ const b=[...document.querySelectorAll('#tabs button')].find(x=>(x.getAttribute('onclick')||'').indexOf("'"+key+"'")>=0); if(b) b.click(); }
+    }catch(e){ console.error(e); }
+    menuZu(); zeichne(true); window.scrollTo(0,0);
+  }
+  function goPseudo(id){ pseudo=id; localStorage.setItem('uxPseudo',id); menuZu(); zeichne(true); window.scrollTo(0,0); }
+  function menuZu(){ if(menu) menu.classList.remove('offen'); }
+  function knopfIn(el,re){ return el?[...el.querySelectorAll('button')].find(x=>re.test((x.textContent||'').trim())):null; }
+  window.uxGo=go; window.uxGoPseudo=goPseudo;
+  window.uxKlick=function(art){
+    const {m}=zuordnung(); if(m.start) go(m.start);
+    setTimeout(()=>{ const b=knopfIn(inhalt,art==='eigen'?/^Eigener Text/:/nur Spiel-Code/i);
+      if(b) b.click(); else if(typeof toast==='function') toast('Knopf nicht gefunden – im Reiter «Start» nachsehen.',true); },500);
+  };
+  window.uxGefahr=function(){ gefahr=Date.now()+60000; menuZu(); markieren();
+    if(typeof toast==='function') toast('Reset-Knöpfe sind 60 Sekunden lang sichtbar (rot).'); };
+  window.uxAlt=function(){ const u=new URL(location.href); u.searchParams.set('ux','0'); location.href=u.toString(); };
+  window.uxSieger=function(){ const {m}=zuordnung(); if(!m.fin) return; go(m.fin);
+    setTimeout(()=>{ const h=[...inhalt.querySelectorAll('h3')].find(x=>/Siegerehrung/.test(x.textContent)); if(h) h.scrollIntoView({behavior:'smooth',block:'start'}); },500); };
+
+  function findeTon(){
+    const b=[...document.querySelectorAll('button')].find(x=>/Jingle/.test(x.textContent||'')&&!x.closest('#ux-kontext,#rd-panel,#svr,#ux-bar,#inhalt'));
+    if(!b) return null;
+    let el=b; while(el&&el!==document.body){ if(getComputedStyle(el).position==='fixed') return el; el=el.parentElement; }
+    return null;
+  }
+  function findeLwBar(){
+    const k=[...document.querySelectorAll('body > *, main > *')].filter(el=>el!==top&&el.id!=='inhalt'&&el.id!=='banner'&&!el.contains(inhalt)&&!el.contains(top)&&!el.closest('#ux-kontext,#ux-bar')
+      &&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE'&&/^\s*Leinwand\s*:/.test(el.textContent||''));
+    return k[0]||null;
+  }
+  function lwInfo(){
+    const t=(lwBar?lwBar.textContent:'').replace(/\s+/g,' ');
+    const a=/Leinwand\s*:\s*(.*?)\s*(online|offline)/i.exec(t), n=/(\d+)\s*von\s*(\d+)\s*Teams/i.exec(t);
+    const i={szene:a?a[1].replace(/[·•\s]+$/,'').trim():'', online:a?a[2].toLowerCase()==='online':null, an:n?+n[1]:null, von:n?+n[2]:null};
+    try{ if(i.online==null&&typeof S!=='undefined'&&S&&('leinwand_online' in S)) i.online=!!S.leinwand_online; }catch(e){}
+    return i;
+  }
+  function blockJetzt(){
+    const d=new Date(), n=d.getHours()*60+d.getMinutes(); if(n<14*60||n>18*60+30) return '';
+    let b=''; BL.forEach(([z,t])=>{ const [h,mi]=z.split(':').map(Number); if(h*60+mi<=n) b=t; }); return b;
+  }
+
+  function platzieren(){
+    const sv=document.getElementById('svr');
+    if(sv){ if(sv.parentNode!==sStart) sStart.appendChild(sv); if(!sv.classList.contains('offen')){ sv.classList.add('offen'); localStorage.setItem('svrOffen','1'); } }
+    const fo=document.getElementById('fo-dock'); if(fo&&fo.parentNode!==sOrt) sOrt.appendChild(fo);
+    const aw=document.getElementById('aw-dock'); if(aw&&aw.parentNode!==sDinner) sDinner.appendChild(aw);
+    const em=document.getElementById('emr'); if(em&&em.parentNode!==barR) barR.insertBefore(em,barR.firstChild);
+    const rd=document.getElementById('rd-knopf'); if(rd&&rd.parentNode!==barR) barR.appendChild(rd);
+    if(!tonEl||!document.contains(tonEl)){ tonEl=findeTon(); if(tonEl) barM.appendChild(tonEl); }
+    if(!lwBar||!document.contains(lwBar)){ lwBar=findeLwBar(); if(lwBar) lwBar.classList.add('ux-weg'); }
+    if(pseudo==='ort'&&fo){ const inn=fo.querySelector('.fo-inhalt'); const zu=!inn||inn.offsetHeight===0;
+      if(!zu) foVersuche=0;
+      else if(foVersuche<2&&Date.now()-foKlick>1500){ const k=fo.querySelector('.fo-kopf'); if(k){ foKlick=Date.now(); foVersuche++; k.click(); } } }
+    if(pseudo==='dinner'){ try{ if(typeof awOffen!=='undefined'&&!awOffen&&typeof awAuf==='function') awAuf(); }catch(e){} }
+  }
+
+  function markieren(){
+    try{
+      const {m,setup}=zuordnung(), rt=realTab(), istSetup=setup.some(t=>t[0]===rt), offen=Date.now()<gefahr;
+      inhalt.querySelectorAll('button').forEach(b=>{
+        const t=(b.textContent||'').trim(); let weg=false;
+        if(rt===m.start&&(/^Jetzt \+ zeigen$/.test(t)||/^Eigener Text/.test(t)||/nur Spiel-Code/i.test(t))) weg=true;
+        if(!istSetup&&!offen&&/zurücksetzen|neu starten|löschen|\breset\b/i.test(t)) weg=true;
+        if(weg!==(b.dataset.uxWeg==='1')){ b.dataset.uxWeg=weg?'1':''; b.classList.toggle('ux-weg',weg); }
+      });
+    }catch(e){ console.error(e); }
+  }
+
+  function naechster(){
+    if(pseudo){ next.classList.remove('an'); return; }
+    const b=[...inhalt.querySelectorAll('button.gross')].find(x=>!x.disabled&&x.offsetParent!==null);
+    if(!b){ next.classList.remove('an'); nxZiel=null; return; }
+    const r=b.getBoundingClientRect(), sichtbar=r.bottom>70&&r.top<window.innerHeight-90;
+    if(sichtbar){ next.classList.remove('an'); return; }
+    nxZiel=b; next.querySelector('button').textContent=(b.textContent||'').trim(); next.classList.add('an');
+  }
+
+  function zeichne(zwingend){
+    try{
+      platzieren();
+      const {m,setup}=zuordnung(), rt=realTab(), aktiv=pseudo||Object.keys(m).find(id=>m[id]===rt)||'', istSetup=!pseudo&&setup.some(t=>t[0]===rt);
+      const nk=JSON.stringify([aktiv,m,setup.map(t=>t[0]+t[1]),rt,pseudo]);
+      if(zwingend||nk!==navKey){
+        navKey=nk;
+        let h='';
+        HAUPT.forEach(x=>{
+          if(x.trenner) h+='<span class="sep"></span>';
+          if(x.pseudo) h+=`<button class="${aktiv===x.id?'akt':''}" onclick="uxGoPseudo('${x.id}')">${x.label}</button>`;
+          else if(m[x.id]) h+=`<button class="${aktiv===x.id?'akt':''}" onclick="uxGo('${e2(m[x.id])}')">${x.label}</button>`;
+        });
+        nav.innerHTML=h;
+        const st=setup.find(t=>t[0]===rt);
+        gear.textContent=istSetup&&st?'⚙ '+st[1]+' ▾':'⚙ Einrichten ▾';
+        gear.classList.toggle('akt',istSetup);
+        menu.innerHTML=`<div class="t">Vorbereitung & Verwaltung</div>
+          ${setup.map(t=>`<button class="${t[0]===rt&&!pseudo?'akt':''}" onclick="uxGo('${e2(t[0])}')">${e2(t[1])}</button>`).join('')}
+          <div class="t">Leinwand</div>
+          <button onclick="uxKlick('eigen')">Eigener Text auf der Leinwand …</button>
+          <button onclick="uxKlick('code')">Nur Spiel-Code zeigen</button>
+          <div class="t">Sicherheit</div>
+          <button class="warn" onclick="uxGefahr()">🔓 Reset-Knöpfe 60 s einblenden</button>
+          <button onclick="uxAlt()">Alte Ansicht öffnen (ohne Aufräumen)</button>`;
+      }
+      inhalt.classList.toggle('ux-weg',!!pseudo);
+      sStart.classList.toggle('an',!pseudo&&rt===m.start);
+      sOrt.classList.toggle('an',pseudo==='ort');
+      sDinner.classList.toggle('an',pseudo==='dinner');
+
+      const i=lwInfo(), d=new Date(), uhr=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), blk=blockJetzt();
+      const teamsTxt=i.an!=null?`<span class="${i.von&&i.an>=i.von?'ok':''}">Teams ${i.an}/${i.von}</span>`:'';
+      const lwTxt=i.online==null?'':`<span class="${i.online?'ok':'warn'}">Leinwand ${i.online?'online':'offline'}</span>`;
+      const sh=`<span class="uhr">${uhr}</span>${blk?`<span>${e2(blk)}</span>`:''}${teamsTxt}${lwTxt}`;
+      if(statusEl.innerHTML!==sh) statusEl.innerHTML=sh;
+      const bl=`Leinwand: <b>${e2(i.szene||'–')}</b> <span class="badge ${i.online?'on':'off'}">${i.online?'online':'offline'}</span>`;
+      if(barL.innerHTML!==bl) barL.innerHTML=bl;
+      const ein=document.getElementById('uxk-einlass');
+      if(ein){ const teamKey=(setup.find(t=>/teams/i.test(String(t[1])))||[])[0];
+        const eh=`<div class="ux-zeile"><span class="ux-gross">${i.an!=null?i.an+' von '+i.von:'–'}</span><span>Teams angemeldet (inkl. Teamname)</span>
+          ${teamKey?`<button class="sek" onclick="uxGo('${e2(teamKey)}')">Teams & Tischplan öffnen</button>`:''}</div>
+          <p class="muted" style="margin:6px 0 0">Wenn alle 8 drin sind: in «Teams & Tischplan» die Anmeldung schliessen. Dann kommt das Banner für Hinweis 1.</p>`;
+        if(ein.dataset.h!==eh){ ein.dataset.h=eh; ein.innerHTML=eh; } }
+      markieren(); naechster();
+    }catch(e){ console.error('UX',e); }
+  }
+
+  try{
+    top=document.querySelector('.top'); inhalt=document.getElementById('inhalt');
+    if(!top||!inhalt||typeof TABS==='undefined') throw new Error('Regie-Grundgerüst nicht gefunden');
+    const st=document.createElement('style'); st.id='ux-css'; st.textContent=CSS; document.head.appendChild(st);
+    document.body.classList.add('ux');
+    nav=document.createElement('div'); nav.id='ux-nav';
+    const tabsEl=document.getElementById('tabs'); if(tabsEl&&tabsEl.parentNode) tabsEl.parentNode.insertBefore(nav,tabsEl.nextSibling); else top.appendChild(nav);
+    rechts=document.createElement('div'); rechts.id='ux-rechts';
+    rechts.innerHTML='<div id="ux-status"></div><button id="ux-gear">⚙ Einrichten ▾</button><div id="ux-menu"></div>';
+    top.appendChild(rechts);
+    statusEl=rechts.querySelector('#ux-status'); gear=rechts.querySelector('#ux-gear'); menu=rechts.querySelector('#ux-menu');
+    gear.onclick=ev=>{ ev.stopPropagation(); menu.classList.toggle('offen'); };
+    document.addEventListener('click',ev=>{ if(!rechts.contains(ev.target)) menuZu(); });
+    document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') menuZu(); });
+    kontext=document.createElement('div'); kontext.id='ux-kontext';
+    kontext.innerHTML=`<div id="uxk-start"><div class="karte" id="uxk-einlass"></div></div>
+      <div id="uxk-ort"><div class="karte"><h3 style="margin-top:0">Dinner-Ort & Folien</h3>
+        <p class="muted" style="margin:0">Hinweise 1–6, Ort-Tipps prüfen, Pause, «Wo essen wir?», Auflösung, «Wer wusste es?», Wege, Apéro und Abschluss.
+        An die Hinweise erinnert dich das gelbe Banner – hier kannst du sie jederzeit auch von Hand zeigen.</p></div></div>
+      <div id="uxk-dinner"><div class="karte"><h3 style="margin-top:0">Beim Dinner</h3>
+        <p class="muted">Zwischen Hauptgang und Dessert: zuerst die Awards, dann die Siegerehrung. Vorher den Leinwand-Link am Beamer öffnen und einmal auf die Leinwand klicken (Ton).</p>
+        <div class="knopf"><button class="gross ok" onclick="uxSieger()">🏆 Zur Siegerehrung</button></div></div></div>`;
+    inhalt.parentNode.insertBefore(kontext,inhalt);
+    sStart=kontext.querySelector('#uxk-start'); sOrt=kontext.querySelector('#uxk-ort'); sDinner=kontext.querySelector('#uxk-dinner');
+    bar=document.createElement('div'); bar.id='ux-bar';
+    bar.innerHTML='<div class="l"></div><div class="m"></div><div class="r"><button class="uxb" onclick="uxGoPseudo(\'ort\')">🗂 Folien</button></div>';
+    document.body.appendChild(bar);
+    barL=bar.querySelector('.l'); barM=bar.querySelector('.m'); barR=bar.querySelector('.r');
+    next=document.createElement('div'); next.id='ux-next'; next.innerHTML='<span>Nächster Schritt</span><button></button>';
+    next.querySelector('button').onclick=()=>{ if(nxZiel&&document.contains(nxZiel)) nxZiel.click(); };
+    document.body.appendChild(next);
+    new MutationObserver(()=>{ markieren(); naechster(); }).observe(inhalt,{childList:true,subtree:true});
+    window.addEventListener('scroll',naechster,{passive:true});
+    window.addEventListener('resize',naechster);
+    setInterval(()=>zeichne(false),500);
+    setTimeout(()=>zeichne(true),50);
+  }catch(e){
+    console.error('UX deaktiviert:',e);
+    document.body.classList.remove('ux');
+    ['ux-css','ux-nav','ux-rechts','ux-bar','ux-next','ux-kontext'].forEach(id=>{ const el=document.getElementById(id); if(el) el.remove(); });
+  }
+})();
+</script>
